@@ -1,0 +1,32 @@
+{
+	"schemaVersion": 1,
+	"id": "fireworkwand",
+	"version": "${version}",
+	"name": "Firework Wand",
+	"description": "Select a build with the Firework Wand and turn it into a firework star that explodes in that shape.",
+	"authors": [],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.fireworkwand.FireworkWand"
+		],
+		"client": [
+			"com.fireworkwand.client.FireworkWandClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"mixins": [
+		"fireworkwand.mixins.json",
+		{
+			"config": "fireworkwand.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"icon": "assets/fireworkwand/icon.png"
+}

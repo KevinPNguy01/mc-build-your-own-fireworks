@@ -1,0 +1,20 @@
+{
+  "item.fireworkwand.firework_wand": "Firework Wand",
+  "item.fireworkwand.build_star": "Build Firework Star",
+  "fireworkwand.corner.first": "Corner 1 set to %s, %s, %s",
+  "fireworkwand.corner.second": "Corner 2 set to %s, %s, %s",
+  "fireworkwand.corner.size": " (%s×%s×%s)",
+  "fireworkwand.shape.name": "Build Shape (%s×%s×%s, %s blocks)",
+  "fireworkwand.shape.colors": "Colors from the build",
+  "fireworkwand.mode.surface": "surface blocks",
+  "fireworkwand.mode.all": "all blocks",
+  "fireworkwand.command.no_wand": "Hold a Firework Wand (or carry one) to use /fireworkstar.",
+  "fireworkwand.command.no_selection": "Select a build first: left click one corner and right click the other with the Firework Wand.",
+  "fireworkwand.command.wrong_dimension": "Your selection is in another dimension.",
+  "fireworkwand.command.too_big": "Selection is %s×%s×%s; each side can be at most %s blocks.",
+  "fireworkwand.command.unloaded": "Part of the selection isn't loaded. Move closer and try again.",
+  "fireworkwand.command.too_many": "The build shows %s blocks; a star holds at most %s. Select a smaller area.",
+  "fireworkwand.command.too_many_all": "The selection has %s blocks; a star holds at most %s. Try /fireworkstar surface or a smaller area.",
+  "fireworkwand.command.empty": "There are no blocks in the selection.",
+  "fireworkwand.command.created": "Made a Build Firework Star: %s, scale %s, %s."
+}

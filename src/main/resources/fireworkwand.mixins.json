@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.fireworkwand.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ChunkMapMixin",
+		"FireworkExplosionMixin",
+		"FireworkRocketRecipeMixin",
+		"FireworksMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

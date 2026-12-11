@@ -1,0 +1,9 @@
+{
+  "type": "fireworkwand:crafting_special_firework_star_effects",
+  "target": "minecraft:firework_star",
+  "trail": "minecraft:diamond",
+  "twinkle": "minecraft:glowstone_dust",
+  "result": {
+    "id": "minecraft:firework_star"
+  }
+}

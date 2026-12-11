@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "R": "minecraft:firework_rocket",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    " GR",
+    " #G",
+    "#  "
+  ],
+  "result": {
+    "id": "fireworkwand:firework_wand"
+  }
+}

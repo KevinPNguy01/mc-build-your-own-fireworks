@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "fireworkwand:item/firework_wand"
+  }
+}

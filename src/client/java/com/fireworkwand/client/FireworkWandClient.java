@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
+/** Client entry point: the spark particle provider and the wand's selection outline. */
 public class FireworkWandClient implements ClientModInitializer {
 	private static final int BOX_COLOR = 0xFFE6E6E6;
 	private static final int FIRST_COLOR = 0xFFFFA12B;

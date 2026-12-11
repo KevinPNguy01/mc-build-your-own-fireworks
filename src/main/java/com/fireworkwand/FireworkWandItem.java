@@ -13,6 +13,11 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+/**
+ * The Firework Wand. Right click sets corner 2 here; left click (corner 1) is handled by the
+ * {@code AttackBlockCallback} in {@link FireworkWand}. Corners are stored on the item in
+ * {@link FireworkWand#WAND_SELECTION}, which also lets the client draw the outline.
+ */
 public class FireworkWandItem extends Item {
 	public FireworkWandItem(Properties properties) {
 		super(properties);

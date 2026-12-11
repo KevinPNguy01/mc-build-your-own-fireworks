@@ -22,6 +22,11 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Common entry point. Registers the wand, the three item data components, the spark particle type and the
+ * trail/twinkle recipe serializer, then hooks up the creative tab, the {@code /fireworkstar} command and the
+ * wand's left click. See docs/ARCHITECTURE.md for how the pieces fit together.
+ */
 public class FireworkWand implements ModInitializer {
 	public static final String MOD_ID = "fireworkwand";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);

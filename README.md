@@ -45,11 +45,11 @@ Build stars work with every vanilla effect:
 
 Firework Wand (shaped):
 
-```
- G R      G = gold ingot
- # G      R = firework rocket
-#         # = stick
-```
+| | | |
+|---|---|---|
+| | Gold ingot | Firework rocket |
+| | Stick | Gold ingot |
+| Stick | | |
 
 The wand is also in the Tools & Utilities creative tab.
 
@@ -71,5 +71,20 @@ Build the jar with `./gradlew build`; it ends up in `build/libs/fireworkwand-1.0
 - The star keeps vanilla's `firework_explosion` component (so all vanilla recipes accept it) plus a `fireworkwand:build_shape` component: a block-state palette and 5 bytes per block.
 - The rocket recipe is patched to copy each build star's shape onto the rocket as `fireworkwand:build_shapes`, keyed by explosion index.
 - On the client, the rocket's explosion is split: vanilla stars go to vanilla's particle starter, build stars go to ours.
+
+## Documentation
+
+| Document | For | Covers |
+|---|---|---|
+| [User guide](docs/USER_GUIDE.md) | Players and server owners | Install, the wand, the command, effects, scales, limits, multiplayer, troubleshooting |
+| [Architecture](docs/ARCHITECTURE.md) | Developers | How every part works, mixins, tuning constants, design decisions, Minecraft 26.4 API notes |
+| [Data format](docs/DATA_FORMAT.md) | Developers, data-pack makers | The three item components, byte layout, limits, an example star |
+| [Testing](docs/TESTING.md) | Developers | The in-game self test, what it checks, latest results, adding scenarios |
+| [Changelog](CHANGELOG.md) | Everyone | What changed in each version |
+| [Dev log](MODLOG.md) | Developers | Working notes and gotchas from building the mod |
+
+## License
+
+[CC0 1.0](LICENSE).
 
 Built with AI assistance (Claude).

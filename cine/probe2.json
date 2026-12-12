@@ -1,0 +1,389 @@
+{
+ "world": "tokyo23-cine",
+ "fps": 24,
+ "tps": 4,
+ "settle": 18,
+ "min_px": 2.0,
+ "shots": [
+  {
+   "name": "P_mori_top",
+   "duration": 0.6,
+   "time": 6000,
+   "stills": [
+    0.3
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -3433,
+      330,
+      2304.5
+     ],
+     "look": [
+      -3433,
+      160,
+      2304
+     ],
+     "fov": 30
+    }
+   ]
+  },
+  {
+   "name": "P_jingu_top",
+   "duration": 0.6,
+   "time": 6000,
+   "stills": [
+    0.3
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -4530,
+      260,
+      760.5
+     ],
+     "look": [
+      -4530,
+      -65,
+      760
+     ],
+     "fov": 45
+    }
+   ]
+  },
+  {
+   "name": "T_13300",
+   "duration": 3.2,
+   "time": 13300,
+   "stills": [
+    3.0
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -4590,
+      105,
+      796
+     ],
+     "look": [
+      -5219,
+      -79,
+      19
+     ],
+     "fov": 44
+    }
+   ],
+   "fireworks": [
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 1.6,
+     "at": [
+      -4790,
+      130,
+      560
+     ],
+     "colors": [
+      "orange"
+     ]
+    },
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 2.2,
+     "at": [
+      -5000,
+      110,
+      420
+     ],
+     "colors": [
+      "light_blue",
+      "white"
+     ]
+    },
+    {
+     "shape": "heart",
+     "r": 18,
+     "scale": 5,
+     "star": 0.6,
+     "t": 2.4,
+     "at": [
+      -4900,
+      150,
+      300
+     ],
+     "colors": [
+      "pink"
+     ],
+     "rise": 2
+    }
+   ]
+  },
+  {
+   "name": "T_13700",
+   "duration": 3.2,
+   "time": 13700,
+   "stills": [
+    3.0
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -4590,
+      105,
+      796
+     ],
+     "look": [
+      -5219,
+      -79,
+      19
+     ],
+     "fov": 44
+    }
+   ],
+   "fireworks": [
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 1.6,
+     "at": [
+      -4790,
+      130,
+      560
+     ],
+     "colors": [
+      "orange"
+     ]
+    },
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 2.2,
+     "at": [
+      -5000,
+      110,
+      420
+     ],
+     "colors": [
+      "light_blue",
+      "white"
+     ]
+    },
+    {
+     "shape": "heart",
+     "r": 18,
+     "scale": 5,
+     "star": 0.6,
+     "t": 2.4,
+     "at": [
+      -4900,
+      150,
+      300
+     ],
+     "colors": [
+      "pink"
+     ],
+     "rise": 2
+    }
+   ]
+  },
+  {
+   "name": "T_14100",
+   "duration": 3.2,
+   "time": 14100,
+   "stills": [
+    3.0
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -4590,
+      105,
+      796
+     ],
+     "look": [
+      -5219,
+      -79,
+      19
+     ],
+     "fov": 44
+    }
+   ],
+   "fireworks": [
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 1.6,
+     "at": [
+      -4790,
+      130,
+      560
+     ],
+     "colors": [
+      "orange"
+     ]
+    },
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 2.2,
+     "at": [
+      -5000,
+      110,
+      420
+     ],
+     "colors": [
+      "light_blue",
+      "white"
+     ]
+    },
+    {
+     "shape": "heart",
+     "r": 18,
+     "scale": 5,
+     "star": 0.6,
+     "t": 2.4,
+     "at": [
+      -4900,
+      150,
+      300
+     ],
+     "colors": [
+      "pink"
+     ],
+     "rise": 2
+    }
+   ]
+  },
+  {
+   "name": "T_14600",
+   "duration": 3.2,
+   "time": 14600,
+   "stills": [
+    3.0
+   ],
+   "keys": [
+    {
+     "t": 0,
+     "p": [
+      -4590,
+      105,
+      796
+     ],
+     "look": [
+      -5219,
+      -79,
+      19
+     ],
+     "fov": 44
+    }
+   ],
+   "fireworks": [
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 1.6,
+     "at": [
+      -4790,
+      130,
+      560
+     ],
+     "colors": [
+      "orange"
+     ]
+    },
+    {
+     "shape": "peony",
+     "r": 50,
+     "scale": 2,
+     "stars": 350,
+     "star": 0.6,
+     "streak": 10,
+     "streak_life": 8,
+     "rise": 2.0,
+     "climb": 160,
+     "t": 2.2,
+     "at": [
+      -5000,
+      110,
+      420
+     ],
+     "colors": [
+      "light_blue",
+      "white"
+     ]
+    },
+    {
+     "shape": "heart",
+     "r": 18,
+     "scale": 5,
+     "star": 0.6,
+     "t": 2.4,
+     "at": [
+      -4900,
+      150,
+      300
+     ],
+     "colors": [
+      "pink"
+     ],
+     "rise": 2
+    }
+   ]
+  }
+ ]
+}

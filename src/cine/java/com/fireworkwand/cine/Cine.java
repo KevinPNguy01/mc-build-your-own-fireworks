@@ -1,0 +1,694 @@
+package com.fireworkwand.cine;
+
+import com.fireworkwand.BuildShape;
+import com.fireworkwand.client.BuildFireworkStarter;
+import com.fireworkwand.client.ClientConfig;
+import com.fireworkwand.client.CineSparks;
+import com.fireworkwand.cine.mixin.ParticleAccessor;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.component.FireworkExplosion;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Dev-only cinematic renderer. Reads a shot list (JSON), opens the world, and for each shot: sets the time, puts the
+ * camera on a keyframed spline, launches build-firework shells on a timeline and saves every frame at the shot's
+ * frame rate. The game runs in slow motion ({@code /tick rate}) so frames land on exact times however slow the
+ * shaders render; all motion is driven by game time, so the saved frames play back at real speed.
+ *
+ * <p>Log lines are tagged {@code FW-CINE}; the last is {@code FW-CINE DONE}.
+ */
+public final class Cine implements ClientModInitializer {
+	private static final Logger LOG = LoggerFactory.getLogger("FW-CINE");
+	private static Cine instance;
+
+	public record Pose(double x, double y, double z, float yaw, float pitch, float fov) {
+	}
+
+	private record Key(double t, double[] p, double[] look, double fov) {
+	}
+
+	/**
+	 * One shell on the timeline.
+	 *
+	 * @param star   star size in blocks (up close; far stars are kept {@code minPx} pixels wide)
+	 * @param streak ticks each star leaves a glowing tail behind it (0: no tail)
+	 */
+	private record Shell(double t, double[] at, double[] from, double rise, BuildShape shape, IntArrayList fades,
+			boolean trail, boolean twinkle, float star, int rocketColor, int streak, int streakLife) {
+	}
+
+	/** A star that draws a tail: where it was last tick, and for how many more ticks it streaks. */
+	private static final class Streak {
+		final com.fireworkwand.client.BuildSparkParticle spark;
+		final int rgb;
+		final int life;
+		int ticksLeft;
+		double lx, ly, lz;
+		boolean started;
+
+		Streak(com.fireworkwand.client.BuildSparkParticle spark, int rgb, int ticks, int life) {
+			this.spark = spark;
+			this.rgb = rgb;
+			this.ticksLeft = ticks;
+			this.life = life;
+		}
+	}
+
+	private record Shot(String name, double duration, int time, List<Key> keys, List<Shell> shells, List<Double> stills, float minPx,
+			double proxyBeyond) {
+	}
+
+	private final List<Shot> shots = new ArrayList<>();
+	/** Boxes (x1 y1 z1 x2 y2 z2) whose trees are removed from the cinematic world copy before filming. */
+	private final List<int[]> clearTrees = new ArrayList<>();
+	/** Set dressing for the filming copy: clear boxes, paint discs, rings and boxes. */
+	private final List<JsonObject> dress = new ArrayList<>();
+	/** Shells further than this are drawn as scaled-down copies on the same line of sight (far-plane and fog limits). */
+	private double proxyBeyond = 900;
+	private String world = "tokyo23-cine";
+	private int fps = 24;
+	private int tps = 4;
+	private int settleTicks = 20 * 25;
+	private int cap = 250_000;
+	private float minPx = 2.0F;
+	private Path out;
+
+	private int phase;
+	private int ticks;
+	private int shotIndex = -1;
+	private Shot shot;
+	private boolean running;
+	private int shotTicks;
+	private int nextShell;
+	private int nextFrame;
+	private int saved;
+	private int skipped;
+	private int nextStill;
+	private Pose pose;
+	private double frameTime;
+	private Object lastPrompt;
+	private Shell exploding;
+	private final List<Streak> streaks = new ArrayList<>();
+	private final Map<Shell, double[]> rocketLast = new HashMap<>();
+
+	@Override
+	public void onInitializeClient() {
+		if (!Boolean.getBoolean("fwcine.enabled")) return;
+		instance = this;
+		try {
+			load(Path.of(System.getProperty("fwcine.shots")));
+		} catch (Exception e) {
+			LOG.error("FW-CINE FAIL cannot read shots: {}", e.toString(), e);
+			instance = null;
+			return;
+		}
+		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+	}
+
+	// ---------------------------------------------------------------- shot file
+
+	private void load(Path file) throws IOException {
+		JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		base = file.toAbsolutePath().getParent();
+		world = System.getProperty("fwcine.world", str(root, "world", world));
+		fps = root.has("fps") ? root.get("fps").getAsInt() : fps;
+		tps = root.has("tps") ? root.get("tps").getAsInt() : tps;
+		cap = root.has("particle_cap") ? root.get("particle_cap").getAsInt() : cap;
+		minPx = root.has("min_px") ? root.get("min_px").getAsFloat() : minPx;
+		if (root.has("dress")) for (JsonElement d : root.getAsJsonArray("dress")) dress.add(d.getAsJsonObject());
+		if (root.has("proxy_beyond")) proxyBeyond = root.get("proxy_beyond").getAsDouble();
+		if (root.has("clear_trees")) {
+			for (JsonElement b : root.getAsJsonArray("clear_trees")) {
+				JsonArray a = b.getAsJsonArray();
+				int[] box = new int[6];
+				for (int i = 0; i < 6; i++) box[i] = a.get(i).getAsInt();
+				clearTrees.add(box);
+			}
+		}
+		double settle = Double.parseDouble(System.getProperty("fwcine.settle", String.valueOf(root.has("settle") ? root.get("settle").getAsDouble() : 25)));
+		settleTicks = (int) (settle * 20);
+		out = Path.of(System.getProperty("fwcine.out", str(root, "out", "cine-out")));
+		String only = System.getProperty("fwcine.only");
+		Map<String, JsonObject> defs = new HashMap<>();
+		if (root.has("shells")) root.getAsJsonObject("shells").entrySet().forEach(e -> defs.put(e.getKey(), e.getValue().getAsJsonObject()));
+		for (JsonElement el : root.getAsJsonArray("shots")) {
+			JsonObject s = el.getAsJsonObject();
+			String name = s.get("name").getAsString();
+			if (only != null && !List.of(only.split(",")).contains(name)) continue;
+			List<Key> keys = new ArrayList<>();
+			for (JsonElement k : s.getAsJsonArray("keys")) {
+				JsonObject o = k.getAsJsonObject();
+				keys.add(new Key(o.get("t").getAsDouble(), vec(o.getAsJsonArray("p")), vec(o.getAsJsonArray("look")),
+						o.has("fov") ? o.get("fov").getAsDouble() : 50));
+			}
+			List<Shell> shells = new ArrayList<>();
+			if (s.has("fireworks")) {
+				for (JsonElement f : s.getAsJsonArray("fireworks")) shells.add(shell(merge(defs, f.getAsJsonObject())));
+			}
+			shells.sort((a, b) -> Double.compare(a.t - a.rise, b.t - b.rise));
+			List<Double> stills = new ArrayList<>();
+			if (System.getProperty("fwcine.mode", "video").equals("stills") && s.has("stills")) {
+				for (JsonElement t : s.getAsJsonArray("stills")) stills.add(t.getAsDouble());
+			}
+			shots.add(new Shot(name, s.get("duration").getAsDouble(), s.has("time") ? s.get("time").getAsInt() : 13000, keys, shells, stills,
+					s.has("min_px") ? s.get("min_px").getAsFloat() : minPx,
+					s.has("proxy_beyond") ? s.get("proxy_beyond").getAsDouble() : proxyBeyond));
+		}
+		LOG.info("FW-CINE INFO {} shots, world {}, {} fps, slow motion {} tps, out {}", shots.size(), world, fps, tps, out.toAbsolutePath());
+	}
+
+	/** A firework entry may name a template in "shells" with {"use": name}; its own fields override it. */
+	private static JsonObject merge(Map<String, JsonObject> defs, JsonObject o) {
+		if (!o.has("use")) return o;
+		JsonObject base = defs.get(o.get("use").getAsString());
+		if (base == null) throw new IllegalArgumentException("unknown shell template " + o.get("use"));
+		JsonObject m = base.deepCopy();
+		o.entrySet().forEach(e -> m.add(e.getKey(), e.getValue()));
+		return m;
+	}
+
+	/** Folder of the shot list: image shells name their files relative to it. */
+	private static Path base = Path.of(".");
+
+	private static Shell shell(JsonObject o) throws IOException {
+		List<String> colors = new ArrayList<>();
+		if (o.has("colors")) for (JsonElement c : o.getAsJsonArray("colors")) colors.add(c.getAsString());
+		float scale = o.has("scale") ? o.get("scale").getAsFloat() : 4F;
+		BuildShape shape = o.get("shape").getAsString().equals("image")
+				? Shapes.image(base.resolve(o.get("file").getAsString()), scale, colors, o.has("yaw") ? o.get("yaw").getAsDouble() : 0)
+				: Shapes.make(o.get("shape").getAsString(), o.has("r") ? o.get("r").getAsInt() : 20, scale, colors,
+				o.has("stars") ? o.get("stars").getAsInt() : 400);
+		IntArrayList fades = new IntArrayList();
+		if (o.has("fade")) for (JsonElement c : o.getAsJsonArray("fade")) fades.add(rgb(c.getAsString()));
+		double[] at = vec(o.getAsJsonArray("at"));
+		double rise = o.has("rise") ? o.get("rise").getAsDouble() : 2.5;
+		double[] from = o.has("from") ? vec(o.getAsJsonArray("from")) : new double[]{at[0], at[1] - (o.has("climb") ? o.get("climb").getAsDouble() : 180), at[2]};
+		return new Shell(o.get("t").getAsDouble(), at, from, rise, shape, fades,
+				o.has("trail") && o.get("trail").getAsBoolean(), o.has("twinkle") && o.get("twinkle").getAsBoolean(),
+				o.has("star") ? o.get("star").getAsFloat() : 0.6F, o.has("rocket") ? rgb(o.get("rocket").getAsString()) : 0xFFC060,
+				o.has("streak") ? o.get("streak").getAsInt() : 0, o.has("streak_life") ? o.get("streak_life").getAsInt() : 10);
+	}
+
+	/** Vanilla's firework colour for each dye. */
+	private static final Map<String, Integer> DYE_FIREWORK = Map.ofEntries(
+			Map.entry("white", 0xF0F0F0), Map.entry("orange", 0xEB8844), Map.entry("magenta", 0xC354CD),
+			Map.entry("light_blue", 0x6689D3), Map.entry("yellow", 0xDECF2A), Map.entry("lime", 0x41CD34),
+			Map.entry("pink", 0xD88198), Map.entry("gray", 0x434343), Map.entry("light_gray", 0xABABAB),
+			Map.entry("cyan", 0x287697), Map.entry("purple", 0x7B2FBE), Map.entry("blue", 0x253192),
+			Map.entry("brown", 0x51301A), Map.entry("green", 0x3B511A), Map.entry("red", 0xB3312C), Map.entry("black", 0x1E1B1B));
+
+	/** Fade colours are plain RGB: a "#rrggbb" string, or a dye name. */
+	private static int rgb(String s) {
+		if (s.startsWith("#")) return Integer.parseInt(s.substring(1), 16);
+		Integer c = DYE_FIREWORK.get(s);
+		if (c == null) throw new IllegalArgumentException("unknown colour " + s);
+		return c;
+	}
+
+	private static double[] vec(JsonArray a) {
+		return new double[]{a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()};
+	}
+
+	private static String str(JsonObject o, String k, String def) {
+		return o.has(k) ? o.get(k).getAsString() : def;
+	}
+
+	// ---------------------------------------------------------------- hooks used by mixins
+
+	/** Called once per frame from the camera, before it is placed. Works out where the camera is this frame. */
+	public static Pose framePose(float partialTicks) {
+		Cine c = instance;
+		if (c == null || c.shot == null) return null;
+		double t = c.running ? (c.shotTicks + partialTicks) / 20.0 : 0;
+		c.frameTime = t;
+		c.pose = c.poseAt(t);
+		return c.pose;
+	}
+
+	public static Pose currentPose() {
+		Cine c = instance;
+		return c == null || c.shot == null ? null : c.pose;
+	}
+
+	public static int particleCap() {
+		Cine c = instance;
+		return c == null ? 0 : c.cap;
+	}
+
+	/** The size the mod picked for a shell's stars, replaced by the filmed shell's own star size. */
+	public static float starSize(float modSize) {
+		Cine c = instance;
+		return c == null || c.exploding == null ? modSize : c.exploding.star;
+	}
+
+	/** Every build spark passes here as it is set up: stars of a streaking shell get a tail. */
+	public static void onSpark(com.fireworkwand.client.BuildSparkParticle spark, int rgb, Integer fade) {
+		Cine c = instance;
+		if (c == null || c.exploding == null || c.exploding.streak <= 0) return;
+		c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
+	}
+
+	/** World size of something {@code px} pixels tall at distance {@code dist} in this frame. */
+	private double pixelsToBlocks(double dist, double px) {
+		Minecraft mc = Minecraft.getInstance();
+		double h = Math.max(1, mc.getWindow().getHeight());
+		float fov = pose == null ? 70 : pose.fov();
+		return dist * px * 2 * Math.tan(Math.toRadians(fov) / 2) / h;
+	}
+
+	/** A spark's drawn size: its own, but never less than {@code min_px} pixels. */
+	public static float screenSize(double x, double y, double z, float size) {
+		Cine c = instance;
+		if (c == null || c.pose == null) return size;
+		Pose p = c.pose;
+		double dist = Math.sqrt((x - p.x()) * (x - p.x()) + (y - p.y()) * (y - p.y()) + (z - p.z()) * (z - p.z()));
+		// quadSize is a half-width: a quad of size s is 2s across
+		return (float) Math.max(size, c.pixelsToBlocks(dist, c.shot == null ? c.minPx : c.shot.minPx()) / 2);
+	}
+
+	/** After a frame is drawn: save it if it is the next frame of the film. */
+	public static void afterFrame() {
+		Cine c = instance;
+		if (c == null || !c.running || c.shot == null) return;
+		c.capture();
+	}
+
+	// ---------------------------------------------------------------- camera path
+
+	private Pose poseAt(double t) {
+		List<Key> keys = shot.keys;
+		double[] p, look;
+		double fov;
+		if (keys.size() == 1 || t <= keys.getFirst().t) {
+			Key k = keys.getFirst();
+			p = k.p; look = k.look; fov = k.fov;
+		} else if (t >= keys.getLast().t) {
+			Key k = keys.getLast();
+			p = k.p; look = k.look; fov = k.fov;
+		} else {
+			int i = 0;
+			while (keys.get(i + 1).t < t) i++;
+			Key k1 = keys.get(i), k2 = keys.get(i + 1);
+			Key k0 = keys.get(Math.max(0, i - 1)), k3 = keys.get(Math.min(keys.size() - 1, i + 2));
+			double u = (t - k1.t) / (k2.t - k1.t);
+			p = catmull(k0.p, k1.p, k2.p, k3.p, u);
+			look = catmull(k0.look, k1.look, k2.look, k3.look, u);
+			fov = catmull1(k0.fov, k1.fov, k2.fov, k3.fov, u);
+		}
+		double dx = look[0] - p[0], dy = look[1] - p[1], dz = look[2] - p[2];
+		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+		float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+		return new Pose(p[0], p[1], p[2], yaw, pitch, (float) fov);
+	}
+
+	private static double[] catmull(double[] a, double[] b, double[] c, double[] d, double u) {
+		return new double[]{catmull1(a[0], b[0], c[0], d[0], u), catmull1(a[1], b[1], c[1], d[1], u), catmull1(a[2], b[2], c[2], d[2], u)};
+	}
+
+	private static double catmull1(double a, double b, double c, double d, double u) {
+		double u2 = u * u, u3 = u2 * u;
+		return 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+	}
+
+	// ---------------------------------------------------------------- frames
+
+	private void capture() {
+		double frameDt = 1.0 / fps;
+		if (!shot.stills.isEmpty()) {
+			if (nextStill < shot.stills.size() && frameTime >= shot.stills.get(nextStill)) {
+				save(String.format("%s/still_%05.2f.png", shot.name, shot.stills.get(nextStill)));
+				nextStill++;
+			}
+			return;
+		}
+		int total = (int) Math.round(shot.duration * fps);
+		if (nextFrame >= total || frameTime < nextFrame * frameDt) return;
+		int frame = nextFrame;
+		while (nextFrame < total && frameTime >= nextFrame * frameDt) nextFrame++;
+		int covered = nextFrame - frame;
+		if (covered > 1) skipped += covered - 1;
+		// a slow frame covers several film frames: save it once per frame it stands for
+		for (int f = frame; f < nextFrame; f++) save(String.format("%s/f_%05d.png", shot.name, f));
+	}
+
+	private void save(String name) {
+		Minecraft mc = Minecraft.getInstance();
+		File dir = out.toFile();
+		new File(new File(dir, "screenshots"), name).getParentFile().mkdirs();
+		Screenshot.grab(dir, name, mc.gameRenderer.mainRenderTarget(), 1, msg -> {
+		});
+		saved++;
+	}
+
+	// ---------------------------------------------------------------- state machine
+
+	private void tick(Minecraft mc) {
+		ticks++;
+		dismissPrompts(mc);
+		switch (phase) {
+			case 0 -> {
+				if (mc.options.onboardAccessibility) {
+					mc.options.onboardAccessibility = false;
+					mc.options.save();
+				}
+				if (mc.gui.overlay() == null && mc.gui.screen() instanceof TitleScreen && mc.level == null) {
+					LOG.info("FW-CINE INFO opening {}", world);
+					mc.createWorldOpenFlows().openWorld(world, () -> LOG.info("FW-CINE FAIL world open cancelled"));
+					phase = 1;
+					ticks = 0;
+				}
+			}
+			case 1 -> {
+				if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null && ticks > 40) {
+					mc.options.renderDistance().set(32);
+					mc.options.pauseOnLostFocus = false;
+					if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+					ClientConfig.setSparkSize(ClientConfig.SparkSize.SCALED);
+					command(mc, "gamemode spectator");
+					command(mc, "gamerule advance_time false");
+					command(mc, "gamerule advance_weather false");
+					command(mc, "weather clear");
+					command(mc, "tick rate 20");
+					probe(mc);
+					clearTrees(mc);
+					dress(mc);
+					phase = 2;
+				}
+			}
+			case 2 -> nextShot(mc);
+			case 3 -> {
+				// settle: chunks, Distant Horizons LODs, clouds and the shader's temporal smoothing
+				if (ticks % 40 == 0) moveServerPlayer(mc, poseAt(0));
+				if (ticks >= settleTicks) {
+					command(mc, "tick rate " + tps);
+					phase = 4;
+					ticks = 0;
+				}
+			}
+			case 4 -> {
+				// give the client a moment to receive the new tick rate
+				if (ticks >= 3) {
+					running = true;
+					shotTicks = 0;
+					nextShell = 0;
+					nextFrame = 0;
+					nextStill = 0;
+					saved = 0;
+					skipped = 0;
+					LOG.info("FW-CINE INFO shot {} rolling", shot.name);
+					phase = 5;
+				}
+			}
+			case 5 -> {
+				shotTicks++;
+				double t = shotTicks / 20.0;
+				launchDue(mc, t);
+				drawStreaks();
+				if (shotTicks % 10 == 0) moveServerPlayer(mc, poseAt(t));
+				boolean done = shot.stills.isEmpty() ? nextFrame >= Math.round(shot.duration * fps) : nextStill >= shot.stills.size();
+				if (done || t > shot.duration + 2) {
+					running = false;
+					command(mc, "tick rate 20");
+					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end",
+							shot.name, saved, skipped, mc.particleEngine.countParticles());
+					phase = 2;
+				}
+			}
+			case 9 -> {
+				if (ticks > 60) mc.stop();
+			}
+			default -> {
+			}
+		}
+	}
+
+	private void nextShot(Minecraft mc) {
+		shotIndex++;
+		if (shotIndex >= shots.size()) {
+			LOG.info("FW-CINE DONE");
+			shot = null;
+			phase = 9;
+			ticks = 0;
+			return;
+		}
+		shot = shots.get(shotIndex);
+		running = false;
+		mc.particleEngine.clearParticles();
+		streaks.clear();
+		rising.clear();
+		rocketLast.clear();
+		command(mc, "time set " + shot.time);
+		Pose p = poseAt(0);
+		moveServerPlayer(mc, p);
+		LOG.info("FW-CINE INFO shot {} ({} s, time {}) settling", shot.name, shot.duration, shot.time);
+		phase = 3;
+		ticks = 0;
+	}
+
+	// ---------------------------------------------------------------- fireworks
+
+	private final List<Shell> rising = new ArrayList<>();
+
+	private void launchDue(Minecraft mc, double t) {
+		while (nextShell < shot.shells.size() && shot.shells.get(nextShell).t - shot.shells.get(nextShell).rise <= t) {
+			rising.add(shot.shells.get(nextShell));
+			nextShell++;
+		}
+		for (int i = rising.size() - 1; i >= 0; i--) {
+			Shell s = rising.get(i);
+			if (t >= s.t) {
+				burst(mc, s);
+				rising.remove(i);
+			} else {
+				riseSparks(s, t);
+			}
+		}
+	}
+
+	/** The rising shell: a bright head and a glittering tail, decelerating toward the burst point. */
+	private void riseSparks(Shell s, double t) {
+		double u = Math.max(0, Math.min(1, (t - (s.t - s.rise)) / s.rise));
+		double e = 1 - (1 - u) * (1 - u);
+		double x = s.from[0] + (s.at[0] - s.from[0]) * e, y = s.from[1] + (s.at[1] - s.from[1]) * e, z = s.from[2] + (s.at[2] - s.from[2]) * e;
+		double f = proxyFactor(s);
+		if (f < 1) {
+			double[] q = toward(new double[]{x, y, z}, f);
+			x = q[0]; y = q[1]; z = q[2];
+		}
+		CineSparks.spark(x, y, z, 0.5F, s.rocketColor, 2);
+		double[] last = rocketLast.put(s, new double[]{x, y, z});
+		if (last != null) trail(last[0], last[1], last[2], x, y, z, 0.3F, s.rocketColor, 4, 0.8);
+	}
+
+	/** Sparks every so often from (ax, ay, az) to (bx, by, bz): the tail a fast star leaves in one tick. */
+	private void trail(double ax, double ay, double az, double bx, double by, double bz, float size, int rgb, int life, double jitterLife) {
+		double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+		if (len < 1e-3) return;
+		double mx = (ax + bx) / 2 - pose.x(), my = (ay + by) / 2 - pose.y(), mz = (az + bz) / 2 - pose.z();
+		double dist = Math.sqrt(mx * mx + my * my + mz * mz);
+		double step = Math.max(size, pixelsToBlocks(dist, shot.minPx() * 0.8));
+		int n = (int) Math.min(48, Math.ceil(len / step));
+		for (int i = 1; i <= n; i++) {
+			double f = i / (double) n;
+			int l = life + (int) (Math.random() * life * jitterLife) - (int) ((1 - f) * 2);
+			CineSparks.spark(ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, size, rgb, Math.max(2, l));
+		}
+	}
+
+	/** Tails behind the stars of streaking shells, while they are still flying fast. */
+	private void drawStreaks() {
+		if (pose == null) return;
+		for (int i = streaks.size() - 1; i >= 0; i--) {
+			Streak st = streaks.get(i);
+			ParticleAccessor p = (ParticleAccessor) st.spark;
+			double x = p.fwcine$x(), y = p.fwcine$y(), z = p.fwcine$z();
+			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.8F, st.rgb, st.life, 0.5);
+			st.started = true;
+			st.lx = x; st.ly = y; st.lz = z;
+			if (--st.ticksLeft <= 0 || !st.spark.isAlive()) streaks.remove(i);
+		}
+	}
+
+	/** How much a shell is pulled toward the camera (1 = not at all), so far shells stay inside the far plane. */
+	private double proxyFactor(Shell s) {
+		if (pose == null) return 1;
+		double dx = s.at[0] - pose.x(), dy = s.at[1] - pose.y(), dz = s.at[2] - pose.z();
+		double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		return d > shot.proxyBeyond() ? shot.proxyBeyond() / d : 1;
+	}
+
+	private double[] toward(double[] p, double f) {
+		return new double[]{pose.x() + (p[0] - pose.x()) * f, pose.y() + (p[1] - pose.y()) * f, pose.z() + (p[2] - pose.z()) * f};
+	}
+
+	private void burst(Minecraft mc, Shell real) {
+		double f = proxyFactor(real);
+		Shell s = real;
+		if (f < 1) {
+			BuildShape sh = real.shape;
+			BuildShape scaled = new BuildShape(sh.sizeX(), sh.sizeY(), sh.sizeZ(), sh.palette(), sh.voxels(), (float) (sh.scale() * f), sh.surfaceOnly());
+			s = new Shell(real.t, toward(real.at, f), toward(real.from, f), real.rise, scaled, real.fades, real.trail, real.twinkle,
+					(float) (real.star * f), real.rocketColor, real.streak, real.streakLife);
+		}
+		FireworkExplosion explosion = new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, new IntArrayList(new int[]{0xFFFFFF}),
+				s.fades, s.trail, s.twinkle);
+		BuildFireworkStarter starter = new BuildFireworkStarter(mc.level, s.at[0], s.at[1], s.at[2],
+				List.of(new BuildFireworkStarter.Pending(0, explosion, s.shape)), false);
+		// explode right now, so this shell's sparks can be recognised as they are made
+		exploding = s;
+		try {
+			starter.tick();
+		} finally {
+			exploding = null;
+		}
+		rocketLast.remove(real);
+	}
+
+	// ---------------------------------------------------------------- helpers
+
+	/** Removes logs and leaves in each box (this edits the world copy used for filming, never the original). */
+	private void clearTrees(Minecraft mc) {
+		if (clearTrees.isEmpty()) return;
+		onServer(mc, player -> {
+			var level = player.level();
+			int removed = 0;
+			for (int[] b : clearTrees) {
+				for (int x = Math.min(b[0], b[3]); x <= Math.max(b[0], b[3]); x++)
+					for (int z = Math.min(b[2], b[5]); z <= Math.max(b[2], b[5]); z++)
+						for (int y = Math.min(b[1], b[4]); y <= Math.max(b[1], b[4]); y++) {
+							var pos = new net.minecraft.core.BlockPos(x, y, z);
+							var st = level.getBlockState(pos);
+							if (st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)) {
+								level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+								removed++;
+							}
+						}
+			}
+			LOG.info("FW-CINE INFO cleared {} tree blocks", removed);
+		});
+	}
+
+	/** Applies the set dressing, in order. Each op: "clear" (a..b to air), "box", "disc" or "ring" of a block. */
+	private void dress(Minecraft mc) {
+		if (dress.isEmpty()) return;
+		onServer(mc, player -> {
+			var level = player.level();
+			int changed = 0;
+			for (JsonObject d : dress) {
+				String op = d.get("op").getAsString();
+				var state = d.has("block")
+						? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(d.get("block").getAsString())).defaultBlockState()
+						: net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+				if (op.equals("clear") || op.equals("box")) {
+					double[] a = vec(d.getAsJsonArray("a")), b = vec(d.getAsJsonArray("b"));
+					for (int x = (int) Math.min(a[0], b[0]); x <= (int) Math.max(a[0], b[0]); x++)
+						for (int y = (int) Math.min(a[1], b[1]); y <= (int) Math.max(a[1], b[1]); y++)
+							for (int z = (int) Math.min(a[2], b[2]); z <= (int) Math.max(a[2], b[2]); z++) {
+								var pos = new net.minecraft.core.BlockPos(x, y, z);
+								if (op.equals("clear") && level.getBlockState(pos).isAir()) continue;
+								level.setBlock(pos, state, 2 | 16);
+								changed++;
+							}
+				} else {
+					double[] c = vec(d.getAsJsonArray("c"));
+					double r0 = op.equals("ring") ? d.get("r0").getAsDouble() : -1, r1 = d.get("r").getAsDouble();
+					int ri = (int) Math.ceil(r1);
+					for (int x = -ri; x <= ri; x++)
+						for (int z = -ri; z <= ri; z++) {
+							double rr = Math.sqrt(x * x + z * z);
+							if (rr <= r1 && rr >= r0) {
+								level.setBlock(new net.minecraft.core.BlockPos((int) c[0] + x, (int) c[1], (int) c[2] + z), state, 2 | 16);
+								changed++;
+							}
+						}
+				}
+			}
+			LOG.info("FW-CINE INFO set dressing changed {} blocks", changed);
+		});
+	}
+
+	/** -Dfwcine.probe=x,z;x,z;... logs the top solid block of each column (for placing cameras and shells). */
+	private void probe(Minecraft mc) {
+		String spec = System.getProperty("fwcine.probe");
+		if (spec == null || spec.isBlank()) return;
+		onServer(mc, player -> {
+			for (String part : spec.split(";")) {
+				String[] xz = part.split(",");
+				int x = Integer.parseInt(xz[0].trim()), z = Integer.parseInt(xz[1].trim());
+				var level = player.level();
+				level.getChunk(x >> 4, z >> 4); // loads it
+				int top = level.getMinY();
+				for (int y = level.getMaxY(); y > level.getMinY(); y--) {
+					if (!level.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).isAir()) {
+						top = y;
+						break;
+					}
+				}
+				LOG.info("FW-CINE PROBE {} {} top={}", x, z, top);
+			}
+		});
+	}
+
+	private void moveServerPlayer(Minecraft mc, Pose p) {
+		onServer(mc, player -> player.connection.teleport(p.x(), p.y(), p.z(), p.yaw(), p.pitch()));
+	}
+
+	private void command(Minecraft mc, String cmd) {
+		LOG.info("FW-CINE INFO /{}", cmd);
+		onServer(mc, player -> player.level().getServer().getCommands()
+				.performPrefixedCommand(player.createCommandSourceStack().withSuppressedOutput(), cmd));
+	}
+
+	private void onServer(Minecraft mc, Consumer<ServerPlayer> task) {
+		MinecraftServer server = mc.getSingleplayerServer();
+		if (server == null || mc.player == null) return;
+		server.execute(() -> {
+			ServerPlayer p = server.getPlayerList().getPlayer(mc.player.getUUID());
+			if (p != null) task.accept(p);
+		});
+	}
+
+	/** Opening a world with a height datapack asks for confirmation in 26.4: accept without a backup. */
+	private void dismissPrompts(Minecraft mc) {
+		net.minecraft.client.gui.screens.Screen s = mc.gui.screen();
+		if (s == null || s == lastPrompt) return;
+		try {
+			if (s instanceof net.minecraft.client.gui.screens.BackupConfirmScreen b) {
+				lastPrompt = s;
+				var f = net.minecraft.client.gui.screens.BackupConfirmScreen.class.getDeclaredField("onProceed");
+				f.setAccessible(true);
+				((net.minecraft.client.gui.screens.BackupConfirmScreen.Listener) f.get(b)).proceed(false, false);
+			} else if (s instanceof net.minecraft.client.gui.screens.ConfirmScreen c) {
+				lastPrompt = s;
+				var f = net.minecraft.client.gui.screens.ConfirmScreen.class.getDeclaredField("callback");
+				f.setAccessible(true);
+				((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(c)).accept(true);
+			}
+		} catch (ReflectiveOperationException e) {
+			LOG.info("FW-CINE FAIL prompt {}", e.toString());
+		}
+	}
+}

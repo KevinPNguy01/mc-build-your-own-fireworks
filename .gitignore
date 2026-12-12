@@ -39,3 +39,6 @@ replay_*.log
 *.hprof
 *.jfr
 run-selftest/
+run-cine/
+cine/out/
+__pycache__/

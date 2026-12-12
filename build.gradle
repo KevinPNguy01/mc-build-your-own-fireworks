@@ -104,3 +104,36 @@ loom {
 		}
 	}
 }
+
+// Dev-only cinematic renderer (./gradlew runCine -Pfwcine.shots=<json> [-Pfwcine.rundir=<dir>] [-Pfwcine.only=<shot>]).
+// Flies a keyframed camera through a world, sets off build fireworks on a timeline and saves every frame.
+// Not part of the built mod jar.
+sourceSets {
+	cine {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.client.compileClasspath + sourceSets.main.output + sourceSets.client.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.client.runtimeClasspath + sourceSets.main.output + sourceSets.client.output
+	}
+}
+
+loom {
+	mods {
+		"fireworkwand_cine" {
+			sourceSet sourceSets.cine
+		}
+	}
+	runs {
+		cine {
+			client()
+			name = "Cinematic Client"
+			source sourceSets.cine
+			runDir(project.findProperty("fwcine.rundir") ?: "run-cine")
+			vmArg "-Dfwcine.enabled=true"
+			vmArg "-Xmx12G"
+			programArgs "--width", (project.findProperty("fwcine.width") ?: "1920").toString(), "--height", (project.findProperty("fwcine.height") ?: "1080").toString()
+			["shots", "only", "out", "world", "mode", "settle", "probe"].each { k ->
+				def v = project.findProperty("fwcine." + k)
+				if (v != null) vmArg "-Dfwcine.${k}=${v}"
+			}
+		}
+	}
+}

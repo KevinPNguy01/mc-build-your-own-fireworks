@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "fireworkwand_cine",
+	"version": "1.0.0",
+	"name": "Firework Wand cinematic renderer (dev only)",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.fireworkwand.cine.Cine"]
+	},
+	"mixins": ["fireworkwand_cine.mixins.json"],
+	"depends": {
+		"fireworkwand": "*"
+	}
+}

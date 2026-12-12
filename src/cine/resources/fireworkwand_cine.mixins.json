@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.fireworkwand.cine.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"GameRendererMixin",
+		"ParticleGroupMixin",
+		"BuildFireworkStarterMixin",
+		"ParticleAccessor",
+		"SingleQuadParticleMixin",
+		"BuildSparkParticleMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

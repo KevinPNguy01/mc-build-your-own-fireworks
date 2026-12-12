@@ -57,7 +57,21 @@ public final class Cine implements ClientModInitializer {
 	 * @param streak ticks each star leaves a glowing tail behind it (0: no tail)
 	 */
 	private record Shell(double t, double[] at, double[] from, double rise, BuildShape shape, IntArrayList fades,
-			boolean trail, boolean twinkle, float star, int rocketColor, int streak, int streakLife) {
+			boolean trail, boolean twinkle, float star, int rocketColor, int streak, int streakLife, Look look) {
+	}
+
+	/**
+	 * How a shell's stars behave beyond the mod's defaults.
+	 *
+	 * @param life  star lifetime in ticks (0: the mod's), each star varies by +-10%
+	 * @param drag  per-tick velocity kept (0: the mod's 0.91); higher opens the shell more slowly
+	 * @param grav  gravity multiplier (1: the mod's)
+	 * @param hex   exact colour per palette index, or -1 to keep the block's colour (null: none)
+	 * @param henka colour changes per palette index: rows of {tick, rgb} (null: none)
+	 * @param tail  how many ticks the rising rocket's trail lasts
+	 * @param rocketSize size of the rising rocket's head in blocks (its trail is 60% of it)
+	 */
+	private record Look(int life, float drag, float grav, int[] hex, int[][][] henka, int tail, float rocketSize) {
 	}
 
 	/** A star that draws a tail: where it was last tick, and for how many more ticks it streaks. */
@@ -78,7 +92,7 @@ public final class Cine implements ClientModInitializer {
 	}
 
 	private record Shot(String name, double duration, int time, List<Key> keys, List<Shell> shells, List<Double> stills, float minPx,
-			double proxyBeyond) {
+			double proxyBeyond, float maxPx) {
 	}
 
 	private final List<Shot> shots = new ArrayList<>();
@@ -88,6 +102,8 @@ public final class Cine implements ClientModInitializer {
 	private final List<JsonObject> dress = new ArrayList<>();
 	/** Shells further than this are drawn as scaled-down copies on the same line of sight (far-plane and fog limits). */
 	private double proxyBeyond = 900;
+	/** Largest a star may look, in pixels at 1080p, however close it is: fly-throughs stay see-through. */
+	private float maxPx = 8;
 	private String world = "tokyo23-cine";
 	private int fps = 24;
 	private int tps = 4;
@@ -112,6 +128,19 @@ public final class Cine implements ClientModInitializer {
 	private Object lastPrompt;
 	private Shell exploding;
 	private final List<Streak> streaks = new ArrayList<>();
+	/**
+	 * Tail copies. The spark sprite darkens frame by frame as a particle ages, and a dim star is darker than bright
+	 * cloud behind it (dark spokes once tails are a few pixels wide). So each copy stays on its first, brightest
+	 * frame, fades by transparency instead, and is removed when its time is up.
+	 */
+	private final List<Tail> tails = new ArrayList<>();
+
+	private record Tail(com.fireworkwand.client.BuildSparkParticle spark, int born, int life) {
+	}
+	/** Stars whose colour changes as they burn, with their schedule. */
+	private final Map<com.fireworkwand.client.BuildSparkParticle, int[][]> henka = new java.util.IdentityHashMap<>();
+	/** The palette index of the star the exploding shell is making right now. */
+	private int palette;
 	private final Map<Shell, double[]> rocketLast = new HashMap<>();
 
 	@Override
@@ -140,6 +169,7 @@ public final class Cine implements ClientModInitializer {
 		minPx = root.has("min_px") ? root.get("min_px").getAsFloat() : minPx;
 		if (root.has("dress")) for (JsonElement d : root.getAsJsonArray("dress")) dress.add(d.getAsJsonObject());
 		if (root.has("proxy_beyond")) proxyBeyond = root.get("proxy_beyond").getAsDouble();
+		if (root.has("max_px")) maxPx = root.get("max_px").getAsFloat();
 		if (root.has("clear_trees")) {
 			for (JsonElement b : root.getAsJsonArray("clear_trees")) {
 				JsonArray a = b.getAsJsonArray();
@@ -175,7 +205,8 @@ public final class Cine implements ClientModInitializer {
 			}
 			shots.add(new Shot(name, s.get("duration").getAsDouble(), s.has("time") ? s.get("time").getAsInt() : 13000, keys, shells, stills,
 					s.has("min_px") ? s.get("min_px").getAsFloat() : minPx,
-					s.has("proxy_beyond") ? s.get("proxy_beyond").getAsDouble() : proxyBeyond));
+					s.has("proxy_beyond") ? s.get("proxy_beyond").getAsDouble() : proxyBeyond,
+					s.has("max_px") ? s.get("max_px").getAsFloat() : maxPx));
 		}
 		LOG.info("FW-CINE INFO {} shots, world {}, {} fps, slow motion {} tps, out {}", shots.size(), world, fps, tps, out.toAbsolutePath());
 	}
@@ -196,9 +227,49 @@ public final class Cine implements ClientModInitializer {
 	private static Shell shell(JsonObject o) throws IOException {
 		List<String> colors = new ArrayList<>();
 		if (o.has("colors")) for (JsonElement c : o.getAsJsonArray("colors")) colors.add(c.getAsString());
+		// a shape file's own colours (exact "#rrggbb" tones from cine/zodiac3d.py and cine/shapes3d.py) when none are given
+		if (colors.isEmpty() && o.has("file")) {
+			JsonObject f = JsonParser.parseString(Files.readString(base.resolve(o.get("file").getAsString()))).getAsJsonObject();
+			for (JsonElement c : f.getAsJsonArray("colors")) colors.add(c.getAsString());
+		}
+		// exact colours ("#rrggbb") ride on stand-in dye colours, one per palette index, and are swapped in per star
+		int[] hex = null;
+		for (int i = 0; i < colors.size(); i++) {
+			if (!colors.get(i).startsWith("#")) continue;
+			if (hex == null) {
+				hex = new int[colors.size()];
+				java.util.Arrays.fill(hex, -1);
+			}
+			hex[i] = Integer.parseInt(colors.get(i).substring(1), 16);
+			colors.set(i, STAND_INS[i % STAND_INS.length]);
+		}
+		int[][][] henka = null;
+		if (o.has("henka")) {
+			JsonArray h = o.getAsJsonArray("henka");
+			// one schedule for every star, or a list of schedules, one per palette index
+			boolean perPalette = h.size() > 0 && h.get(0).getAsJsonArray().size() > 0 && h.get(0).getAsJsonArray().get(0).isJsonArray();
+			List<JsonArray> scheds = new ArrayList<>();
+			if (perPalette) for (JsonElement e : h) scheds.add(e.getAsJsonArray());
+			else scheds.add(h);
+			henka = new int[scheds.size()][][];
+			for (int k = 0; k < scheds.size(); k++) {
+				JsonArray sc = scheds.get(k);
+				henka[k] = new int[sc.size()][];
+				for (int j = 0; j < sc.size(); j++) {
+					JsonArray row = sc.get(j).getAsJsonArray();
+					henka[k][j] = new int[]{(int) Math.round(row.get(0).getAsDouble() * 20), rgb(row.get(1).getAsString())};
+				}
+			}
+		}
+		Look look = new Look(o.has("life") ? (int) Math.round(o.get("life").getAsDouble() * 20) : 0,
+				o.has("drag") ? o.get("drag").getAsFloat() : 0, o.has("gravity") ? o.get("gravity").getAsFloat() : 1,
+				hex, henka, o.has("tail") ? o.get("tail").getAsInt() : 4,
+				o.has("rocket_size") ? o.get("rocket_size").getAsFloat() : 0.5F);
 		float scale = o.has("scale") ? o.get("scale").getAsFloat() : 4F;
 		BuildShape shape = o.get("shape").getAsString().equals("image")
-				? Shapes.image(base.resolve(o.get("file").getAsString()), scale, colors, o.has("yaw") ? o.get("yaw").getAsDouble() : 0)
+				? Shapes.image(base.resolve(o.get("file").getAsString()), scale, colors, o.has("yaw") ? o.get("yaw").getAsDouble() : 0,
+						o.has("pitch") ? o.get("pitch").getAsDouble() : 0, o.has("roll") ? o.get("roll").getAsDouble() : 0,
+						o.has("cells") ? o.get("cells").getAsInt() : 0)
 				: Shapes.make(o.get("shape").getAsString(), o.has("r") ? o.get("r").getAsInt() : 20, scale, colors,
 				o.has("stars") ? o.get("stars").getAsInt() : 400);
 		IntArrayList fades = new IntArrayList();
@@ -209,8 +280,12 @@ public final class Cine implements ClientModInitializer {
 		return new Shell(o.get("t").getAsDouble(), at, from, rise, shape, fades,
 				o.has("trail") && o.get("trail").getAsBoolean(), o.has("twinkle") && o.get("twinkle").getAsBoolean(),
 				o.has("star") ? o.get("star").getAsFloat() : 0.6F, o.has("rocket") ? rgb(o.get("rocket").getAsString()) : 0xFFC060,
-				o.has("streak") ? o.get("streak").getAsInt() : 0, o.has("streak_life") ? o.get("streak_life").getAsInt() : 10);
+				o.has("streak") ? o.get("streak").getAsInt() : 0, o.has("streak_life") ? o.get("streak_life").getAsInt() : 10, look);
 	}
+
+	/** Dye colours that carry exact colours through the mod: any distinct ones will do. */
+	private static final String[] STAND_INS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+			"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
 
 	/** Vanilla's firework colour for each dye. */
 	private static final Map<String, Integer> DYE_FIREWORK = Map.ofEntries(
@@ -253,6 +328,11 @@ public final class Cine implements ClientModInitializer {
 		return c == null || c.shot == null ? null : c.pose;
 	}
 
+	/** True while a film is being rendered. */
+	public static boolean active() {
+		return instance != null;
+	}
+
 	public static int particleCap() {
 		Cine c = instance;
 		return c == null ? 0 : c.cap;
@@ -267,8 +347,79 @@ public final class Cine implements ClientModInitializer {
 	/** Every build spark passes here as it is set up: stars of a streaking shell get a tail. */
 	public static void onSpark(com.fireworkwand.client.BuildSparkParticle spark, int rgb, Integer fade) {
 		Cine c = instance;
-		if (c == null || c.exploding == null || c.exploding.streak <= 0) return;
-		c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
+		if (c == null || c.exploding == null) return;
+		Look look = c.exploding.look;
+		ParticleAccessor p = (ParticleAccessor) spark;
+		if (look.life() > 0) spark.setLifetime((int) Math.round(look.life() * (0.9 + 0.2 * Math.random())));
+		if (look.drag() > 0) {
+			// the mod aims each star with velocity (target - here) * (1 - 0.91); keep the same end point under the new drag
+			double k = (1 - look.drag()) / (1 - 0.91);
+			p.fwcine$setXd(p.fwcine$xd() * k);
+			p.fwcine$setYd(p.fwcine$yd() * k);
+			p.fwcine$setZd(p.fwcine$zd() * k);
+			p.fwcine$setFriction(look.drag());
+		}
+		if (look.grav() != 1) p.fwcine$setGravity(p.fwcine$gravity() * look.grav());
+		if (look.henka() != null) c.henka.put(spark, look.henka()[c.palette % look.henka().length]);
+		if (c.exploding.streak > 0) c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
+	}
+
+	/** The exploding shell is about to make a star of this palette index. */
+	public static void palette(int index) {
+		Cine c = instance;
+		if (c != null) c.palette = index;
+	}
+
+	/** A star's colour: the shell's exact colour for its palette index, if it has one. */
+	public static int starColor(int rgb) {
+		Cine c = instance;
+		if (c == null || c.exploding == null) return rgb;
+		Look look = c.exploding.look;
+		if (look.henka() != null) return look.henka()[c.palette % look.henka().length][0][1];
+		if (look.hex() != null && c.palette < look.hex().length && look.hex()[c.palette] >= 0) return look.hex()[c.palette];
+		return rgb;
+	}
+
+	private void holdTails() {
+		int w = 0;
+		for (int i = 0; i < tails.size(); i++) {
+			Tail t = tails.get(i);
+			if (!t.spark().isAlive()) continue;
+			int age = shotTicks - t.born();
+			if (age >= t.life()) {
+				t.spark().remove();
+				continue;
+			}
+			((ParticleAccessor) t.spark()).fwcine$setAge(0);
+			float a = 0.99F * (1 - 0.85F * age / (float) t.life());
+			((com.fireworkwand.cine.mixin.SingleQuadParticleAccessor) t.spark()).fwcine$setAlpha(a);
+			tails.set(w++, t);
+		}
+		tails.subList(w, tails.size()).clear();
+	}
+
+	/** Colour-changing stars: each change blends in over a few ticks. */
+	private void updateHenka() {
+		var it = henka.entrySet().iterator();
+		while (it.hasNext()) {
+			var e = it.next();
+			var spark = e.getKey();
+			if (!spark.isAlive()) {
+				it.remove();
+				continue;
+			}
+			int[][] sched = e.getValue();
+			int age = ((ParticleAccessor) spark).fwcine$age();
+			int k = 0;
+			while (k + 1 < sched.length && age >= sched[k + 1][0]) k++;
+			int to = sched[k][1];
+			int from = k > 0 ? sched[k - 1][1] : to;
+			double f = k > 0 ? Math.min(1, (age - sched[k][0]) / 6.0) : 1;
+			int r = (int) (((from >> 16) & 255) * (1 - f) + ((to >> 16) & 255) * f);
+			int g = (int) (((from >> 8) & 255) * (1 - f) + ((to >> 8) & 255) * f);
+			int b = (int) ((from & 255) * (1 - f) + (to & 255) * f);
+			spark.setColor((r << 16) | (g << 8) | b);
+		}
 	}
 
 	/** World size of something {@code px} pixels tall at distance {@code dist} in this frame. */
@@ -286,7 +437,9 @@ public final class Cine implements ClientModInitializer {
 		Pose p = c.pose;
 		double dist = Math.sqrt((x - p.x()) * (x - p.x()) + (y - p.y()) * (y - p.y()) + (z - p.z()) * (z - p.z()));
 		// quadSize is a half-width: a quad of size s is 2s across
-		return (float) Math.max(size, c.pixelsToBlocks(dist, c.shot == null ? c.minPx : c.shot.minPx()) / 2);
+		double lo = c.pixelsToBlocks(dist, c.shot == null ? c.minPx : c.shot.minPx()) / 2;
+		double hi = c.pixelsToBlocks(dist, c.shot == null ? 8 : c.shot.maxPx()) / 2;
+		return (float) Math.min(Math.max(size, lo), Math.max(lo, hi));
 	}
 
 	/** After a frame is drawn: save it if it is the next frame of the film. */
@@ -427,6 +580,8 @@ public final class Cine implements ClientModInitializer {
 				double t = shotTicks / 20.0;
 				launchDue(mc, t);
 				drawStreaks();
+				updateHenka();
+				holdTails();
 				if (shotTicks % 10 == 0) moveServerPlayer(mc, poseAt(t));
 				boolean done = shot.stills.isEmpty() ? nextFrame >= Math.round(shot.duration * fps) : nextStill >= shot.stills.size();
 				if (done || t > shot.duration + 2) {
@@ -458,6 +613,8 @@ public final class Cine implements ClientModInitializer {
 		running = false;
 		mc.particleEngine.clearParticles();
 		streaks.clear();
+		henka.clear();
+		tails.clear();
 		rising.clear();
 		rocketLast.clear();
 		command(mc, "time set " + shot.time);
@@ -498,9 +655,9 @@ public final class Cine implements ClientModInitializer {
 			double[] q = toward(new double[]{x, y, z}, f);
 			x = q[0]; y = q[1]; z = q[2];
 		}
-		CineSparks.spark(x, y, z, 0.5F, s.rocketColor, 2);
+		CineSparks.spark(x, y, z, s.look.rocketSize(), s.rocketColor, 2);
 		double[] last = rocketLast.put(s, new double[]{x, y, z});
-		if (last != null) trail(last[0], last[1], last[2], x, y, z, 0.3F, s.rocketColor, 4, 0.8);
+		if (last != null) trail(last[0], last[1], last[2], x, y, z, s.look.rocketSize() * 0.6F, dim(s.rocketColor, 0.8), s.look.tail(), 0.8);
 	}
 
 	/** Sparks every so often from (ax, ay, az) to (bx, by, bz): the tail a fast star leaves in one tick. */
@@ -514,18 +671,29 @@ public final class Cine implements ClientModInitializer {
 		for (int i = 1; i <= n; i++) {
 			double f = i / (double) n;
 			int l = life + (int) (Math.random() * life * jitterLife) - (int) ((1 - f) * 2);
-			CineSparks.spark(ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, size, rgb, Math.max(2, l));
+			int life2 = Math.max(2, l);
+			var copy = CineSparks.spark(ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, size, rgb, life2 + 1000);
+			if (copy != null) tails.add(new Tail(copy, shotTicks, life2));
 		}
 	}
 
 	/** Tails behind the stars of streaking shells, while they are still flying fast. */
+	private static int dim(int rgb, double f) {
+		return ((int) (((rgb >> 16) & 255) * f) << 16) | ((int) (((rgb >> 8) & 255) * f) << 8) | (int) ((rgb & 255) * f);
+	}
+
+	private static int currentColor(com.fireworkwand.client.BuildSparkParticle spark) {
+		var q = (com.fireworkwand.cine.mixin.SingleQuadParticleAccessor) spark;
+		return ((int) (q.fwcine$r() * 255) << 16) | ((int) (q.fwcine$g() * 255) << 8) | (int) (q.fwcine$b() * 255);
+	}
+
 	private void drawStreaks() {
 		if (pose == null) return;
 		for (int i = streaks.size() - 1; i >= 0; i--) {
 			Streak st = streaks.get(i);
 			ParticleAccessor p = (ParticleAccessor) st.spark;
 			double x = p.fwcine$x(), y = p.fwcine$y(), z = p.fwcine$z();
-			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.8F, st.rgb, st.life, 0.5);
+			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.6F, dim(currentColor(st.spark), 0.55), st.life, 0.5);
 			st.started = true;
 			st.lx = x; st.ly = y; st.lz = z;
 			if (--st.ticksLeft <= 0 || !st.spark.isAlive()) streaks.remove(i);
@@ -551,7 +719,7 @@ public final class Cine implements ClientModInitializer {
 			BuildShape sh = real.shape;
 			BuildShape scaled = new BuildShape(sh.sizeX(), sh.sizeY(), sh.sizeZ(), sh.palette(), sh.voxels(), (float) (sh.scale() * f), sh.surfaceOnly());
 			s = new Shell(real.t, toward(real.at, f), toward(real.from, f), real.rise, scaled, real.fades, real.trail, real.twinkle,
-					(float) (real.star * f), real.rocketColor, real.streak, real.streakLife);
+					(float) (real.star * f), real.rocketColor, real.streak, real.streakLife, real.look);
 		}
 		FireworkExplosion explosion = new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, new IntArrayList(new int[]{0xFFFFFF}),
 				s.fades, s.trail, s.twinkle);

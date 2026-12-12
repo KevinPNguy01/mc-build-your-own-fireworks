@@ -1,7 +1,8 @@
 """Joins rendered shot frames into a video, plus an optional side-by-side with the film for checking camera work.
 
 Usage: python cine/assemble.py <frames dir (…/screenshots)> <out dir> [film.mkv]
-Needs ffmpeg on PATH. Shots are joined in name order (A_…, B_…, …) at 24 fps.
+Needs ffmpeg on PATH. Shots are joined in name order (A_…, B_…, …) at 24 fps. The side-by-side covers only the
+shots that follow the film (FILM below); the rest are our own scenes.
 """
 import os
 import subprocess
@@ -13,9 +14,9 @@ os.makedirs(out, exist_ok=True)
 FPS = 24
 # where each shot starts in the film (seconds) and how long it runs
 FILM = {"A_aerial": (2397.40, 24.0), "B_crowd": (2421.42, 4.8), "C_reach": (2429.68, 3.0),
-        "D_helipad": (2462.72, 6.8), "E_skyline": (2469.50, 7.2)}
+        "D_helipad": (2462.72, 7.7), "E_skyline": (2470.40, 6.3)}
 
-shots = sorted(d for d in os.listdir(frames) if os.path.isdir(os.path.join(frames, d)) and d in FILM)
+shots = sorted(d for d in os.listdir(frames) if os.path.isfile(os.path.join(frames, d, "f_00001.png")))
 clips = []
 for s in shots:
     clip = os.path.join(out, f"{s}.mp4")
@@ -35,12 +36,15 @@ print("video", final)
 if film:
     sides = []
     for s, c in zip(shots, clips):
+        if s not in FILM:
+            continue
         st, dur = FILM[s]
         side = os.path.join(out, f"{s}_side.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{st:.3f}", "-t", f"{dur:.3f}", "-i", film, "-i", c,
                         "-filter_complex",
                         f"[0:v]fps={FPS},scale=960:540,setsar=1[a];[1:v]scale=960:540,setsar=1[b];[a][b]hstack=inputs=2[v]",
-                        "-map", "[v]", "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", side], check=True)
+                        "-map", "[v]", "-an", "-sn", "-dn", "-map_chapters", "-1", "-map_metadata", "-1",
+                        "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", side], check=True)
         sides.append(side)
     with open(listing, "w") as fh:
         for c in sides:

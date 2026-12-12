@@ -13,11 +13,13 @@ public final class CineSparks {
 	}
 
 	/** One still spark at (x, y, z) that lives for {@code life} ticks, fading over the second half. */
-	public static void spark(double x, double y, double z, float size, int rgb, int life) {
+	public static BuildSparkParticle spark(double x, double y, double z, float size, int rgb, int life) {
 		Particle p = Minecraft.getInstance().particleEngine.createParticle(FireworkWand.BUILD_SPARK, x, y, z, 0, 0, 0);
 		if (p instanceof BuildSparkParticle spark) {
 			spark.configure(x, y, z, size, rgb, null, false, false, 0);
 			spark.setLifetime(life);
+			return spark;
 		}
+		return null;
 	}
 }

@@ -8,6 +8,7 @@
 		"ParticleGroupMixin",
 		"BuildFireworkStarterMixin",
 		"ParticleAccessor",
+		"SingleQuadParticleAccessor",
 		"SingleQuadParticleMixin",
 		"BuildSparkParticleMixin"
 	],

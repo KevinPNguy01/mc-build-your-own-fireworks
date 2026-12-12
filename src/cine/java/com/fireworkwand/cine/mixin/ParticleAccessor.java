@@ -17,4 +17,34 @@ public interface ParticleAccessor {
 
 	@Accessor("age")
 	int fwcine$age();
+
+	@Accessor("age")
+	void fwcine$setAge(int age);
+
+	@Accessor("xd")
+	double fwcine$xd();
+
+	@Accessor("yd")
+	double fwcine$yd();
+
+	@Accessor("zd")
+	double fwcine$zd();
+
+	@Accessor("xd")
+	void fwcine$setXd(double v);
+
+	@Accessor("yd")
+	void fwcine$setYd(double v);
+
+	@Accessor("zd")
+	void fwcine$setZd(double v);
+
+	@Accessor("friction")
+	void fwcine$setFriction(float v);
+
+	@Accessor("gravity")
+	float fwcine$gravity();
+
+	@Accessor("gravity")
+	void fwcine$setGravity(float v);
 }

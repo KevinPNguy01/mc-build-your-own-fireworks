@@ -155,27 +155,125 @@ class Model:
         col = C[I, J, K].astype(int)
         for fn, c in self.paints:
             col = np.where(fn(X, Y, Z), c, col)
+        # surface normals from the distance field, for baked light and shade
+        Dc = np.clip(D, -4 * h, 4 * h)
+        gx, gy, gz = np.gradient(Dc)
+        n = np.stack([gx[I, J, K], gy[I, J, K], gz[I, J, K]], axis=1)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
+        tone = shade(n)
         keep = col != GAP
-        return I[keep], J[keep], K[keep], col[keep]
+        return I[keep], J[keep], K[keep], col[keep], tone[keep]
 
     def build(self, target=7000, h=1.0):
         """Samples at the grid step that gives about `target` stars."""
-        for _ in range(4):
-            I, J, K, col = self.sample(h)
+        for _ in range(5):
+            I, J, K, col, tone = self.sample(h)
             n = len(I)
-            if abs(n - target) < target * 0.08:
+            if abs(n - target) < target * 0.06:
                 break
             h *= math.sqrt(n / target)
-        return I, J, K, col, h
+        return I, J, K, col, tone, h
 
 
-def save(path, colors, I, J, K, col):
-    """{"colors", "points": [[x, y, z, colour]]} with y up and z to the model's right."""
-    used = sorted(set(col.tolist()))
-    remap = {c: i for i, c in enumerate(used)}
-    pts = [[int(i), int(j), int(k), remap[int(c)]] for i, j, k, c in zip(I, J, K, col)]
-    data = {"w": int(I.max()) + 1, "h": int(J.max()) + 1, "d": int(K.max()) + 1,
-            "colors": [colors[c] for c in used], "points": pts}
+# light from above, a little toward the viewer's left and front (the viewer looks along +z, the model's right side)
+LIGHT = np.array([-0.35, 0.8, -0.5]) / np.linalg.norm([-0.35, 0.8, -0.5])
+TONES = (0.6, 0.86, 1.12)  # shadow, mid, lit
+
+
+def shade(normals):
+    """0 = in shadow, 1 = mid, 2 = lit, from how a surface faces the light."""
+    d = normals @ LIGHT
+    return np.where(d > 0.35, 2, np.where(d > -0.25, 1, 0))
+
+
+def toned(hex_color, tone):
+    r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
+    f = TONES[tone]
+    if f > 1:  # lighten toward white so bright colours keep their hue
+        r, g, b = (int(c + (255 - c) * (f - 1) * 1.6) for c in (r, g, b))
+    else:
+        r, g, b = (int(c * f) for c in (r, g, b))
+    return "#%02X%02X%02X" % tuple(max(0, min(255, c)) for c in (r, g, b))
+
+
+def save(path, colors, I, J, K, col, tone=None):
+    """{"colors", "points": [[x, y, z, colour]]} with y up and z to the model's right. `colors` are "#rrggbb" base
+    colours; with `tone`, each point gets its base colour lit or shaded."""
+    if tone is None:
+        tone = np.ones(len(I), int)
+    keys = sorted(set(zip(col.tolist(), tone.tolist())))
+    remap = {k: i for i, k in enumerate(keys)}
+    pts = [[int(i), int(j), int(k), remap[(int(c), int(t))]] for i, j, k, c, t in zip(I, J, K, col, tone)]
+    I0, J0, K0 = int(np.min(I)), int(np.min(J)), int(np.min(K))
+    for p in pts:
+        p[0] -= I0; p[1] -= J0; p[2] -= K0
+    data = {"w": int(np.max(I)) - I0 + 1, "h": int(np.max(J)) - J0 + 1, "d": int(np.max(K)) - K0 + 1,
+            "colors": [toned(colors[c], t) for c, t in keys], "points": pts}
     with open(path, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     return data
+
+
+class Points:
+    """Shapes drawn as lines, filled triangles and dotted surfaces rather than solids: lattices, wireframes, arcs.
+    Points are snapped to a grid of `step` and merged; each may carry a normal for shading."""
+
+    def __init__(self, step=1.0):
+        self.step = step
+        self.cells = {}
+
+    def put(self, p, color, normal=None, two_sided=False, over=True):
+        """`two_sided`: a thin sheet, lit from whichever side faces the light. `over=False` keeps what is there."""
+        k = tuple(int(round(v / self.step)) for v in p)
+        if not over and k in self.cells:
+            return
+        if color == GAP:
+            self.cells.pop(k, None)
+            return
+        if normal is not None and two_sided and np.dot(normal, LIGHT) < 0:
+            normal = -np.asarray(normal, float)
+        t = 1 if normal is None else int(shade(np.array([normal]))[0])
+        self.cells[k] = (color, t)
+
+    def line(self, a, b, color, width=0.0):
+        a, b = np.array(a, float), np.array(b, float)
+        n = max(1, int(np.linalg.norm(b - a) / (self.step * 0.7)))
+        for i in range(n + 1):
+            p = a + (b - a) * i / n
+            if width > 0:
+                self.ball(p, width, color)
+            else:
+                self.put(p, color)
+
+    def ball(self, c, r, color):
+        """A small solid-looking sphere (its surface)."""
+        c = np.array(c, float)
+        m = max(6, int(4 * math.pi * r * r / (self.step * self.step) * 1.2))
+        g = math.pi * (3 - math.sqrt(5))
+        for i in range(m):
+            y = 1 - 2 * (i + 0.5) / m
+            rr = math.sqrt(1 - y * y)
+            v = np.array([rr * math.cos(g * i), y, rr * math.sin(g * i)])
+            self.put(c + v * r, color, v)
+
+    def tri(self, a, b, c, color, edge=None):
+        """A filled triangle, shaded by its facing; `edge` colours its outline."""
+        a, b, c = (np.array(v, float) for v in (a, b, c))
+        nrm = np.cross(b - a, c - a)
+        nrm = nrm / max(np.linalg.norm(nrm), 1e-9)
+        if nrm @ LIGHT < 0:
+            nrm = -nrm  # paper is lit from whichever side faces the light
+        n = max(1, int(max(np.linalg.norm(b - a), np.linalg.norm(c - a)) / (self.step * 0.7)))
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                p = a + (b - a) * (i / n) + (c - a) * (j / n)
+                self.put(p, color, nrm)
+        if edge is not None:
+            for u, v in ((a, b), (b, c), (c, a)):
+                self.line(u, v, edge)
+
+    def arrays(self):
+        ks = list(self.cells)
+        I = np.array([k[0] for k in ks]); J = np.array([k[1] for k in ks]); K = np.array([k[2] for k in ks])
+        col = np.array([self.cells[k][0] for k in ks]); tone = np.array([self.cells[k][1] for k in ks])
+        return I, J, K, col, tone

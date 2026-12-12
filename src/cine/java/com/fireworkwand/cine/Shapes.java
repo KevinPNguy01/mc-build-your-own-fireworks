@@ -283,10 +283,20 @@ public final class Shapes {
 	 * A shell from a file: a flat picture (cine/zodiac.py, points [x, y, colour]) or a 3D model (cine/zodiac3d.py,
 	 * points [x, y, z, colour] with z toward the model's right side). {"colors": [names], "points": [...]}, y up.
 	 * Colours given here replace the file's, in order (cycling). {@code yaw} turns a 3D model so its nose (+x) swings
-	 * toward the viewer by that many degrees. Points are placed on a grid finer than the model's, so turned models
-	 * keep every star; {@code scale} stays blocks per model cell.
+	 * toward the viewer by that many degrees; before that, {@code roll} banks it about its length (right side down)
+	 * and {@code pitch} raises its nose. Points are placed on a grid finer than the model's, so turned models keep
+	 * every star; {@code scale} stays blocks per model cell.
 	 */
 	public static BuildShape image(java.nio.file.Path file, float scale, List<String> override, double yaw) throws java.io.IOException {
+		return image(file, scale, override, yaw, 0, 0, 0);
+	}
+
+	/**
+	 * As above; {@code cells} (if above 0) resamples the model to that many grid cells across its widest extent, so a
+	 * shape small on screen gets fewer, larger stars instead of a clump, and a big one keeps its detail.
+	 */
+	public static BuildShape image(java.nio.file.Path file, float scale, List<String> override, double yaw, double pitch,
+			double roll, int cells) throws java.io.IOException {
 		com.google.gson.JsonObject j = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
 		List<String> cols = new ArrayList<>();
 		for (var e : j.getAsJsonArray("colors")) cols.add(e.getAsString());
@@ -297,7 +307,7 @@ public final class Shapes {
 		int n = pts.size();
 		double[] px = new double[n], py = new double[n], pz = new double[n];
 		int[] pc = new int[n];
-		double sx = 0, sz = 0;
+		double sx = 0, sy = 0, sz = 0;
 		for (int i = 0; i < n; i++) {
 			var a = pts.get(i).getAsJsonArray();
 			boolean solid = a.size() == 4;
@@ -306,21 +316,29 @@ public final class Shapes {
 			pz[i] = solid ? a.get(2).getAsInt() : 0;
 			pc[i] = a.get(solid ? 3 : 2).getAsInt();
 			sx += px[i];
+			sy += py[i];
 			sz += pz[i];
 		}
-		double mx = sx / n, mz = sz / n, cos = Math.cos(Math.toRadians(yaw)), sin = Math.sin(Math.toRadians(yaw));
-		double[] rx = new double[n], rz = new double[n];
+		double mx = sx / n, my = sy / n, mz = sz / n, cos = Math.cos(Math.toRadians(yaw)), sin = Math.sin(Math.toRadians(yaw));
+		double cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
+		double cr = Math.cos(Math.toRadians(roll)), sr = Math.sin(Math.toRadians(roll));
+		double[] rx = new double[n], ry = new double[n], rz = new double[n];
 		double ext = 1;
 		for (int i = 0; i < n; i++) {
-			double x = px[i] - mx, z = pz[i] - mz;
-			rx[i] = x * cos + z * sin;
-			rz[i] = -x * sin + z * cos;
-			ext = Math.max(ext, Math.max(Math.abs(rx[i]), Math.max(Math.abs(rz[i]), py[i])) * 2);
+			double x = px[i] - mx, y = py[i] - my, z = pz[i] - mz;
+			double y1 = y * cr - z * sr, z1 = y * sr + z * cr; // roll about the length (x)
+			double x2 = x * cp - y1 * sp, y2 = x * sp + y1 * cp; // pitch about the side (z)
+			rx[i] = x2 * cos + z1 * sin;
+			ry[i] = y2;
+			rz[i] = -x2 * sin + z1 * cos;
+			ext = Math.max(ext, Math.max(Math.abs(rx[i]), Math.max(Math.abs(rz[i]), Math.abs(ry[i]))) * 2);
 		}
-		double fine = yaw == 0 ? 1 : Math.min(2.0, (BuildShape.MAX_AXIS - 6) / ext);
+		boolean turned = yaw != 0 || pitch != 0 || roll != 0;
+		double fine = turned ? Math.min(2.0, (BuildShape.MAX_AXIS - 6) / ext) : 1;
+		if (cells > 0) fine = Math.min((BuildShape.MAX_AXIS - 6) / ext, cells / ext);
 		Canvas c = new Canvas(cols);
 		// the mod's z points away from the viewer, the model's toward its right side: the viewer sees its left side
-		for (int i = 0; i < n; i++) c.setRounded(rx[i] * fine, py[i] * fine, rz[i] * fine, pc[i]);
+		for (int i = 0; i < n; i++) c.setRounded(rx[i] * fine, ry[i] * fine, rz[i] * fine, pc[i]);
 		return c.build((float) (scale / fine));
 	}
 

@@ -115,8 +115,11 @@ public class BuildFireworkStarter extends NoRenderParticle {
 		float scale = shape.scale();
 		double cx = (shape.sizeX() - 1) / 2.0, cy = (shape.sizeY() - 1) / 2.0, cz = (shape.sizeZ() - 1) / 2.0;
 		float keep = Math.min(1.0F, SPARK_BUDGET / (float) count);
-		// Fewer sparks for a huge build: make each bigger so the shape still reads as solid.
-		float size = Math.max(0.06F, Math.min(1.2F, scale * 0.65F / (float) Math.sqrt(keep)));
+		// Scaled sparks: sized to the block spacing, and bigger when a huge build is sampled, so the shape reads as
+		// solid. Vanilla sparks (the default) keep their own size: 0 tells the spark to leave it alone.
+		float size = ClientConfig.sparkSize() == ClientConfig.SparkSize.SCALED
+				? Math.max(0.06F, Math.min(1.2F, scale * 0.65F / (float) Math.sqrt(keep)))
+				: 0;
 		float trailChance = Math.min(1.0F, TRAIL_BUDGET / (count * keep));
 
 		for (int i = 0; i < count; i++) {

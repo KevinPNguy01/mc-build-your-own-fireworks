@@ -3,6 +3,7 @@ package com.fireworkwand.test;
 import com.fireworkwand.BuildShape;
 import com.fireworkwand.BuildShapes;
 import com.fireworkwand.FireworkWand;
+import com.fireworkwand.client.ClientConfig;
 import com.fireworkwand.WandSelection;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,14 +92,18 @@ public class SelfTest implements ClientModInitializer {
 				}
 				if (mc.gui.overlay() == null && mc.gui.screen() != null && mc.level == null) {
 					phase = 1;
+					// Always start from a fresh world: reopening an old one can stop on a confirmation screen.
 					if (mc.getLevelSource().levelExists(WORLD)) {
-						mc.createWorldOpenFlows().openWorld(WORLD, () -> {});
-					} else {
-						LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE,
-								new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-						mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(12345L, false, false),
-								WorldPresets::createTestWorldDimensions, new TitleScreen());
+						try (var access = mc.getLevelSource().createAccess(WORLD)) {
+							access.deleteLevel();
+						} catch (java.io.IOException e) {
+							LOG.info("FAIL could not delete the old test world: {}", e.toString());
+						}
 					}
+					LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE,
+							new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+					mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(12345L, false, false),
+							WorldPresets::createTestWorldDimensions, new TitleScreen());
 				}
 			}
 			case 1 -> {
@@ -148,7 +153,20 @@ public class SelfTest implements ClientModInitializer {
 		player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), cmd);
 	}
 
+	/** Runs a client command (like typing it in chat) on the client thread. */
+	private void clientCommand(Minecraft mc, String cmd) {
+		LOG.info("client /{}", cmd);
+		mc.player.connection.sendCommand(cmd);
+	}
+
+	private void setSparkSize(Minecraft mc, ClientConfig.SparkSize size) {
+		clientCommand(mc, "fireworkwand sparksize " + size.id());
+		check("spark size set to " + size.id() + " by client command", ClientConfig.sparkSize() == size);
+	}
+
 	private void setup(Minecraft mc) {
+		// Sparks are vanilla-sized unless a scenario asks otherwise.
+		setSparkSize(mc, ClientConfig.SparkSize.VANILLA);
 		onServer(mc, player -> {
 			ServerLevel level = player.level();
 			command(player, "time set midnight");
@@ -327,7 +345,19 @@ public class SelfTest implements ClientModInitializer {
 	}
 
 	private void scenario(Minecraft mc, String name, String key, String args, int distance, boolean trail, boolean twinkle) {
-		afterRocket.add(() -> onServer(mc, player -> {
+		scenario(mc, name, key, args, distance, trail, twinkle, ClientConfig.SparkSize.VANILLA);
+	}
+
+	private void scenario(Minecraft mc, String name, String key, String args, int distance, boolean trail, boolean twinkle,
+			ClientConfig.SparkSize sparkSize) {
+		afterRocket.add(() -> {
+			if (ClientConfig.sparkSize() != sparkSize) setSparkSize(mc, sparkSize);
+			scenarioOnServer(mc, name, key, args, distance, trail, twinkle);
+		});
+	}
+
+	private void scenarioOnServer(Minecraft mc, String name, String key, String args, int distance, boolean trail, boolean twinkle) {
+		onServer(mc, player -> {
 			ItemStack star = starFor(player, key, args);
 			check(name + ": star made", star != null);
 			if (star == null) {
@@ -344,7 +374,7 @@ public class SelfTest implements ClientModInitializer {
 			ItemStack rocket = craft(level, new ItemStack(Items.PAPER), new ItemStack(Items.GUNPOWDER), star);
 			check(name + ": rocket carries shape", rocket.has(FireworkWand.BUILD_SHAPES));
 			launch(level, rocket, name, distance);
-		}));
+		});
 	}
 
 	private void queueScenarios(Minecraft mc) {
@@ -358,13 +388,20 @@ public class SelfTest implements ClientModInitializer {
 		scenario(mc, "16_castle_auto", "castle", "", 35, false, false);
 		scenario(mc, "17_castle_truesize", "castle", "1", 85, false, false);
 		scenario(mc, "18_landscape_scale0.25", "landscape", "0.25", 45, false, false);
-		afterRocket.add(() -> onServer(mc, player -> {
-			ItemStack star = starFor(player, "toobig", "");
-			check("110x30x110 solid block is refused", star == null);
-			TestScenes.clear(player.level(), built.get("toobig"));
-			// nothing to launch: move on
-			rocketTick = 94;
-		}));
+		// The same builds with scaled sparks, the optional client setting.
+		scenario(mc, "20_pig_auto_scaled", "pig", "", 35, false, false, ClientConfig.SparkSize.SCALED);
+		scenario(mc, "21_panda_trail_scaled", "panda", "", 35, true, false, ClientConfig.SparkSize.SCALED);
+		scenario(mc, "22_castle_auto_scaled", "castle", "", 35, false, false, ClientConfig.SparkSize.SCALED);
+		afterRocket.add(() -> {
+			setSparkSize(mc, ClientConfig.SparkSize.VANILLA); // leave the run directory on the default
+			onServer(mc, player -> {
+				ItemStack star = starFor(player, "toobig", "");
+				check("110x30x110 solid block is refused", star == null);
+				TestScenes.clear(player.level(), built.get("toobig"));
+				// nothing to launch: move on
+				rocketTick = 94;
+			});
+		});
 	}
 
 	private void launch(ServerLevel level, ItemStack rocket, String prefix) {
@@ -396,7 +433,7 @@ public class SelfTest implements ClientModInitializer {
 			lastRocketPos = rocket.position();
 		}
 		if (lastRocketPos != null) lookAt(mc, lastRocketPos);
-		if (rocketTick >= 30 && rocketTick <= 75 && rocketTick % 9 == 0) {
+		if (rocketTick >= 30 && rocketTick <= 78 && rocketTick % 6 == 0) {
 			shot(mc, shotPrefix + "_" + rocketTick);
 			LOG.info("particles at {} tick {}: {} fps={}", shotPrefix, rocketTick, mc.particleEngine.countParticles(), mc.getFps());
 		}

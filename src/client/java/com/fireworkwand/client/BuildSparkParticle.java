@@ -5,128 +5,75 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
-import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
-import net.minecraft.core.particles.ParticleTypes;
+import com.fireworkwand.FireworkWand;
 
 /**
- * One block of a build in the sky. Flies out from the burst centre to its spot in the shape, holds it,
- * then drops and fades like a vanilla spark. Trail and twinkle behave as in vanilla.
+ * One block of a build in the sky. Moves, fades and twinkles exactly like a vanilla firework spark
+ * ({@code FireworkParticles.SparkParticle}). Its starting speed is picked so that vanilla's friction brings it to rest
+ * on its spot in the shape. It is vanilla-sized unless the player switched to scaled sparks ({@link ClientConfig}).
  */
-public class BuildSparkParticle extends SingleQuadParticle {
-	static final int BURST_TICKS = 10;
-	static final int HOLD_TICKS = 22;
-	static final int FALL_TICKS = 28;
+public class BuildSparkParticle extends SimpleAnimatedParticle {
+	/** Vanilla spark friction: speed is multiplied by this every tick. */
+	static final float FRICTION = 0.91F;
+	/** Vanilla spark gravity (times 0.04 blocks per tick per tick). */
+	static final float GRAVITY = 0.1F;
 
-	private final SpriteSet sprites;
-	private double startX, startY, startZ, targetX, targetY, targetZ;
-	private int color;
-	private boolean trail, twinkle, hasFade;
-	private int fadeColor;
+	private boolean trail, twinkle, scaledSize;
+	private Integer fadeColor;
 	private float trailChance;
-	private float baseSize;
-	private int holdEnd;
 
 	public BuildSparkParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
-		super(level, x, y, z, sprites.first());
-		this.sprites = sprites;
+		super(level, x, y, z, sprites, GRAVITY);
+		this.friction = FRICTION;
+		// Vanilla sparks collide with blocks. A shape can have thousands of sparks, so we skip that.
 		this.hasPhysics = false;
-		this.gravity = 0;
-		this.friction = 1;
-		this.xd = this.yd = this.zd = 0;
+		this.quadSize *= 0.75F; // vanilla spark size
+		this.lifetime = 48 + this.random.nextInt(12);
+		this.alpha = 0.99F;
+		setSpriteFromAge(sprites);
 	}
 
+	/**
+	 * Sends the spark from the burst centre toward (tx, ty, tz). With friction f, a spark launched at speed v travels
+	 * v / (1 - f) in total, so launching at offset * (1 - f) makes it come to rest on the target, apart from the slow
+	 * vanilla drop from gravity, which moves the whole shape together. A size of 0 keeps the vanilla spark size.
+	 */
 	void configure(double tx, double ty, double tz, float size, int rgb, Integer fadeRgb, boolean trail, boolean twinkle, float trailChance) {
-		this.startX = this.x;
-		this.startY = this.y;
-		this.startZ = this.z;
-		this.targetX = tx;
-		this.targetY = ty;
-		this.targetZ = tz;
-		this.baseSize = size;
-		this.quadSize = size;
-		this.color = rgb;
-		setColor(((rgb >> 16) & 0xFF) / 255.0F, ((rgb >> 8) & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F);
-		this.alpha = 0.99F;
+		this.xd = (tx - this.x) * (1 - FRICTION);
+		this.yd = (ty - this.y) * (1 - FRICTION);
+		this.zd = (tz - this.z) * (1 - FRICTION);
+		if (size > 0) {
+			this.quadSize = size;
+			this.scaledSize = true;
+		}
+		setColor(rgb);
 		if (fadeRgb != null) {
-			this.hasFade = true;
 			this.fadeColor = fadeRgb;
+			setFadeColor(fadeRgb);
 		}
 		this.trail = trail;
 		this.twinkle = twinkle;
 		this.trailChance = trailChance;
-		this.holdEnd = BURST_TICKS + HOLD_TICKS + random.nextInt(6);
-		this.lifetime = holdEnd + FALL_TICKS + random.nextInt(8);
-		setSpriteFromAge(sprites);
-	}
-
-	@Override
-	protected SingleQuadParticle.Layer getLayer() {
-		return SingleQuadParticle.Layer.TRANSLUCENT;
-	}
-
-	@Override
-	public int getLightCoords(float a) {
-		return 15728880; // full bright, like vanilla sparks
 	}
 
 	@Override
 	public void tick() {
-		this.xo = this.x;
-		this.yo = this.y;
-		this.zo = this.z;
-		if (this.age++ >= this.lifetime) {
-			remove();
-			return;
-		}
-
-		if (age <= BURST_TICKS) {
-			double t = age / (double) BURST_TICKS;
-			double e = 1 - Math.pow(1 - t, 3); // fast out, settle in
-			this.x = startX + (targetX - startX) * e;
-			this.y = startY + (targetY - startY) * e;
-			this.z = startZ + (targetZ - startZ) * e;
-		} else if (age <= holdEnd) {
-			this.x = targetX;
-			this.y = targetY - (age - BURST_TICKS) * 0.003; // the faintest sag while it hangs
-			this.z = targetZ;
-		} else {
-			if (age == holdEnd + 1) {
-				this.xd = (random.nextDouble() - 0.5) * 0.02;
-				this.zd = (random.nextDouble() - 0.5) * 0.02;
-				this.yd = 0;
+		super.tick();
+		// Vanilla trail: every other tick for the first half of its life, leave a still copy that starts half-aged.
+		if (trail && age < lifetime / 2 && (age + lifetime) % 2 == 0 && random.nextFloat() < trailChance) {
+			Particle p = Minecraft.getInstance().particleEngine.createParticle(FireworkWand.BUILD_SPARK, x, y, z, 0, 0, 0);
+			if (p instanceof BuildSparkParticle copy) {
+				if (scaledSize) copy.quadSize = quadSize; // vanilla copies keep their own random size
+				copy.setColor(rCol, gCol, bCol);
+				copy.age = copy.lifetime / 2;
+				if (fadeColor != null) {
+					copy.fadeColor = fadeColor;
+					copy.setFadeColor(fadeColor);
+				}
+				copy.twinkle = twinkle;
 			}
-			this.yd -= 0.008;
-			this.xd *= 0.96;
-			this.zd *= 0.96;
-			this.x += xd;
-			this.y += yd;
-			this.z += zd;
-			float fall = (age - holdEnd) / (float) (lifetime - holdEnd);
-			this.alpha = 0.99F * (1 - fall);
-			this.quadSize = baseSize * (1 - 0.4F * fall);
-			if (hasFade) {
-				this.rCol += (((fadeColor >> 16) & 0xFF) / 255.0F - rCol) * 0.2F;
-				this.gCol += (((fadeColor >> 8) & 0xFF) / 255.0F - gCol) * 0.2F;
-				this.bCol += ((fadeColor & 0xFF) / 255.0F - bCol) * 0.2F;
-			}
-		}
-		setBoundingBox(getBoundingBox().move(x - xo, y - yo, z - zo));
-		setSpriteFromAge(sprites);
-
-		if (trail && age < holdEnd && age % 2 == 0 && random.nextFloat() < trailChance) {
-			spawnTrailSpark();
-		}
-	}
-
-	private void spawnTrailSpark() {
-		Particle p = Minecraft.getInstance().particleEngine.createParticle(ParticleTypes.FIREWORK, x, y, z, 0, 0, 0);
-		if (p instanceof SimpleAnimatedParticle spark) {
-			spark.setColor(color);
-			if (hasFade) spark.setFadeColor(fadeColor);
-			spark.setLifetime(18 + random.nextInt(8)); // a short, fading spark, like vanilla's half-life trail
-			spark.scale(Math.max(0.5F, Math.min(1.5F, baseSize / 0.15F)));
 		}
 	}
 

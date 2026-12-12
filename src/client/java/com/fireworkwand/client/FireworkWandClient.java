@@ -3,6 +3,11 @@ package com.fireworkwand.client;
 import com.fireworkwand.FireworkWand;
 import com.fireworkwand.WandSelection;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -14,7 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** Client entry point: the spark particle provider and the wand's selection outline. */
+/** Client entry point: settings, the spark particle provider, the wand's selection outline and the client command. */
 public class FireworkWandClient implements ClientModInitializer {
 	private static final int BOX_COLOR = 0xFFE6E6E6;
 	private static final int FIRST_COLOR = 0xFFFFA12B;
@@ -22,10 +27,31 @@ public class FireworkWandClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		ClientConfig.load();
 		ParticleProviderRegistry.getInstance().register(FireworkWand.BUILD_SPARK,
 				sprites -> (options, level, x, y, z, xa, ya, za, random) -> new BuildSparkParticle(level, x, y, z, sprites));
 
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> drawSelection());
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(sparkSizeCommand()));
+	}
+
+	/** {@code /fireworkwand sparksize [vanilla|scaled]}: shows or changes how big build-firework sparks are drawn. */
+	private static LiteralArgumentBuilder<FabricClientCommandSource> sparkSizeCommand() {
+		LiteralArgumentBuilder<FabricClientCommandSource> sparkSize = ClientCommands.literal("sparksize")
+				.executes(ctx -> {
+					ctx.getSource().sendFeedback(Component.translatable("fireworkwand.sparksize.current",
+							Component.translatable("fireworkwand.sparksize." + ClientConfig.sparkSize().id())));
+					return 1;
+				});
+		for (ClientConfig.SparkSize size : ClientConfig.SparkSize.values()) {
+			sparkSize.then(ClientCommands.literal(size.id()).executes(ctx -> {
+				ClientConfig.setSparkSize(size);
+				ctx.getSource().sendFeedback(Component.translatable("fireworkwand.sparksize.set",
+						Component.translatable("fireworkwand.sparksize." + size.id())));
+				return 1;
+			}));
+		}
+		return ClientCommands.literal("fireworkwand").then(sparkSize);
 	}
 
 	/** Structure-block-style outline of the wand selection, while a wand is in either hand. */

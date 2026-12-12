@@ -16,5 +16,9 @@
   "fireworkwand.command.too_many": "The build shows %s blocks; a star holds at most %s. Select a smaller area.",
   "fireworkwand.command.too_many_all": "The selection has %s blocks; a star holds at most %s. Try /fireworkstar surface or a smaller area.",
   "fireworkwand.command.empty": "There are no blocks in the selection.",
-  "fireworkwand.command.created": "Made a Build Firework Star: %s, scale %s, %s."
+  "fireworkwand.command.created": "Made a Build Firework Star: %s, scale %s, %s.",
+  "fireworkwand.sparksize.vanilla": "vanilla (same size as normal firework sparks)",
+  "fireworkwand.sparksize.scaled": "scaled (sized to the star's scale)",
+  "fireworkwand.sparksize.current": "Build firework spark size: %s",
+  "fireworkwand.sparksize.set": "Build firework spark size set to %s"
 }

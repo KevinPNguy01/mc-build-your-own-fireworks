@@ -1,6 +1,6 @@
 # Firework Wand: user guide
 
-Firework Wand turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks fly out into the shape of your build, in its colours, hang in the sky for a moment, then fall and fade.
+Firework Wand turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks fly out into the shape of your build, in its colours, then sink and fade like any other firework.
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -138,18 +138,34 @@ A rocket lists each star: build stars by their build, vanilla stars by their sha
 
 ## How the explosion looks
 
-| Phase | Length | What happens |
-|---|---|---|
-| Burst | 0.5 s (10 ticks) | Every spark flies from the centre to its place in the shape, fast at first and settling in. |
-| Hold | about 1.1 to 1.4 s | The shape hangs in the sky, sagging very slightly. |
-| Fall | about 1.4 to 1.8 s | Sparks drift down, shrink and fade out; with a fade colour, they change colour as they fall. |
+The sparks move and fade exactly like vanilla firework sparks; they're just aimed so that each one comes to rest at its place in the shape.
+
+| Time | What happens |
+|---|---|
+| 0 to about 1.2 s | Every spark flies out from the centre, fast at first and slowing down. The shape is sharp after about a second. |
+| From about 1.2 s | The shape sinks slowly while the sparks fade; with a fade colour, they change colour. |
+| About 2.4 to 3 s | The sparks disappear. |
 
 - **Facing each viewer:** the shape turns around the vertical axis so every player sees its front, wherever they stand. Each player's game works this out from where their camera is when the rocket explodes.
 - **Colours:** each block becomes a spark in the average colour of its textures, as **your** resource pack draws them. Grass, leaves and other tinted blocks use their tint, and the tinted faces count extra, so a grass block reads as green rather than dirt brown.
 - **Dark blocks:** fireworks glow, and pure black would be invisible against the night sky. Very dark colours (black wool, coal, deepslate) are lifted to a visible dark grey; bright and mid colours stay as they are.
-- **Trail:** sparks leave short glowing trails while they fly out and hang. Very large builds get fewer trail sparks per block, so the total stays reasonable.
+- **Trail:** sparks leave short glowing trails during the first half of their life, as in vanilla. Very large builds get fewer trail sparks per block, so the total stays reasonable.
 - **Twinkle:** after the first third of their life, sparks blink on and off, and the rocket plays the twinkle sound, as in vanilla.
 - **Sound:** build stars use the large-blast sound.
+
+### Spark size
+
+By default every spark is the same size as a normal vanilla firework spark, so a build firework looks like it's made of real firework sparks. The more blocks a build has, the more detailed it looks. A small build blown up to a large scale has gaps between its sparks and is harder to recognise.
+
+If you'd rather see builds as solid shapes, switch to **scaled** sparks. Each spark is then sized to the gap between blocks, so the build reads as solid at any scale, and very large builds that are sampled get bigger sparks to fill the gaps.
+
+| Command | Effect |
+|---|---|
+| `/fireworkwand sparksize` | Shows the current setting |
+| `/fireworkwand sparksize vanilla` | Vanilla-sized sparks (the default) |
+| `/fireworkwand sparksize scaled` | Sparks sized to the star's scale |
+
+This is a setting of **your** game, not the server's: it's saved in `config/fireworkwand-client.json`, works on any server, and only changes what you see. Other players keep their own setting.
 
 ## Choosing a scale
 
@@ -168,6 +184,7 @@ Rules of thumb:
 - **Auto** suits most builds and matches the size of vanilla fireworks.
 - **True size (`1`)** is impressive for big builds, but stand far enough back to see the whole thing: about 1.5 times the build's width.
 - Below about `0.3`, single blocks blur together, so very detailed small builds lose detail.
+- With vanilla-sized sparks (the default), large scales spread the sparks out. Big builds stay recognisable at true size because they have many blocks; a small build at a large scale turns into a sparse dot pattern. Use [scaled sparks](#spark-size) if you want it to look solid.
 
 ## Limits
 
@@ -175,7 +192,7 @@ Rules of thumb:
 |---|---|---|
 | Selection size | 256 blocks on each side | The command refuses and tells you the size. |
 | Blocks in one star | 32,768 (about 160 KB of item data) | The command refuses and suggests `surface` or a smaller area. A solid 110×30×110 block is too big even in `surface` mode. |
-| Sparks shown per shape | about 9,000 | Bigger builds show a random sample of their blocks with bigger sparks, so the shape still looks solid. |
+| Sparks shown per shape | about 9,000 | Bigger builds show a random sample of their blocks. With scaled sparks, the sparks get bigger so the shape still looks solid. |
 | Viewing distance | 160 blocks, or the server's view distance if smaller | Further away, the rocket isn't sent to your game, so you don't see the explosion. Vanilla fireworks are only visible within 64 blocks. |
 | Loaded area | The whole selection must be loaded | Move closer and run the command again. |
 

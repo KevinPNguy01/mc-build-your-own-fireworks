@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`/fireworkwand sparksize [vanilla|scaled]`**, a client command and setting (`config/fireworkwand-client.json`). `scaled` sizes sparks to the star's scale, as before, so any build reads as a solid shape.
+
+### Changed
+
+- **Vanilla-sized sparks by default.** Build sparks are now the size of vanilla firework sparks. Builds with more blocks look more detailed; small builds at large scales look sparser. Switch back with `/fireworkwand sparksize scaled`.
+- **Vanilla spark motion.** Build sparks now move, fade and trail exactly like vanilla firework sparks: they slow down into the shape instead of stopping and holding it, sink slowly, and fade to half before disappearing (about 2.4–3 s). Each spark's starting speed is aimed so it comes to rest on its spot.
+
 ## 1.0.0 (2026-12-10)
 
 First release, for Minecraft 26.4 with Fabric.

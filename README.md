@@ -5,7 +5,7 @@ A Fabric mod for Minecraft 26.4 that turns anything you build into a firework.
 1. Craft a **Firework Wand**.
 2. **Left click** a block to set corner 1, **right click** a block to set corner 2. While you hold the wand, the selection shows as an outlined box, like a structure block.
 3. Run **`/fireworkstar`**. You get a **Build Firework Star** with the build stored in it.
-4. Craft it into a rocket the usual way (paper + gunpowder + stars). When the rocket goes off, the sparks fly out into the shape of your build, in its colours, hang there for a moment, then fall and fade.
+4. Craft it into a rocket the usual way (paper + gunpowder + stars). When the rocket goes off, the sparks fly out into the shape of your build, in its colours, then sink and fade like any other firework.
 
 ## Command
 
@@ -27,7 +27,8 @@ Limits: each side of the selection can be up to 256 blocks, and a star holds up 
 - **Facing:** the side of the build you were facing when you ran the command is the front. When the rocket explodes, the shape turns so every player sees the front, like pixel art in the sky.
 - **Colours:** each block becomes a spark in the average colour of its texture, including grass and leaf tints, as your own resource pack shows it.
 - **Dark blocks:** very dark colours (black wool, coal, deepslate) are lifted to a dark grey, because fireworks glow and pure black would vanish against the night sky.
-- **Big builds:** a single shape spawns at most about 9,000 sparks (Minecraft has a particle cap). Bigger builds show a random sample with larger sparks, so the shape still reads as solid.
+- **Spark size:** sparks are vanilla-sized by default, so builds with more blocks look more detailed. `/fireworkwand sparksize scaled` sizes them to the star's scale instead, so any build reads as a solid shape; `/fireworkwand sparksize vanilla` switches back. It's a setting of your own game, saved in `config/fireworkwand-client.json`.
+- **Big builds:** a single shape spawns at most about 9,000 sparks (Minecraft has a particle cap). Bigger builds show a random sample; with scaled sparks, the sparks get bigger so the shape still reads as solid.
 - **Viewing distance:** vanilla only shows fireworks within 64 blocks. Rockets carrying build stars are visible from 160 blocks (or the server's view distance, if lower), so you can stand back far enough to see a big build at true size.
 
 ## Effects

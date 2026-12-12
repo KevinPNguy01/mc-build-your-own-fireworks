@@ -15,7 +15,7 @@ A Minecraft window opens, runs for about two minutes and closes itself.
 | Pass/fail lines | `run-selftest/logs/latest.log`, lines tagged `FW-SELFTEST` |
 | Summary | The last tagged line: `SELFTEST DONE failures=N` |
 | Screenshots | `run-selftest/screenshots/fw_<scenario>_<tick>.png` |
-| Test world | `run-selftest/saves/fwselftest` (reused if present; delete it for a clean run) |
+| Test world | `run-selftest/saves/fwselftest` (deleted and created fresh on every run) |
 
 `run-selftest/` is git-ignored. The test mod is only on the `runSelftest` classpath and never goes into the mod jar.
 
@@ -27,7 +27,7 @@ A Minecraft window opens, runs for about two minutes and closes itself.
 2. **Setup.** Sets midnight and clear weather, puts the player at the origin facing north, builds a pixel heart and a small house, and gives the player a wand with the heart selected.
 3. **Selection screenshot** (`fw_01_selection`): the outline around the heart with the HUD visible.
 4. **Checks and launches.** On the server thread, runs the real `/fireworkstar` command as the player, takes the star from the inventory, checks its data, crafts real rockets through the server's recipe manager, and launches them.
-5. **Follow each rocket.** Keeps the camera on the rocket, hides the HUD, and takes screenshots at ticks 36, 45, 54, 63 and 72 after launch, logging the particle count and FPS with each. After 95 ticks the next scenario starts.
+5. **Follow each rocket.** Keeps the camera on the rocket, hides the HUD, and takes screenshots every 6 ticks from tick 30 to 78 after launch, logging the particle count and FPS with each. After 95 ticks the next scenario starts.
 6. **Finish.** Logs the summary and closes the game.
 
 The harness also turns off two things that would get in the way: pausing when the window loses focus, and vanilla's 30 FPS cap after a minute without input (which would make later scenes look slow).
@@ -51,6 +51,7 @@ It has a 7.5-minute safety timeout (9,000 ticks): if a step never finishes, it l
 | effects recipe adds trail + twinkle and keeps shape | Star + diamond + glowstone dust works |
 | rocket A carries the heart | The rocket recipe copies the build onto the rocket |
 | rocket B: explosion 0 vanilla, 1 house | Mixed rockets keep the right explosion indices |
+| spark size set to vanilla / scaled by client command | `/fireworkwand sparksize` is registered and changes the setting. The run starts on `vanilla` and ends on it, so the run directory is left on the default. |
 
 It also logs the tooltips of a star, a star with effects and a mixed rocket.
 
@@ -73,9 +74,12 @@ It also logs the tooltips of a star, a star with effects and a mixed rocket.
 | `16_castle_auto` | Castle | 57×29×57 | `/fireworkstar` | 35 | 9,585 blocks: sampled |
 | `17_castle_truesize` | Castle | 57×29×57 | `/fireworkstar 1` | 85 | Past vanilla's range |
 | `18_landscape_scale0.25` | Pixel-art sunset | 160×90×1 | `/fireworkstar 0.25` | 45 | 14,400 blocks: sampled |
+| `20_pig_auto_scaled` | Pig | 28×17×13 | `/fireworkstar` | 35 | Scaled sparks |
+| `21_panda_trail_scaled` | Panda, trail | 26×18×15 | `/fireworkstar` | 35 | Scaled sparks |
+| `22_castle_auto_scaled` | Castle | 57×29×57 | `/fireworkstar` | 35 | Scaled sparks, sampled |
 | (no launch) | Solid stone | 110×30×110 | `/fireworkstar` | | Must be refused |
 
-Each scenario checks that the star was made and that the rocket carries the build.
+Scenarios up to 18 use vanilla-sized sparks (the default). Each scenario checks that the star was made and that the rocket carries the build.
 
 ## Latest results
 

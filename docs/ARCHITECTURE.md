@@ -74,9 +74,10 @@ The central idea: a build star is still a **vanilla** firework star. It keeps a 
 
 | Class | Job |
 |---|---|
-| `FireworkWandClient` | Client entry point. Registers the spark particle provider and draws the selection outline. |
+| `FireworkWandClient` | Client entry point. Loads the client config, registers the spark particle provider and the `/fireworkwand sparksize` client command, and draws the selection outline. |
+| `ClientConfig` | Client settings in `config/fireworkwand-client.json`. Currently one: `sparkSize`, `vanilla` (default) or `scaled`. |
 | `BuildFireworkStarter` | An invisible particle that runs a rocket's build explosions: sounds, timing, viewer-facing rotation, sampling, colours, spawning sparks, the flash. |
-| `BuildSparkParticle` | One spark: burst, hold, fall; trail, twinkle, fade. |
+| `BuildSparkParticle` | One spark, moving and fading like a vanilla spark; trail, twinkle, fade. |
 | `BlockColorSampler` | Average texture colour of a block state, with tints, cached. |
 | `mixin/*` | See [Mixins](#mixins). |
 
@@ -183,23 +184,29 @@ For each explosion:
 1. **Facing.** `f` is the horizontal unit vector from the camera to the burst, `r = (-f.z, 0, f.x)` is the camera's right. A local voxel `(lx, ly, lz)`, centred on the build's middle and multiplied by the scale, lands at `burst + r·lx + up·ly + f·lz`. The front (local `z = 0`) ends up nearest the camera, with local `x` to the camera's right. If the camera is right on top of the burst, the camera's yaw is used instead. This is worked out once per explosion, per client.
 2. **Colours.** Each palette entry goes through `BlockColorSampler.colorOf` and then `glow` (see below).
 3. **Sampling.** With more than `SPARK_BUDGET` (9,000) blocks, each block is kept with probability `9000 / count`.
-4. **Spark size.** `clamp(scale × 0.65 / sqrt(keep), 0.06, 1.2)`: sparks grow when blocks are sampled away, so the shape stays solid.
+4. **Spark size.** Only with the `scaled` client setting: `clamp(scale × 0.65 / sqrt(keep), 0.06, 1.2)`, so sparks follow the block spacing and grow when blocks are sampled away. With `vanilla` (the default) the starter passes 0 and each spark keeps vanilla's random size.
 5. **Trail chance.** `min(1, TRAIL_BUDGET / sparks)`, so big shapes don't flood the particle engine with trail sparks.
 6. **Spawn.** One `build_spark` per kept block, created at the burst centre and given its target, colour, a random fade colour from the star (if any), and the trail and twinkle flags. If the engine returns no particle, the group is full and spawning stops.
 7. **Flash.** A vanilla `flash` particle in the first palette colour.
 
 ### `BuildSparkParticle`
 
-| Phase | Ticks | Motion | Look |
-|---|---|---|---|
-| Burst | 0–10 | Eases from the centre to its target: `1 - (1 - t)³` | Full colour |
-| Hold | to `10 + 22 + rand(0..5)` | Sits at its target, sinking 0.003 blocks a tick | Full colour |
-| Fall | `28 + rand(0..7)` more | A small random sideways push, then gravity 0.008/tick² with drag 0.96 | Alpha and size shrink linearly (size to 60%); colour eases 20% a tick toward the fade colour |
+It extends vanilla's `SimpleAnimatedParticle`, the same base as the vanilla firework spark (`FireworkParticles.SparkParticle`), and copies that spark's settings, so motion, fading and sprites run through vanilla's own code:
+
+| | Value | Effect |
+|---|---|---|
+| Starting speed | `(target - centre) × (1 - 0.91)` | The only change from vanilla. A spark with friction 0.91 travels `speed / 0.09` in total, so it comes to rest on its spot: about 60% of the way by tick 10, 90% by tick 24. |
+| Friction | 0.91 a tick | Vanilla |
+| Gravity | 0.1 (0.004 blocks/tick²) | Vanilla. Every spark gets the same pull, so the whole shape sinks slowly together. |
+| Lifetime | `48 + rand(0..11)` ticks | Vanilla |
+| Alpha | 0.99, then from half its life `1 - (age - lifetime/2) / lifetime` | Vanilla: fades to about half, then disappears |
+| Fade colour | From half its life, eases 20% a tick toward the fade colour | Vanilla |
 
 - Rendered in the translucent particle layer at full brightness, with vanilla's spark sprites animated over the particle's life.
-- **Trail:** every other tick during burst and hold, with the shape's trail chance, spawns a vanilla `firework` spark at its position with its colour and fade, a 18–25 tick life and a size matched to the spark.
+- **Size** is vanilla's by default: the base particle's random `0.1–0.2`, times 0.75, as `SparkParticle` does. With scaled sparks the starter's size replaces it, and trail copies take their parent's size; vanilla-sized trail copies get their own random size, as in vanilla.
+- **Trail:** vanilla's rule. Every other tick for the first half of its life, it leaves a still copy that starts half-aged, so the copy fades right away. Each copy is only made with the shape's trail chance, so huge builds don't flood the particle engine.
 - **Twinkle:** vanilla's rule. After the first third of its life the spark is only drawn when `(age + lifetime) / 3` is even.
-- It has no physics, so it never collides with blocks.
+- Unlike vanilla sparks it has no block collision, because a shape can have thousands of sparks.
 
 ### `BlockColorSampler`
 
@@ -239,9 +246,9 @@ Both mixin configs use `defaultRequire: 1`, so a missing target fails at startup
 | scale argument range | `FireworkStarCommand` | 0.01–8 | |
 | `SPARK_BUDGET` | `BuildFireworkStarter` | 9,000 | Sparks per shape before sampling |
 | `TRAIL_BUDGET` | `BuildFireworkStarter` | 500 | Rough cap on trail sparks per shape every other tick |
-| spark size factor | `BuildFireworkStarter.explode` | 0.65 × scale | Bigger is more solid, smaller more sparkly |
+| spark size factor | `BuildFireworkStarter.explode` | 0.65 × scale | Scaled sparks only. Bigger is more solid, smaller more sparkly |
 | `DARK_LIFT` | `BuildFireworkStarter` | 60 | How much black is lifted |
-| `BURST_TICKS`, `HOLD_TICKS`, `FALL_TICKS` | `BuildSparkParticle` | 10, 22, 28 | Animation timing (hold and fall get random extra) |
+| `FRICTION`, `GRAVITY` | `BuildSparkParticle` | 0.91, 0.1 | Vanilla spark values; the starting speed is worked out from `FRICTION` |
 | tinted-quad weight | `BlockColorSampler.accumulate` | 3× | How much tints count toward a block's colour |
 | `BUILD_ROCKET_TRACKING_CHUNKS` | `ChunkMapMixin` | 10 | Viewing distance for build rockets |
 

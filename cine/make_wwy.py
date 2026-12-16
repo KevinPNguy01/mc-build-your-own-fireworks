@@ -8,6 +8,7 @@ A few bursts are swapped for 3D zodiac animals of the same size and place.
 
 Run: python cine/make_wwy.py
 """
+import functools
 import json
 import math
 import os
@@ -21,31 +22,51 @@ SALMON, PINK, MAGENTA, RED, WHITE = "#F49A88", "#F07FB8", "#E060D0", "#F0584E", 
 BLUE, PURPLE, LIME, AMBER = "#5A6CF0", "#A070F0", "#9BE86A", "#F4A848"
 
 SHELLS = {
+    # The film's stars brake hard and then keep creeping outward for their whole life (its big shell doubles its radius
+    # from 0.5 s to 5 s), each with a glowing tail (streak longer than the life), and only sag near the end. So they
+    # move under air drag (coast: covered share of the way = ln(1 + coast n) / ln(1 + coast coast_ticks) after n
+    # ticks; the shell's radius R is where they are at coast_ticks). They start to fall only after `sink_after` of the
+    # life, at most `sink` of R per second, slower than their late outward drift (~0.08 R/s), so they curve down at
+    # the end rather than drop (make_wwy.shell sets the fall per shell from R). The mod's friction stopped stars dead;
+    # gravity from the start made them sag by ~1.3 s; a faster fall, or drag on it, made them drop straight down.
     # chrysanthemums: stars with long fading tails
-    "chrys": {"shape": "peony", "stars": 260, "star": 0.4, "streak": 22, "streak_life": 16, "life": 3.4,
-              "gravity": 1.3, "rise": 1.6, "climb": 140},
+    "chrys": {"shape": "peony", "stars": 260, "star": 0.4, "streak": 100, "streak_life": 14, "life": 4.4,
+              "coast": 0.8, "coast_ticks": 30, "sink": 0.05, "sink_after": 0.6, "rise": 1.6, "climb": 140},
     # a fly-through: the camera passes inside it
-    "pass": {"shape": "peony", "stars": 260, "star": 0.3, "streak": 18, "streak_life": 12, "life": 3.8,
-             "rise": 1.2, "climb": 90},
+    "pass": {"shape": "peony", "stars": 260, "star": 0.3, "streak": 60, "streak_life": 12, "life": 4.2,
+             "coast": 0.8, "coast_ticks": 26, "sink": 0.04, "sink_after": 0.6, "rise": 1.2, "climb": 90},
     # small distant shells
-    "small": {"shape": "peony", "stars": 120, "star": 0.4, "streak": 12, "streak_life": 10, "life": 2.8,
-              "rise": 1.6, "climb": 140},
+    "small": {"shape": "peony", "stars": 120, "star": 0.4, "streak": 80, "streak_life": 12, "life": 3.6,
+              "coast": 0.8, "coast_ticks": 26, "sink": 0.05, "sink_after": 0.6, "rise": 1.6, "climb": 140},
     # a few big twinkling stars (strobe / crossette look)
-    "dots": {"shape": "peony", "stars": 36, "star": 0.9, "twinkle": True, "life": 2.0, "rise": 1.5, "climb": 120},
+    "dots": {"shape": "peony", "stars": 36, "star": 0.9, "twinkle": True, "life": 2.6, "rise": 1.5, "climb": 120},
     # a few fat comets with long tails (the close-up)
     "comet": {"shape": "peony", "stars": 16, "star": 7.0, "streak": 30, "streak_life": 26, "life": 4.0,
               "drag": 0.94, "rise": 1.0, "climb": 100},
     # falling embers, slow and long-lived
     "embers": {"shape": "peony", "stars": 90, "star": 0.45, "streak": 3, "streak_life": 4, "life": 5.0,
                "drag": 0.93, "gravity": 0.6, "rise": 1.2, "climb": 100},
-    "figure": {"star": 0.4, "life": 2.8, "rise": 1.6, "climb": 140},
+    # shaped shells: they brake into shape and then keep growing gently (to ~1.26x by the end) like the shells around
+    # them, live as long, and at the end come apart: each star is pushed out from the centre with a short tail and
+    # sinks, so the shape ends like a chrysanthemum instead of just fading (figure_motion sets the speeds per shape)
+    "figure": {"star": 0.4, "life": 4.8, "rise": 1.6, "climb": 140, "coast": 3.0, "coast_ticks": 30,
+               "sink_after": 0.75, "dissolve_at": 0.75, "dissolve_tail": 6},
 }
 # expansion: a star covers this share of its way out after dt seconds (velocity kept per tick = drag)
 DEFAULT_DRAG = 0.91
 
 
-def grow(dt, drag=DEFAULT_DRAG):
-    return 1 - drag ** max(1.0, dt * 20)
+def grow(dt, drag=DEFAULT_DRAG, coast=None, coast_ticks=30):
+    n = max(1.0, dt * 20)
+    if coast:
+        return math.log(1 + coast * n) / math.log(1 + coast * coast_ticks)
+    return 1 - drag ** n
+
+
+def spec(use, kw):
+    """The motion settings of a shell: its own, else its template's."""
+    t = SHELLS[use]
+    return {k: kw.get(k, t.get(k, d)) for k, d in (("drag", DEFAULT_DRAG), ("coast", None), ("coast_ticks", 30))}
 
 
 # ---------------------------------------------------------------- camera (same interpolation as Cine.poseAt)
@@ -84,18 +105,92 @@ def basis(keys, t):
     return p, f, r, up, th * ASPECT, th
 
 
-def roto(keys, t, tref, u, v, r, dist=None, R=None, drag=DEFAULT_DRAG):
+def roto(keys, t, tref, u, v, r, dist=None, R=None, drag=DEFAULT_DRAG, coast=None, coast_ticks=30):
     """World position and final radius of a burst at t that looks r (radius / frame width) at screen (u, v) at tref.
     Give the distance (dist) or the final radius (R); the other follows."""
     p, f, rt, up, tx, ty = basis(keys, tref)
     d = _norm([f[j] + rt[j] * (2 * u - 1) * tx + up[j] * (1 - 2 * v) * ty for j in range(3)])
-    g = grow(tref - t, drag)
+    g = grow(tref - t, drag, coast, coast_ticks)
     width = lambda D: 2 * D * tx  # frame width in blocks at distance D
     if dist is None:
         dist = R * g / (r * width(1))
     if R is None:
         R = r * width(dist) / g
     return [p[j] + d[j] * dist for j in range(3)], R
+
+
+# ---------------------------------------------------------------- film camera motion
+# Measured from the film (optical flow, cine/motion notes in PROGRESS.md): for each matched shot, the camera's pan
+# right and tilt up as screen movement ("degrees" of a 50-degree-wide frame) and its zoom (frame scale), at 0, 25,
+# 50, 75 and 100 % of the shot.
+FILM_MOTION = {
+    "01": [[0, 0, 1], [0.34, 0, 1], [0.72, 0.01, 1], [1.07, 0.01, 1], [1.44, 0.02, 1]],
+    "03": [[0, 0, 1], [0.01, 0.89, 1], [0, 1.82, 1.01], [-0.02, 2.77, 1.01], [-0.03, 3.76, 1.01]],
+    "05": [[0, 0, 1], [0.02, 0.81, 0.95], [0.05, 1.5, 0.91], [0.06, 2.07, 0.87], [0.06, 2.54, 0.83]],
+    "06": [[0, 0, 1], [1.49, 0.6, 0.94], [2.9, 1.18, 0.88], [4.16, 1.71, 0.84], [5.34, 2.19, 0.8]],
+    "18": [[0, 0, 1], [0.66, -0.18, 0.98], [1.27, -0.32, 0.96], [1.85, -0.48, 0.95], [2.46, -0.65, 0.93]],
+}
+
+
+def film_cam(p, look, fov, dur, curve):
+    """Keys that turn and zoom a fixed camera the way the film's camera moves (curve: FILM_MOTION entry)."""
+    f0 = _norm([look[j] - p[j] for j in range(3)])
+    yaw0 = math.atan2(f0[0], f0[2])  # Minecraft: 0 = south (+z), increasing toward -x? computed consistently below
+    pitch0 = math.asin(f0[1])
+    th = math.tan(math.radians(fov) / 2) * ASPECT  # our half-width tangent
+    unit = 2 * math.tan(math.radians(25))  # the measurement's frame width, in tangent units
+    keys = []
+    for k, (yu, tu, zoom) in enumerate(curve):
+        a = math.atan(math.tan(math.radians(yu)) / unit * 2 * th)  # pan right, radians
+        b = math.atan(math.tan(math.radians(tu)) / unit * 2 * th)  # tilt up
+        # screen right is r = (-f.z, 0, f.x): turning right moves the forward vector toward r
+        fx, fz = f0[0], f0[2]
+        h = math.hypot(fx, fz)
+        hx, hz = fx / h, fz / h
+        rx, rz = -hz, hx
+        nx, nz = hx * math.cos(a) + rx * math.sin(a), hz * math.cos(a) + rz * math.sin(a)
+        pit = pitch0 + b
+        d = [nx * math.cos(pit), math.sin(pit), nz * math.cos(pit)]
+        fv = 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) / zoom))
+        keys.append({"t": round(dur * k / (len(curve) - 1), 3), "p": list(p),
+                     "look": [round(p[j] + d[j] * 1000, 1) for j in range(3)], "fov": round(fv, 2)})
+    return keys
+
+
+def move_cam(p, look, fov, dur, curve, D, rot=0.5):
+    """Like film_cam, but the camera really moves: the film's pan and tilt become a truck and a crane (half of the
+    turn is kept), and its zoom a dolly, with the fov fixed. D is the distance of the subject the move is sized for."""
+    base = film_cam(p, look, fov, dur, curve)
+    f0 = _norm([look[j] - p[j] for j in range(3)])
+    h = math.hypot(f0[0], f0[2])
+    right = (-f0[2] / h, 0.0, f0[0] / h)
+    keys = []
+    for k, (key, (yu, tu, zoom)) in enumerate(zip(base, curve)):
+        d = _norm([key["look"][j] - p[j] for j in range(3)])
+        yaw = math.atan2(d[0] * right[0] + d[2] * right[2], d[0] * f0[0] + d[2] * f0[2])  # turn right, radians
+        tilt = math.asin(d[1]) - math.asin(f0[1])
+        side, rise = D * math.tan(yaw), D * math.tan(tilt)
+        fwd = D * (1 - 1 / zoom)  # zoom in = move closer
+        off = [right[j] * side + (0, 1, 0)[j] * rise + f0[j] * fwd for j in range(3)]
+        q = [round(p[j] + off[j], 2) for j in range(3)]
+        lk = [look[j] + off[j] for j in range(3)]
+        # keep part of the turn so the framing still follows the film
+        lk = [round(lk[j] + (key["look"][j] - look[j]) * rot * 0, 1) for j in range(3)]
+        dl = _norm([key["look"][j] - p[j] for j in range(3)])
+        dist = math.dist(p, look)
+        lk = [round(q[j] + (f0[j] * (1 - rot) + dl[j] * rot) * dist, 1) for j in range(3)]
+        keys.append({"t": key["t"], "p": q, "look": lk, "fov": fov})
+    return keys
+
+
+def orbit_cam(target, bearing0, bearing1, dist, height, dur, fov, steps=6):
+    """A camera circling a ground target while looking down at it: the ground turns in the frame (helicopter)."""
+    keys = []
+    for k in range(steps + 1):
+        b = bearing0 + (bearing1 - bearing0) * k / steps
+        q = orbit(target[0], target[2], b, dist, height, ground=target[1])
+        keys.append({"t": round(dur * k / steps, 3), "p": q, "look": list(target), "fov": fov})
+    return keys
 
 
 def through(keys, t_pass, side=0.0, up_=0.0, ahead=0.0):
@@ -110,6 +205,14 @@ def shell(use, t, at, R, colors, **kw):
     d = {"use": use, "t": round(t, 2), "at": [round(x, 1) for x in at], "r": rv, "scale": round(R / rv, 3),
          "colors": colors}
     d.update(kw)
+    sp = spec(use, kw)
+    sink = kw.get("sink", SHELLS[use].get("sink"))
+    if sp["coast"] and sink and "gravity" not in kw:
+        # a coasting star sinks at most sink * R per second, reached a second after its fall starts (vanilla gravity
+        # pulls 0.004 blocks/tick^2 per unit)
+        vmax = sink * R / 20
+        d["sink_max"] = round(vmax, 4)
+        d["gravity"] = round(vmax / 20 / 0.004, 3)
     return d
 
 
@@ -119,12 +222,18 @@ SPACING_PX = 3.5
 FRAME_W = 1920
 
 
+@functools.lru_cache(None)
+def shape_meta(file):
+    with open(os.path.join(HERE, file)) as fh:
+        meta = json.load(fh)
+    return {"w": meta["w"], "h": meta["h"], "d": meta.get("d", meta["w"])}
+
+
 def zodiac(t, at, name, width, yaw=0, px=None, **kw):
     """A 3D shape (a zodiac animal from cine/zodiac3d.py or a showcase shape from cine/shapes3d.py) about `width`
     blocks across. `yaw` turns its nose toward the camera; `pitch` (nose up) and `roll` (bank) tilt it first."""
     file = f"shapes/{name}.json"
-    with open(os.path.join(HERE, file)) as fh:
-        meta = json.load(fh)
+    meta = shape_meta(file)
     d = {"use": "figure", "t": round(t, 2), "at": [round(x, 1) for x in at], "shape": "image", "file": file,
          "scale": round(width / max(meta["w"], meta["h"]), 3), "yaw": yaw}
     if px:
@@ -137,8 +246,7 @@ def zodiac(t, at, name, width, yaw=0, px=None, **kw):
 
 def R_(keys, t, tref, u, v, r, dist, use, colors, **kw):
     """A shell placed from the footage at a chosen distance."""
-    drag = kw.get("drag", DEFAULT_DRAG)
-    at, R = roto(keys, t, tref, u, v, r, dist=dist, drag=drag)
+    at, R = roto(keys, t, tref, u, v, r, dist=dist, **spec(use, kw))
     return shell(use, t, at, R, colors, **kw)
 
 
@@ -148,6 +256,155 @@ def Z_(keys, t, tref, u, v, r, dist, name, **kw):
     at, _ = roto(keys, t, tref, u, v, r, dist=dist)
     tx = basis(keys, tref)[4]
     return zodiac(t, at, name, 2 * r * 2 * dist * tx, px=2 * r * FRAME_W, **kw)
+
+
+def screen(keys, t, X):
+    """Where world point X sits on screen at t: (u, v, depth, half-width tangent, half-height tangent), or None."""
+    p, f, rt, up, tx, ty = basis(keys, t)
+    d = [X[j] - p[j] for j in range(3)]
+    z = sum(d[j] * f[j] for j in range(3))
+    if z <= 1:
+        return None
+    return (0.5 + sum(d[j] * rt[j] for j in range(3)) / (z * tx) / 2,
+            0.5 - sum(d[j] * up[j] for j in range(3)) / (z * ty) / 2, z, tx, ty)
+
+
+def horizon(keys, t):
+    """Screen height (v) of the horizon at t: below it a shape is seen against the ground, as if stuck in the city."""
+    p, f, _, _, _, _ = basis(keys, t)
+    h = math.hypot(f[0], f[2])
+    return screen(keys, t, [p[0] + f[0] / h * 1e6, p[1], p[2] + f[2] / h * 1e6])[1]
+
+
+def boxes(keys, dur, fw):
+    """A shaped shell's screen box (u0, u1, v0, v1) per film frame of its life, from 0.4 s after it bursts. Its width
+    is the larger of the shape's width and depth, as it may be turned."""
+    meta = shape_meta(fw["file"])
+    hw, hh = fw["scale"] * max(meta["w"], meta["d"]) / 2, fw["scale"] * meta["h"] / 2
+    # each star lives 10% longer or shorter than the shell's life, and fades over its last part: allow the longest
+    t0, life = fw["t"], 1.15 * fw.get("life", SHELLS["figure"]["life"])
+    out = {}
+    for n in range(math.ceil((t0 + 0.4) * 24), math.ceil(min(t0 + life, dur) * 24)):
+        q = screen(keys, n / 24, fw["at"])
+        g = grow(n / 24 - t0, **spec("figure", fw))
+        if n / 24 - t0 > 0.75 * life / 1.15:  # coming apart at the end: the stars spread ~15% further
+            g *= 1 + 0.15 * min(1.0, (n / 24 - t0 - 0.75 * life / 1.15) / (0.25 * life / 1.15))
+        if q:
+            u, v, z, tx, ty = q
+            du, dv = g * hw / (z * 2 * tx), g * hh / (z * 2 * ty)
+            out[n] = (u - du, u + du, v - dv, v + dv)
+        else:
+            out[n] = None
+    return out
+
+
+def in_frame(keys, dur, fw, margin=0.015):
+    """Share of a shaped shell's life (from 0.4 s after it bursts) that its whole box is on screen."""
+    bx = boxes(keys, dur, fw)
+    good = sum(1 for b in bx.values() if b and margin < b[0] and b[1] < 1 - margin and margin < b[2] and b[3] < 1 - margin)
+    return good / max(1, len(bx))
+
+
+def crowding(bx, others):
+    """Share of these frames in which the box overlaps another live shape's box (more than a sliver)."""
+    hit = 0
+    for n, b in bx.items():
+        if not b:
+            continue
+        for o in others:
+            c = o.get(n)
+            if not c:
+                continue
+            w = min(b[1], c[1]) - max(b[0], c[0])
+            h = min(b[3], c[3]) - max(b[2], c[2])
+            if w > 0 and h > 0 and w * h > 0.03 * min((b[1] - b[0]) * (b[3] - b[2]), (c[1] - c[0]) * (c[3] - c[2])):
+                hit += 1
+                break
+    return hit / max(1, len(bx))
+
+
+def tower_points(tx, tz, base=-63, height=333, foot=45):
+    """Points along Tokyo Tower's axis with the tower's half-width there: shapes must not sit on it."""
+    return [([tx, base + h, tz], foot * (1 - h / height) ** 1.6 + 4) for h in range(0, height + 1, 12)]
+
+
+def hits(keys, bx, avoid):
+    """Share of frames in which the screen box covers any of the `avoid` points (world point, radius)."""
+    hit = 0
+    for n, b in bx.items():
+        if not b:
+            continue
+        for X, rad in avoid:
+            q = screen(keys, n / 24, X)
+            if not q:
+                continue
+            ru = rad / (q[2] * 2 * q[3])
+            if b[0] - ru < q[0] < b[1] + ru and b[2] < q[1] < b[3]:
+                hit += 1
+                break
+    return hit / max(1, len(bx))
+
+
+def fit_shapes(shot, sky=True, min_y=None, max_y=None, avoid=(), rects=()):
+    """Moves a shot's shaped shells as little as it can (on screen, then further out, then smaller) so that each one,
+    for its whole life: stays wholly in frame; never grows past ~45% of the frame (a moving camera would fly into
+    it); keeps clear of the other shaped shells (plain shells may overlap); and, with `sky`, stays above the horizon
+    (below it, it is seen against the city as if stuck in the ground), above `min_y` (clear of the rooftops) and
+    below `max_y` (under the clouds, which blot out what bursts inside them), and off the `avoid` points (a landmark
+    such as Tokyo Tower: a shape over it looks stuck on it) and the screen `rects` (u0, u1, v0, v1: a building that
+    stands up past the horizon).
+    The largest are placed first."""
+    keys, dur = shot["keys"], shot["duration"]
+    hz = {}
+    placed = []
+    figs = sorted((f for f in shot["fireworks"] if "file" in f),
+                  key=lambda f: -f["scale"] * max(shape_meta(f["file"])["w"], shape_meta(f["file"])["h"]))
+    for fw in figs:
+        meta = shape_meta(fw["file"])
+        tref = fw["t"] + 0.6
+        p, f, rt, up, tx, ty = basis(keys, tref)
+        u0, v0, z0, _, _ = screen(keys, tref, fw["at"])
+        best = None
+        for shrink in (1.0, 0.85, 0.7, 0.55):
+            for dm in (1.0, 1.3, 1.7, 2.2):
+                for du in [x / 100 for x in range(-40, 41, 4)]:
+                    for dv in [x / 100 for x in range(-40, 41, 4)]:
+                        uu, vv = u0 + du, v0 + dv
+                        if not (0.04 < uu < 0.96 and 0.04 < vv < 0.96):
+                            continue
+                        d = _norm([f[j] + rt[j] * (2 * uu - 1) * tx + up[j] * (1 - 2 * vv) * ty for j in range(3)])
+                        z = z0 * dm
+                        at = [p[j] + d[j] * z / sum(d[k] * f[k] for k in range(3)) for j in range(3)]
+                        cand = dict(fw, at=[round(x, 1) for x in at], scale=round(fw["scale"] * dm * shrink, 3))
+                        if min_y is not None and at[1] - cand["scale"] * meta["h"] / 2 < min_y:
+                            continue
+                        if max_y is not None and at[1] + cand["scale"] * meta["h"] / 2 > max_y:
+                            continue
+                        bx = boxes(keys, dur, cand)
+                        good = 0
+                        for n, b in bx.items():
+                            if sky and n not in hz:
+                                hz[n] = horizon(keys, n / 24)
+                            good += bool(b and 0.015 < b[0] and b[1] < 0.985 and 0.015 < b[2] and b[3] < 0.985
+                                         and b[1] - b[0] < 0.45 and (not sky or b[3] < hz[n] - 0.01))
+                        score = good / max(1, len(bx)) - 3 * crowding(bx, placed)
+                        if avoid and score > 0.5:
+                            score -= hits(keys, bx, avoid)
+                        if rects and score > 0.5:
+                            score -= sum(1 for b in bx.values() if b and any(
+                                b[0] < r[1] and r[0] < b[1] and b[2] < r[3] and r[2] < b[3] for r in rects)) / max(1, len(bx))
+                        cost = math.hypot(du, dv * 0.6) + (1 - shrink) * 0.8 + (dm - 1) * 0.15
+                        key = (round(min(score, 0.95), 2), -cost)
+                        if best is None or key > best[0]:
+                            best = (key, cand, bx)
+                if best[0][0] >= 0.95:
+                    break
+            if best[0][0] >= 0.95:
+                break
+        if best[0][0] < 0.95:
+            print(f"fit_shapes: {shot['name']} {fw['file']} only {best[0][0]:.2f}")
+        fw.update(best[1])
+        placed.append(best[2])
 
 
 def P_(keys, t, tref, u, v, r, t_pass, use, colors, **kw):
@@ -173,7 +430,7 @@ A = [
     P_(K, 1.9, 2.5, 0.71, 0.13, 0.22, 3.4, "pass", [ORANGE, AMBER], tail=10),
     # then a pale gold one to the left, flown through next
     P_(K, 3.3, 4.0, 0.18, 0.34, 0.18, 5.2, "pass", [PALE, GOLD]),
-    Z_(K, 4.7, 5.0, 0.43, 0.07, 0.05, 160, "sun", pitch=14),
+    Z_(K, 4.7, 5.0, 0.43, 0.25, 0.08, 160, "sun", pitch=14),
     # green with gold, flown through
     shell("pass", 5.7, through(K, 7.0, 4, 10), 40, [MINT, GOLD]),
     R_(K, 7.2, 7.5, 0.33, 0.50, 0.08, 140, "small", [WHITE], twinkle=True),
@@ -188,7 +445,8 @@ A = [
     Z_(K, 8.7, 9.0, 0.95, 0.45, 0.05, 450, "rat", yaw=230, pitch=-8),
     Z_(K, 8.4, 9.0, 0.58, 0.12, 0.30, 380, "dragon", yaw=15, pitch=8),
     R_(K, 9.2, 9.5, 0.42, 0.45, 0.05, 480, "small", [ORANGE]),
-    Z_(K, 9.3, 9.5, 0.07, 0.45, 0.05, 450, "monkey", yaw=35),
+    # (monkey and tiger open in the quiet stretch after the fly-through: 8-11 s has no room left for them)
+    Z_(K, 14.3, 14.9, 0.32, 0.30, 0.06, 450, "monkey", yaw=35),
     # cyan to the upper left and salmon pink above: both flown through
     P_(K, 10.0, 11.0, 0.05, 0.15, 0.35, 13.6, "pass", [CYAN, WHITE], life=4.6),
     P_(K, 10.3, 11.5, 0.60, 0.15, 0.18, 13.9, "pass", [SALMON, ORANGE], life=4.6),
@@ -196,7 +454,7 @@ A = [
     R_(K, 12.4, 13.5, 0.30, 0.20, 0.45, 70, "pass", [CYAN, WHITE], life=3.6),
     R_(K, 12.6, 13.5, 0.78, 0.18, 0.35, 80, "pass", [SALMON, ORANGE], life=3.6),
     Z_(K, 10.1, 10.5, 0.43, 0.50, 0.05, 600, "tokyo_tower", yaw=20),
-    Z_(K, 10.2, 10.5, 0.78, 0.45, 0.04, 600, "tiger", yaw=160, pitch=10),
+    Z_(K, 14.9, 15.5, 0.70, 0.30, 0.06, 500, "tiger", yaw=160, pitch=10),
     # four rockets climb with long gold tails and burst one after another
     R_(K, 15.9, 16.5, 0.05, 0.12, 0.15, 200, "chrys", [SALMON, PINK], rise=1.8, climb=210, tail=18, rocket=GOLD, rocket_size=1.2),
     R_(K, 16.3, 17.0, 0.45, 0.20, 0.15, 230, "chrys", [WHITE, CYAN], rise=1.9, climb=220, tail=18, rocket=GOLD, rocket_size=1.2),
@@ -211,16 +469,14 @@ A = [
     R_(K, 17.3, 17.8, 0.45, 0.25, 0.10, 160, "embers", [RED, CYAN, MINT]),
     R_(K, 17.6, 18.2, 0.70, 0.35, 0.10, 160, "embers", [RED, WHITE, MINT]),
     # smaller shells ahead as the camera nears the towers
-    Z_(K, 19.3, 19.5, 0.36, 0.20, 0.05, 320, "crane", yaw=200, pitch=8),
-    Z_(K, 19.8, 20.5, 0.82, 0.33, 0.15, 170, "koi", pitch=30),
+    Z_(K, 19.0, 19.5, 0.36, 0.25, 0.06, 320, "crane", yaw=200, pitch=8),
+    Z_(K, 19.6, 20.2, 0.72, 0.40, 0.11, 230, "koi", pitch=30),
     P_(K, 19.7, 20.5, 0.20, 0.10, 0.40, 21.0, "pass", [MINT]),
-    Z_(K, 20.2, 20.5, 0.40, 0.10, 0.12, 160, "galaxy", yaw=25, pitch=-20),
+    Z_(K, 20.4, 21.0, 0.30, 0.30, 0.09, 300, "galaxy", yaw=25, pitch=-20),
     R_(K, 21.1, 21.5, 0.45, 0.10, 0.15, 150, "chrys", [AMBER, GOLD]),
-    Z_(K, 21.7, 22.0, 0.15, 0.20, 0.06, 250, "sakura", yaw=-20, pitch=-10),
     R_(K, 21.7, 22.0, 0.55, 0.08, 0.06, 250, "small", [GOLD]),
-    Z_(K, 21.8, 22.5, 0.75, 0.55, 0.30, 60, "helix", pitch=25),
     R_(K, 22.2, 23.0, 0.17, 0.25, 0.25, 120, "chrys", [AMBER, GOLD]),
-    Z_(K, 22.2, 23.0, 0.60, 0.13, 0.20, 130, "ox", yaw=210),
+    Z_(K, 22.0, 22.6, 0.50, 0.30, 0.14, 160, "ox", yaw=210),
 ]
 
 # ---------------------------------------------------------------- B: the crowd at Jingu Stadium (4.8 s)
@@ -228,52 +484,56 @@ B_KEYS = [{"t": 0, "p": [-4515, -63.3, 700], "look": [-4560, -36, 830], "fov": 5
           {"t": 4.8, "p": [-4515.5, -63.3, 700.5], "look": [-4560, -35, 830], "fov": 55}]
 K = B_KEYS
 B = [
-    # four gold-orange chrysanthemums in a row
-    R_(K, 0.55, 2.0, 0.41, 0.28, 0.086, 320, "chrys", [AMBER, GOLD], life=4.2, stars=320, streak=70),
-    R_(K, 0.85, 2.0, 0.50, 0.11, 0.090, 340, "chrys", [AMBER, GOLD], life=4.2, stars=320, streak=70),
-    R_(K, 0.95, 2.0, 0.71, 0.22, 0.070, 340, "chrys", [ORANGE, AMBER], life=4.2, stars=320, streak=70),
-    R_(K, 1.15, 2.0, 0.84, 0.24, 0.065, 360, "chrys", [ORANGE, AMBER], life=4.2, stars=320, streak=70),
-    # then small coloured ones to the left and middle
-    Z_(K, 2.6, 3.0, 0.17, 0.16, 0.035, 340, "storm", yaw=20),
+    # the film's first four bursts, at their times, places and sizes, as our shaped shells
+    # (a little smaller than the film's bursts, so all four fit side by side for their whole, longer life)
+    Z_(K, 0.55, 2.0, 0.38, 0.28, 0.065, 320, "storm", yaw=20),
+    Z_(K, 0.85, 2.0, 0.53, 0.13, 0.065, 340, "jellyfish", pitch=-15),
+    Z_(K, 0.95, 2.0, 0.68, 0.24, 0.055, 340, "umbrella", pitch=20),
+    Z_(K, 1.15, 2.0, 0.80, 0.16, 0.050, 360, "rainbow", yaw=15),
+    # then the film's small coloured shells, to the left and in the middle
+    R_(K, 2.6, 3.0, 0.17, 0.16, 0.035, 340, "small", [MINT, WHITE]),
     R_(K, 2.8, 3.0, 0.10, 0.28, 0.03, 340, "dots", [GOLD]),
     R_(K, 2.9, 3.2, 0.20, 0.32, 0.035, 340, "dots", [PINK]),
-    Z_(K, 3.1, 3.5, 0.23, 0.50, 0.035, 300, "jellyfish", pitch=-15),
-    Z_(K, 3.4, 3.75, 0.48, 0.36, 0.03, 340, "umbrella", pitch=20),
+    R_(K, 3.1, 3.5, 0.23, 0.44, 0.035, 300, "small", [MINT]),
+    R_(K, 3.4, 3.75, 0.48, 0.36, 0.03, 340, "small", [PINK, MAGENTA]),
     R_(K, 3.6, 3.75, 0.60, 0.24, 0.025, 340, "dots", [PALE]),
     R_(K, 3.85, 4.0, 0.62, 0.19, 0.035, 360, "dots", [LIME, GOLD]),
-    Z_(K, 3.9, 4.25, 0.67, 0.36, 0.035, 340, "rainbow", yaw=15),
+    R_(K, 3.9, 4.25, 0.67, 0.36, 0.035, 340, "small", [MAGENTA, PINK]),
 ]
 
 # ---------------------------------------------------------------- C: telephoto close-up (3 s)
 C_LOOK = [-4480, 520, 760]
-C_KEYS = [{"t": 0, "p": [-3440, 168.5, 2290], "look": C_LOOK, "fov": 12},
-          {"t": 3, "p": [-3440, 168.5, 2290], "look": [C_LOOK[0] - 2, C_LOOK[1] - 2, C_LOOK[2] - 2], "fov": 12}]
+C_KEYS = [{"t": 0, "p": [-3440, 182.5, 2290], "look": C_LOOK, "fov": 12},
+          {"t": 3, "p": [-3440, 182.5, 2290], "look": [C_LOOK[0] - 2, C_LOOK[1] - 2, C_LOOK[2] - 2], "fov": 12}]
 K = C_KEYS
+# bursts kept within ~270 m: further out they sat in or behind the cloud layer (the camera looks up into it)
 C = [
-    # the big one: fat orange comets with magenta dots scattered between them
-    R_(K, -0.1, 1.0, 0.50, 0.42, 0.33, 1800, "comet", [AMBER]),
-    R_(K, -0.05, 1.0, 0.50, 0.42, 0.40, 1820, "dots", [MAGENTA], stars=70, star=4.5, life=3.6),
-    Z_(K, 0.75, 1.25, 0.07, 0.15, 0.10, 1900, "planet", yaw=20, pitch=10),
-    R_(K, 0.6, 1.25, 0.18, 0.72, 0.09, 1750, "comet", [PALE, MINT]),
-    R_(K, 1.3, 2.0, 0.90, 0.10, 0.12, 1900, "comet", [AMBER]),
-    R_(K, 1.4, 2.25, 0.15, 0.75, 0.15, 1700, "comet", [AMBER, MINT]),
+    # Saturn in the middle, magenta dots scattered around it, fat orange comets off to the lower right
+    Z_(K, 0.05, 1.0, 0.50, 0.42, 0.20, 262, "planet", yaw=20, pitch=10),
+    R_(K, -0.05, 1.0, 0.50, 0.42, 0.40, 262, "dots", [MAGENTA], stars=70, star=4.5, life=3.6),
+    R_(K, 0.3, 1.25, 0.84, 0.70, 0.17, 259, "comet", [AMBER]),
+    R_(K, 0.6, 1.25, 0.18, 0.72, 0.09, 252, "comet", [PALE, MINT]),
+    R_(K, 1.3, 2.0, 0.90, 0.10, 0.12, 273, "comet", [AMBER]),
+    R_(K, 1.4, 2.25, 0.15, 0.75, 0.15, 244, "comet", [AMBER, MINT]),
 ]
 
 # ---------------------------------------------------------------- D: low on the helipad (7.7 s): one colour-changing shell
-D_KEYS = [{"t": 0, "p": [-3433, 170.5, 2333], "look": [-4440, 230, 860], "fov": 30},
-          {"t": 7.7, "p": [-3433, 170.5, 2333], "look": [-4440, 229, 860], "fov": 30}]
+D_KEYS = [{"t": 0, "p": [-3426, 171.5, 2331], "look": [-4440, 230, 860], "fov": 30},
+          {"t": 7.7, "p": [-3426, 171.5, 2331], "look": [-4440, 229, 860], "fov": 30}]
 K = D_KEYS
 HENKA_OUT = [[0, "#FFD0E8"], [0.2, "#7CF07A"], [1.75, "#5070F5"], [4.1, "#A860F0"], [4.7, "#F0508C"]]
 HENKA_CORE = [[0, "#FFD0E8"], [0.2, "#7CF07A"], [1.75, "#5878F0"], [2.1, "#FFD27A"], [3.5, "#F0A070"],
               [4.1, "#A860F0"], [4.7, "#F0508C"]]
 D = [
-    R_(K, 0.0, 5.0, 0.50, 0.25, 0.21, 1500, "chrys", [PINK, PALE], stars=1300, star=3.0, streak=26, streak_life=10,
-       life=6.8, drag=0.96, gravity=0.3, henka=[HENKA_OUT, HENKA_CORE], rise=0.6, climb=60),
+    # the film's one big shell, as a peacock in display of the same size
+    Z_(K, 0.0, 5.0, 0.50, 0.30, 0.22, 1500, "peacock", life=6.8, rise=0.6, climb=60, twinkle=True),
+    # once the peacock has fully spread (~2 s), two shells in its colours burst together, one either side
+    R_(K, 2.2, 3.1, 0.17, 0.30, 0.10, 1500, "chrys", [CYAN, GOLD]),
+    R_(K, 2.2, 3.1, 0.83, 0.27, 0.10, 1500, "chrys", [MINT, PALE]),
 ]
 
 # ---------------------------------------------------------------- E: Mori Tower and the stadium (6.3 s)
-E_KEYS = [{"t": 0, "p": [-3088, 150, 2593], "look": [-4744, 60, 373], "fov": 24},
-          {"t": 6.3, "p": [-3091, 150, 2590], "look": [-4744, 60, 373], "fov": 24}]
+E_KEYS = move_cam([-3088, 150, 2593], [-4744, 60, 373], 24, 6.3, FILM_MOTION["18"], 400)
 K = E_KEYS
 EF = 2700  # the stadium's distance
 E = [
@@ -315,203 +575,324 @@ def S_(keys, t, u, v, r, dist, name, **kw):
     return Z_(keys, t, t + 0.6, u, v, r, dist, name, **kw)
 
 
-# ---------------------------------------------------------------- F: Shibuya, looking up past the towers (10 s)
-F_KEYS = [{"t": 0, "p": [-6079, -60.5, 2381], "look": [-5860, 40, 2516], "fov": 60},
-          {"t": 10, "p": [-6066, -60, 2392], "look": [-5860, 62, 2516], "fov": 58}]
-K = F_KEYS
-F = [
-    B_(K, 0.3, 0.55, 0.16, 0.06, 600, "small", [PINK]),
-    B_(K, 0.8, 0.30, 0.12, 0.10, 650, "chrys", [GOLD, PALE]),
-    B_(K, 1.6, 0.78, 0.18, 0.05, 700, "small", [CYAN]),
-    S_(K, 2.2, 0.62, 0.26, 0.12, 520, "maneki_neko", yaw=-20),
-    B_(K, 3.0, 0.40, 0.28, 0.05, 550, "dots", [MAGENTA]),
-    B_(K, 3.6, 0.20, 0.10, 0.09, 700, "chrys", [ORANGE, GOLD]),
-    B_(K, 4.6, 0.82, 0.25, 0.05, 600, "small", [MINT]),
-    B_(K, 5.2, 0.50, 0.08, 0.10, 650, "chrys", [PINK, PALE]),
-    S_(K, 6.0, 0.28, 0.22, 0.11, 520, "heart", yaw=15, pitch=8),
-    B_(K, 6.8, 0.84, 0.14, 0.05, 700, "small", [GOLD]),
-    B_(K, 7.5, 0.55, 0.30, 0.05, 600, "dots", [CYAN]),
-    B_(K, 8.2, 0.68, 0.10, 0.09, 650, "chrys", [SALMON, ORANGE]),
-    B_(K, 8.9, 0.36, 0.06, 0.05, 700, "small", [WHITE], twinkle=True),
-]
-
-# ---------------------------------------------------------------- G: West Shinjuku, a crane rising past the towers (12 s)
-G_KEYS = [{"t": 0, "p": [-7050, -10, -800], "look": [-6000, 55, -800], "fov": 55},
-          {"t": 6, "p": [-7035, 45, -805], "look": [-6000, 75, -805], "fov": 55},
-          {"t": 12, "p": [-7020, 110, -810], "look": [-6000, 90, -810], "fov": 55}]
-K = G_KEYS
-G = [
-    B_(K, 0.4, 0.65, 0.15, 0.10, 1100, "chrys", [MINT, GOLD]),
-    B_(K, 1.2, 0.86, 0.25, 0.05, 1200, "small", [ORANGE]),
-    S_(K, 2.0, 0.42, 0.23, 0.11, 1050, "snowflake", pitch=15),
-    B_(K, 3.0, 0.20, 0.12, 0.10, 1200, "chrys", [CYAN, WHITE]),
-    B_(K, 3.8, 0.72, 0.30, 0.05, 1100, "dots", [PINK]),
-    S_(K, 4.8, 0.66, 0.18, 0.10, 1000, "knot", yaw=30, pitch=20),
-    B_(K, 5.6, 0.28, 0.30, 0.05, 1100, "small", [GOLD]),
-    B_(K, 6.3, 0.82, 0.10, 0.09, 1200, "chrys", [AMBER, GOLD]),
-    S_(K, 7.2, 0.60, 0.26, 0.12, 1000, "dragonfly", yaw=20, pitch=-15),
-    B_(K, 8.2, 0.82, 0.34, 0.05, 1100, "dots", [MINT]),
-    B_(K, 8.9, 0.55, 0.08, 0.12, 1200, "chrys", [SALMON, PINK]),
-    B_(K, 9.7, 0.14, 0.24, 0.05, 1100, "small", [WHITE], twinkle=True),
-    B_(K, 10.4, 0.76, 0.22, 0.06, 1100, "small", [PURPLE, BLUE]),
-    B_(K, 11.0, 0.40, 0.12, 0.10, 1200, "chrys", [GOLD, PALE]),
-]
-
-# ---------------------------------------------------------------- H: Tokyo Bay, low over the water by Rainbow Bridge (14 s)
-H_KEYS = [{"t": 0, "p": orbit(-350, 4963, 137, 900, 12), "look": [-520, 20, 4790], "fov": 45},
-          {"t": 14, "p": orbit(-350, 4963, 129, 840, 16), "look": [-520, 26, 4790], "fov": 45}]
-K = H_KEYS
-H = [
-    B_(K, 0.4, 0.35, 0.28, 0.10, 700, "chrys", [GOLD, PALE]),
-    B_(K, 1.0, 0.62, 0.26, 0.10, 750, "chrys", [PALE, GOLD]),
-    S_(K, 1.8, 0.50, 0.28, 0.14, 650, "wave"),
-    B_(K, 2.9, 0.18, 0.34, 0.05, 800, "small", [CYAN]),
-    B_(K, 3.5, 0.82, 0.32, 0.05, 800, "small", [MINT]),
-    S_(K, 4.4, 0.36, 0.26, 0.15, 650, "whale", yaw=-15, pitch=15),
-    B_(K, 5.5, 0.72, 0.20, 0.06, 800, "dots", [BLUE]),
-    B_(K, 6.2, 0.22, 0.20, 0.12, 750, "chrys", [CYAN, WHITE]),
-    S_(K, 7.2, 0.68, 0.28, 0.13, 700, "ferris_wheel", yaw=20),
-    B_(K, 8.2, 0.45, 0.16, 0.05, 800, "small", [PINK]),
-    B_(K, 8.8, 0.14, 0.26, 0.11, 750, "chrys", [AMBER, GOLD]),
-    B_(K, 9.6, 0.55, 0.34, 0.05, 800, "dots", [MAGENTA]),
-    B_(K, 10.3, 0.86, 0.22, 0.05, 800, "small", [GOLD]),
-    B_(K, 11.0, 0.40, 0.18, 0.12, 750, "chrys", [MINT, CYAN]),
-    B_(K, 11.9, 0.66, 0.30, 0.05, 800, "small", [ORANGE]),
-    B_(K, 12.6, 0.28, 0.32, 0.05, 800, "small", [WHITE], twinkle=True),
-]
-
-# ---------------------------------------------------------------- I: Tokyo Tower from the northwest, slow orbit (14 s)
+# Each film shot from 39:23.5 to the end of the fireworks (41:16.7) has a shot here, in film order. City views are
+# matched (as night shots with our own fireworks); character shots become our own scenes, neighbouring ones merged.
+# Every shaped shell takes the place of a burst, and no shape is used twice in the film.
+HC = [-3448, 166, 2309]  # the helipad on the Mori Tower roof (roof surface y = 166)
 TT = (-1969, 2510)
-I_KEYS = [{"t": 0, "p": orbit(*TT, 314, 460, 118), "look": [TT[0], 70, TT[1]], "fov": 45},
-          {"t": 14, "p": orbit(*TT, 330, 440, 128), "look": [TT[0], 90, TT[1]], "fov": 45}]
-K = I_KEYS
-I = [
-    B_(K, 0.3, 0.28, 0.15, 0.10, 800, "chrys", [ORANGE, GOLD]),
-    B_(K, 1.0, 0.72, 0.20, 0.05, 900, "small", [PALE]),
-    S_(K, 1.7, 0.72, 0.16, 0.11, 750, "sensu", pitch=-10),
-    B_(K, 2.7, 0.24, 0.26, 0.10, 850, "chrys", [RED, SALMON]),
-    B_(K, 3.4, 0.40, 0.08, 0.05, 900, "dots", [GOLD]),
-    B_(K, 4.1, 0.86, 0.30, 0.05, 900, "small", [CYAN]),
-    S_(K, 4.9, 0.28, 0.27, 0.13, 750, "kiku", yaw=-15),
-    B_(K, 5.9, 0.76, 0.12, 0.11, 850, "chrys", [PINK, PALE]),
-    B_(K, 6.7, 0.62, 0.28, 0.05, 900, "dots", [MINT]),
-    B_(K, 7.4, 0.14, 0.30, 0.05, 900, "small", [ORANGE]),
-    S_(K, 8.2, 0.68, 0.26, 0.12, 750, "jellyfish", pitch=-10),
-    B_(K, 9.1, 0.30, 0.10, 0.12, 850, "chrys", [WHITE, CYAN]),
-    B_(K, 9.9, 0.86, 0.22, 0.05, 900, "small", [GOLD]),
-    B_(K, 10.6, 0.42, 0.30, 0.05, 900, "dots", [PINK]),
-    B_(K, 11.4, 0.72, 0.10, 0.11, 850, "chrys", [AMBER, GOLD]),
-    B_(K, 12.3, 0.20, 0.20, 0.05, 900, "small", [MINT]),
+
+
+def drift(p0, p1, look0, look1, fov0, dur, fov1=None):
+    return [{"t": 0, "p": p0, "look": look0, "fov": fov0}, {"t": dur, "p": p1, "look": look1, "fov": fov1 or fov0}]
+
+
+# ---------------------------------------------------------------- 01: Senso-ji, the pagoda with the Skytree behind (3.37 s)
+K01 = drift([2520, -50, -3680], [2524, -49.6, -3678], [2700, -30, -3610], [2702, -29, -3609], 50, 3.37)
+K = K01
+S01 = [
+    B_(K, 0.2, 0.72, 0.30, 0.07, 900, "chrys", [GOLD, PALE]),
+    S_(K, 0.8, 0.36, 0.22, 0.10, 850, "star"),
+    B_(K, 1.6, 0.85, 0.18, 0.05, 950, "small", [PINK]),
+    B_(K, 2.3, 0.58, 0.12, 0.06, 950, "dots", [CYAN]),
 ]
 
-# ---------------------------------------------------------------- J: the Sumida River fireworks, Skytree on the right (14 s)
-J_KEYS = [{"t": 0, "p": [2600, -45, -2800], "look": [3500, 60, -3500], "fov": 55},
-          {"t": 14, "p": [2690, -42, -2950], "look": [3550, 70, -3600], "fov": 55}]
-K = J_KEYS
-J = [
-    B_(K, 0.4, 0.35, 0.25, 0.10, 800, "chrys", [GOLD, PALE]),
-    B_(K, 1.2, 0.15, 0.30, 0.05, 900, "small", [ORANGE]),
-    S_(K, 1.9, 0.40, 0.28, 0.12, 700, "lanterns", yaw=10),
-    B_(K, 2.9, 0.20, 0.18, 0.10, 900, "chrys", [PINK, PALE]),
-    B_(K, 3.7, 0.55, 0.20, 0.05, 900, "dots", [MINT]),
-    B_(K, 4.4, 0.60, 0.10, 0.05, 1000, "small", [CYAN]),
-    S_(K, 5.1, 0.28, 0.22, 0.12, 750, "koi", pitch=25),
-    B_(K, 6.0, 0.55, 0.12, 0.11, 900, "chrys", [AMBER, GOLD]),
-    B_(K, 6.8, 0.10, 0.25, 0.05, 900, "small", [SALMON]),
-    B_(K, 7.6, 0.45, 0.32, 0.05, 900, "dots", [GOLD]),
-    S_(K, 8.4, 0.46, 0.30, 0.11, 750, "crane", yaw=200, pitch=4),
-    B_(K, 9.4, 0.20, 0.10, 0.12, 900, "chrys", [MINT, WHITE]),
-    B_(K, 10.2, 0.62, 0.28, 0.05, 900, "small", [PINK]),
-    B_(K, 11.0, 0.38, 0.15, 0.11, 900, "chrys", [ORANGE, GOLD]),
-    B_(K, 11.8, 0.25, 0.30, 0.05, 900, "dots", [MAGENTA]),
-    B_(K, 12.6, 0.55, 0.25, 0.05, 900, "small", [GOLD]),
+# ---------------------------------------------------------------- 02: Shibuya, looking up past the towers (5.51 s)
+K02 = drift([-6066, -60.5, 2404], [-6061, -60.2, 2408], [-5860, 40, 2530], [-5860, 50, 2530], 58, 5.51)
+K = K02
+S02 = [
+    B_(K, 0.2, 0.55, 0.16, 0.06, 600, "small", [PINK]),
+    B_(K, 0.6, 0.30, 0.12, 0.10, 650, "chrys", [GOLD, PALE]),
+    S_(K, 1.2, 0.66, 0.24, 0.11, 520, "music_notes", yaw=-15),
+    B_(K, 2.0, 0.84, 0.16, 0.05, 700, "small", [CYAN]),
+    S_(K, 2.7, 0.28, 0.22, 0.11, 520, "heart", yaw=15, pitch=8),
+    B_(K, 3.6, 0.55, 0.08, 0.09, 650, "chrys", [ORANGE, GOLD]),
+    B_(K, 4.4, 0.80, 0.26, 0.05, 600, "dots", [MAGENTA]),
 ]
 
-# ---------------------------------------------------------------- K: the finale, pulling back from Tokyo Tower (20 s)
-K_KEYS = [{"t": 0, "p": orbit(*TT, 150, 330, 110), "look": [TT[0], 100, TT[1]], "fov": 50},
-          {"t": 10, "p": orbit(*TT, 155, 480, 150), "look": [TT[0], 108, TT[1]], "fov": 50},
-          {"t": 20, "p": orbit(*TT, 160, 650, 185), "look": [TT[0], 112, TT[1]], "fov": 50}]
-K = K_KEYS
+# ---------------------------------------------------------------- 03: the Shinjuku skyline from the roof (3.50 s)
+K03 = move_cam([-3420, 190, 2262], [-6600, 30, -700], 20, 3.5, FILM_MOTION["03"], 600)
+K = K03
+S03 = [
+    B_(K, 0.1, 0.25, 0.20, 0.05, 3000, "small", [GOLD]),
+    S_(K, 0.6, 0.58, 0.24, 0.12, 2900, "mt_fuji"),
+    B_(K, 1.3, 0.85, 0.22, 0.05, 3000, "chrys", [PINK, PALE]),
+    B_(K, 2.2, 0.38, 0.12, 0.04, 3100, "dots", [CYAN]),
+]
+
+# ---------------------------------------------------------------- 04: Tokyo Station's red-brick front (2.50 s)
+# the plaza in front of the red-brick Marunouchi building (its central entrance is at -106, -19; it faces WNW)
+K04 = drift([-221, -58, -54], [-216, -57.7, -52.5], [-106, -38, -19], [-106, -37, -19], 55, 2.5)
+K = K04
+S04 = [
+    B_(K, 0.0, 0.25, 0.18, 0.07, 500, "chrys", [AMBER, GOLD]),
+    S_(K, 0.5, 0.60, 0.22, 0.14, 450, "shinkansen", yaw=-12, pitch=6),
+    B_(K, 1.3, 0.85, 0.26, 0.05, 520, "small", [MINT]),
+]
+
+# ---------------------------------------------------------------- 05: over the roof toward the sunset side (6.01 s)
+K05 = move_cam([-3395, 200, 2345], [-4400, 100, 1300], 42, 6.01, FILM_MOTION["05"], 500)
+K = K05
+S05 = [
+    B_(K, 0.2, 0.30, 0.22, 0.08, 1100, "chrys", [ORANGE, GOLD]),
+    S_(K, 0.8, 0.70, 0.18, 0.10, 1000, "crescent_moon", yaw=-10),
+    B_(K, 1.6, 0.50, 0.30, 0.05, 1200, "small", [PALE]),
+    S_(K, 2.4, 0.22, 0.20, 0.10, 1000, "hot_air_balloon", yaw=20),
+    B_(K, 3.3, 0.80, 0.32, 0.06, 1200, "dots", [PINK]),
+    S_(K, 4.0, 0.52, 0.16, 0.11, 1000, "swan", yaw=150),
+    B_(K, 5.0, 0.35, 0.10, 0.07, 1150, "chrys", [CYAN, WHITE]),
+]
+
+# ---------------------------------------------------------------- 06: Mori Tower and Tokyo Tower from the air (6.50 s)
+K06 = move_cam([-4001, 177, 1611], [-3925, 162, 1666], 20, 6.5, FILM_MOTION["06"], 300)
+K = K06
+S06 = [
+    B_(K, 0.2, 0.45, 0.20, 0.05, 1600, "chrys", [GOLD, PALE]),
+    S_(K, 0.7, 0.30, 0.18, 0.08, 1500, "earth", yaw=30),
+    B_(K, 1.5, 0.90, 0.14, 0.04, 1600, "small", [MINT]),
+    S_(K, 2.2, 0.62, 0.20, 0.08, 1400, "atom", pitch=15),
+    B_(K, 3.0, 0.48, 0.12, 0.05, 1700, "dots", [PINK]),
+    S_(K, 3.8, 0.42, 0.28, 0.07, 1500, "diamond", pitch=22),
+    B_(K, 4.7, 0.22, 0.32, 0.05, 1600, "small", [ORANGE]),
+    B_(K, 5.4, 0.85, 0.12, 0.05, 1600, "chrys", [CYAN, WHITE]),
+]
+
+# ---------------------------------------------------------------- 07: the National Stadium from the air (6.51 s)
+# the film's helicopter shot: the ground turns about 20 degrees as the camera circles
+K07 = orbit_cam([-4690, -63, 480], 168, 208, 480, 263, 6.51, 50)
+K = K07
+S07 = [
+    B_(K, 0.2, 0.30, 0.18, 0.06, 500, "chrys", [AMBER, GOLD]),
+    S_(K, 0.8, 0.72, 0.22, 0.09, 450, "maneki_neko", yaw=-20, pitch=-25),
+    B_(K, 1.5, 0.52, 0.12, 0.05, 520, "small", [PINK]),
+    S_(K, 2.2, 0.25, 0.36, 0.09, 420, "daruma", pitch=-25),
+    B_(K, 3.0, 0.86, 0.40, 0.05, 480, "dots", [CYAN]),
+    S_(K, 3.8, 0.55, 0.30, 0.09, 450, "owl", yaw=15, pitch=-25),
+    B_(K, 4.7, 0.15, 0.12, 0.06, 520, "chrys", [MINT, WHITE]),
+    B_(K, 5.5, 0.75, 0.10, 0.05, 520, "small", [GOLD]),
+]
+
+# ---------------------------------------------------------------- 10: Odaiba, Fuji TV and the Rainbow Bridge (3.46 s)
+# tilted up so the fireworks clear the rooftops (they burst a kilometre out, behind the towers)
+K10 = drift([960, -40, 6120], [954, -39.5, 6114], [400, 170, 5600], [398, 171, 5600], 50, 3.46)
+K = K10
+S10 = [
+    B_(K, 0.1, 0.65, 0.15, 0.09, 1100, "chrys", [MINT, GOLD]),
+    S_(K, 0.6, 0.22, 0.24, 0.10, 1000, "goldfish", yaw=20),
+    # the whale (moved here from the bay, where four long-lived shapes had no room): breaching over the waterfront
+    S_(K, 1.0, 0.50, 0.14, 0.10, 1000, "whale", yaw=-15, pitch=15),
+    B_(K, 1.3, 0.86, 0.26, 0.05, 1200, "small", [ORANGE]),
+    S_(K, 1.4, 0.80, 0.26, 0.09, 1000, "uchiwa", yaw=-15),
+    B_(K, 2.7, 0.20, 0.12, 0.08, 1200, "chrys", [CYAN, WHITE]),
+]
+
+# ---------------------------------------------------------------- 12: the Sumida River, Skytree on the right (4.01 s)
+K12 = drift([2600, -45, -2800], [2626, -44, -2843], [3500, 60, -3500], [3515, 63, -3528], 55, 4.01)
+K = K12
+S12 = [
+    B_(K, 0.1, 0.20, 0.20, 0.08, 900, "chrys", [GOLD, PALE]),
+    S_(K, 0.6, 0.42, 0.26, 0.11, 750, "pagoda", yaw=25),
+    B_(K, 1.5, 0.62, 0.12, 0.05, 1000, "small", [CYAN]),
+    S_(K, 1.7, 0.25, 0.22, 0.11, 750, "lanterns", yaw=10),
+    B_(K, 3.1, 0.55, 0.30, 0.05, 900, "dots", [PINK]),
+]
+
+# ---------------------------------------------------------------- 13: Nijubashi, low across the palace moat (4.00 s)
+K13 = drift([-1050, -77, 222], [-1053, -76.8, 219.5], [-1200, -60, 100], [-1202, -59.5, 99], 45, 4.0)
+K = K13
+S13 = [
+    B_(K, 0.1, 0.30, 0.25, 0.07, 900, "chrys", [PINK, PALE]),
+    S_(K, 0.7, 0.66, 0.24, 0.11, 850, "dragonfly", yaw=20, pitch=-15),
+    B_(K, 1.6, 0.85, 0.30, 0.05, 950, "small", [GOLD]),
+    S_(K, 1.9, 0.36, 0.22, 0.11, 850, "snowflake", pitch=15),
+    B_(K, 3.3, 0.60, 0.14, 0.05, 950, "dots", [CYAN]),
+]
+
+# ---------------------------------------------------------------- 14: Tokyo Bay, low by Rainbow Bridge (6.51 s)
+K14 = drift(orbit(-350, 4963, 137, 900, 12), orbit(-350, 4963, 133.4, 872, 14), [-520, 20, 4790], [-520, 23, 4790], 45, 6.51)
+K = K14
+S14 = [
+    B_(K, 0.2, 0.62, 0.26, 0.10, 750, "chrys", [PALE, GOLD]),
+    S_(K, 0.7, 0.40, 0.26, 0.13, 650, "sailboat", yaw=-20),
+    B_(K, 1.5, 0.84, 0.32, 0.05, 800, "small", [MINT]),
+    B_(K, 3.0, 0.50, 0.10, 0.05, 800, "dots", [BLUE]),
+    S_(K, 3.6, 0.27, 0.30, 0.11, 700, "ferris_wheel", yaw=20),
+    B_(K, 4.5, 0.55, 0.14, 0.05, 800, "small", [PINK]),
+    S_(K, 4.3, 0.74, 0.24, 0.14, 700, "dolphins", yaw=15),
+]
+
+# ---------------------------------------------------------------- 15: the Diet, pushing in along its axis (8.01 s)
+K15 = drift([-1640, -25, 586], [-1668, -27, 586], [-1997, 0, 586], [-1997, -1, 586], 45, 8.01)
+K = K15
+S15 = [
+    B_(K, 0.2, 0.25, 0.22, 0.07, 900, "chrys", [AMBER, GOLD]),
+    S_(K, 0.8, 0.62, 0.26, 0.10, 850, "rose", yaw=10),
+    B_(K, 1.7, 0.85, 0.28, 0.05, 950, "small", [CYAN]),
+    B_(K, 2.4, 0.42, 0.12, 0.05, 950, "dots", [PINK]),
+    S_(K, 3.1, 0.40, 0.17, 0.10, 850, "lotus", pitch=25),  # clear of the glass tower on the left
+    B_(K, 4.0, 0.75, 0.14, 0.07, 950, "chrys", [MINT, WHITE]),
+    S_(K, 4.9, 0.68, 0.28, 0.11, 850, "sensu", pitch=-10),
+    B_(K, 6.0, 0.18, 0.12, 0.05, 950, "small", [GOLD]),
+    B_(K, 6.8, 0.82, 0.24, 0.05, 950, "dots", [MAGENTA]),
+]
+
+# ---------------------------------------------------------------- 16: Tokyo Tower from the northwest, slow orbit (7.51 s)
+K16 = drift(orbit(*TT, 314, 460, 118), orbit(*TT, 322.6, 449, 123.5), [TT[0], 70, TT[1]], [TT[0], 81, TT[1]], 45, 7.51)
+K = K16
+S16 = [
+    B_(K, 0.2, 0.60, 0.09, 0.07, 800, "chrys", [ORANGE, GOLD]),  # its gold rain falls between tower and wave
+    B_(K, 0.8, 0.12, 0.10, 0.05, 900, "small", [PALE]),
+    # the thumbnail moment (about 3-5 s): Hokusai's great wave curling in toward the tower, the bonsai on the other side
+    S_(K, 1.9, 0.75, 0.26, 0.12, 750, "wave", yaw=180, life=3.4),
+    S_(K, 2.2, 0.25, 0.26, 0.11, 750, "bonsai", yaw=-25, pitch=18, life=3.6),
+    B_(K, 3.2, 0.40, 0.09, 0.04, 900, "dots", [MINT]),
+    B_(K, 5.6, 0.30, 0.12, 0.10, 850, "chrys", [PINK, PALE]),
+    S_(K, 5.4, 0.70, 0.30, 0.11, 750, "paper_plane", yaw=200, pitch=10),
+    B_(K, 5.9, 0.14, 0.24, 0.05, 900, "small", [CYAN]),
+    B_(K, 6.5, 0.58, 0.14, 0.05, 900, "dots", [GOLD]),
+]
+
+# ---------------------------------------------------------------- 19: the finale, pulling back from Tokyo Tower (14 s)
+K19 = [{"t": 0, "p": orbit(*TT, 150, 330, 110), "look": [TT[0], 100, TT[1]], "fov": 50},
+       {"t": 5, "p": orbit(*TT, 152.5, 385, 126), "look": [TT[0], 103, TT[1]], "fov": 50},
+       {"t": 10, "p": orbit(*TT, 155, 422, 142), "look": [TT[0], 106, TT[1]], "fov": 50},
+       # the pull-back eases out while the last sparks fade (gone by ~11 s), then three seconds of quiet sky. The
+       # whole tower (~90 blocks wide at its feet) must stay inside the 32 chunks of real blocks: from ~475 blocks out
+       # its far legs fall past 512 and Distant Horizons draws its solid stand-in, seen through the lattice as a
+       # stripy column
+       {"t": 14, "p": orbit(*TT, 156.5, 435, 150), "look": [TT[0], 108, TT[1]], "fov": 50}]
+K = K19
 HENKA_FIN = [[0, "#FFE8B0"], [0.3, "#F8C048"], [1.6, "#F07FB8"], [3.0, "#5A6CF0"], [4.2, "#F4F2FF"]]
-# bursts brought in to ~60% distance: the same place and size on screen, but low enough to stay clear of the
-# clouds, which otherwise blot high bursts seen against the dark north-west sky
-FIN = [
-    B_(K, 0.3, 0.28, 0.15, 0.10, 434, "chrys", [GOLD, PALE]),
-    B_(K, 1.0, 0.72, 0.18, 0.10, 465, "chrys", [PINK, PALE]),
-    B_(K, 1.8, 0.15, 0.30, 0.05, 496, "small", [CYAN]),
-    B_(K, 2.4, 0.86, 0.30, 0.05, 496, "small", [MINT]),
-    B_(K, 3.0, 0.50, 0.08, 0.05, 496, "dots", [GOLD]),
-    S_(K, 3.8, 0.30, 0.18, 0.20, 496, "dragon", yaw=15, pitch=8),
-    B_(K, 5.0, 0.76, 0.12, 0.11, 496, "chrys", [AMBER, GOLD]),
-    B_(K, 5.8, 0.22, 0.32, 0.10, 496, "chrys", [CYAN, WHITE]),
-    B_(K, 6.5, 0.62, 0.26, 0.05, 496, "small", [ORANGE]),
-    B_(K, 6.7, 0.40, 0.30, 0.05, 496, "small", [PINK]),
-    B_(K, 7.3, 0.82, 0.30, 0.05, 496, "dots", [MAGENTA]),
-    B_(K, 7.7, 0.50, 0.12, 0.09, 496, "chrys", [GOLD, AMBER]),
-    B_(K, 8.0, 0.15, 0.12, 0.11, 496, "chrys", [SALMON, PINK]),
-    B_(K, 8.4, 0.85, 0.20, 0.06, 496, "small", [CYAN, WHITE]),
-    S_(K, 9.0, 0.60, 0.36, 0.17, 465, "phoenix"),
-    B_(K, 10.5, 0.28, 0.10, 0.12, 496, "chrys", [GOLD, PALE]),
-    B_(K, 10.8, 0.86, 0.20, 0.10, 496, "chrys", [MINT]),
-    B_(K, 11.5, 0.45, 0.32, 0.05, 496, "small", [PALE], twinkle=True),
-    B_(K, 11.8, 0.20, 0.28, 0.05, 496, "small", [PINK]),
-    S_(K, 12.4, 0.34, 0.27, 0.13, 465, "sun", pitch=14),
-    B_(K, 13.0, 0.72, 0.10, 0.12, 496, "chrys", [WHITE, CYAN]),
-    B_(K, 13.6, 0.15, 0.20, 0.11, 496, "chrys", [ORANGE, GOLD]),
+# bursts kept low (about 60% of the distance), clear of the clouds that blot high bursts
+S19 = [
+    B_(K, 0.2, 0.28, 0.15, 0.10, 434, "chrys", [GOLD, PALE]),
+    B_(K, 0.7, 0.72, 0.18, 0.10, 465, "chrys", [PINK, PALE]),
+    S_(K, 1.2, 0.50, 0.22, 0.13, 465, "octopus", pitch=10),
+    B_(K, 1.9, 0.15, 0.30, 0.05, 496, "small", [CYAN]),
+    B_(K, 2.3, 0.86, 0.30, 0.05, 496, "small", [MINT]),
+    S_(K, 2.8, 0.22, 0.24, 0.12, 465, "sea_turtle", pitch=40, yaw=20),
+    B_(K, 3.5, 0.76, 0.12, 0.10, 496, "chrys", [AMBER, GOLD]),
+    S_(K, 4.1, 0.80, 0.28, 0.13, 465, "skytree"),
+    B_(K, 4.6, 0.45, 0.30, 0.05, 496, "dots", [MAGENTA]),
+    S_(K, 5.0, 0.42, 0.34, 0.17, 465, "phoenix"),
     # the closing barrage across the sky, then one great colour-changing shell
-    B_(K, 14.2, 0.10, 0.14, 0.10, 496, "chrys", [PINK, PALE]),
-    B_(K, 14.35, 0.30, 0.08, 0.10, 496, "chrys", [GOLD]),
-    B_(K, 14.5, 0.50, 0.12, 0.10, 496, "chrys", [CYAN, WHITE]),
-    B_(K, 14.65, 0.70, 0.08, 0.10, 496, "chrys", [AMBER, GOLD]),
-    B_(K, 14.8, 0.90, 0.14, 0.10, 496, "chrys", [MINT, GOLD]),
-    B_(K, 15.4, 0.50, 0.18, 0.30, 527, "chrys", [PALE, GOLD], stars=900, star=1.2, streak=26, streak_life=10,
+    B_(K, 6.2, 0.10, 0.14, 0.10, 496, "chrys", [PINK, PALE]),
+    B_(K, 6.35, 0.30, 0.08, 0.10, 496, "chrys", [GOLD]),
+    B_(K, 6.5, 0.50, 0.12, 0.10, 496, "chrys", [CYAN, WHITE]),
+    B_(K, 6.65, 0.70, 0.08, 0.10, 496, "chrys", [AMBER, GOLD]),
+    B_(K, 6.8, 0.90, 0.14, 0.10, 496, "chrys", [MINT, GOLD]),
+    # (far behind the tower, ~1000 blocks: it bursts ~0.5 of its distance wide, and at 527 its front half swept
+    # through the tower and streaked across it)
+    B_(K, 7.3, 0.50, 0.18, 0.30, 1000, "chrys", [PALE, GOLD], stars=900, star=1.2, streak=26, streak_life=10,
        life=5.0, drag=0.95, gravity=0.4, henka=HENKA_FIN),
-    B_(K, 16.2, 0.25, 0.30, 0.05, 496, "dots", [GOLD]),
-    B_(K, 16.4, 0.75, 0.30, 0.05, 496, "dots", [GOLD]),
-    B_(K, 17.0, 0.35, 0.22, 0.15, 372, "embers", [GOLD, WHITE, PALE]),
-    B_(K, 17.2, 0.65, 0.22, 0.15, 372, "embers", [GOLD, WHITE, PALE]),
-    B_(K, 18.2, 0.50, 0.10, 0.05, 496, "small", [WHITE], twinkle=True),
+    B_(K, 8.4, 0.30, 0.30, 0.05, 496, "dots", [GOLD]),
+    B_(K, 8.6, 0.70, 0.30, 0.05, 496, "dots", [GOLD]),
 ]
 
 # helipad on the Mori Tower roof (roof surface y = 166), on the camera's line toward the fireworks
 HC = [-3448, 166, 2309]
-DRESS = [
-    {"op": "clear", "a": [-3490, 167, 2245], "b": [-3378, 210, 2362]},
-    {"op": "disc", "c": HC, "r": 15, "block": "minecraft:green_concrete"},
-    {"op": "ring", "c": HC, "r0": 10.4, "r": 11.4, "block": "minecraft:yellow_concrete"},
-    {"op": "box", "a": [HC[0] - 4, 166, HC[2] - 5], "b": [HC[0] - 3, 166, HC[2] + 5], "block": "minecraft:white_concrete"},
-    {"op": "box", "a": [HC[0] + 3, 166, HC[2] - 5], "b": [HC[0] + 4, 166, HC[2] + 5], "block": "minecraft:white_concrete"},
-    {"op": "box", "a": [HC[0] - 2, 166, HC[2] - 1], "b": [HC[0] + 2, 166, HC[2]], "block": "minecraft:white_concrete"},
-    {"op": "ring", "c": HC, "r0": 18.6, "r": 19.4, "block": "minecraft:ochre_froglight"},
-]
+# The Mori Tower roof is hand-built now (tokyo-mc), with its own raised helipad deck (top y 172, centre -3431, 2309):
+# the old painted helipad and the clear box that went with it would cut into it.
+DRESS = []
 
+
+NIGHT = 14300  # just after dusk; the moon phase is set per shot below (day 4 of the cycle is a new moon)
+MOONLESS = 4 * 24000 + NIGHT
 shots = [
-    {"name": "A_aerial", "duration": 24.0, "time": 13800, "max_px": 7,
+    {"name": "01_asakusa", "duration": 3.37, "time": MOONLESS, "max_px": 7, "stills": [1.0, 2.8], "keys": K01, "fireworks": S01},
+    {"name": "02_shibuya", "duration": 5.51, "time": MOONLESS, "max_px": 7, "stills": [1.8, 3.3, 5.0], "keys": K02, "fireworks": S02},
+    {"name": "03_shinjuku", "duration": 3.5, "time": MOONLESS, "min_px": 2.5, "max_px": 6, "stills": [1.2, 2.9], "keys": K03, "fireworks": S03},
+    {"name": "04_station", "duration": 2.5, "time": MOONLESS, "max_px": 7, "stills": [1.1, 2.2], "keys": K04, "fireworks": S04},
+    {"name": "05_sunset", "duration": 6.01, "time": MOONLESS, "max_px": 7, "stills": [1.4, 3.0, 4.6, 5.8], "keys": K05, "fireworks": S05},
+    {"name": "06_towers", "duration": 6.5, "time": MOONLESS, "min_px": 2.5, "max_px": 6, "stills": [1.3, 2.8, 4.4, 6.2], "keys": K06, "fireworks": S06},
+    {"name": "07_stadium", "duration": 6.51, "time": MOONLESS, "max_px": 7, "stills": [1.4, 2.8, 4.4, 6.0], "keys": K07, "fireworks": S07},
+    {"name": "08_aerial", "duration": 24.0, "time": 13800, "max_px": 7,
      "stills": [2.5, 4.0, 6.5, 9.0, 11.0, 13.5, 16.5, 17.5, 20.5, 23.0], "keys": A_KEYS, "fireworks": A},
-    {"name": "B_crowd", "duration": 4.8, "time": 14000, "max_px": 6, "stills": [1.0, 2.0, 3.0, 4.0],
+    {"name": "09_crowd", "duration": 4.8, "time": 14000, "max_px": 6, "stills": [1.0, 2.0, 3.0, 4.0],
      "keys": B_KEYS, "fireworks": B},
-    {"name": "C_reach", "duration": 3.0, "time": 14300, "min_px": 4, "max_px": 34, "proxy_beyond": 350,
+    {"name": "10_odaiba", "duration": 3.46, "time": MOONLESS, "max_px": 7, "stills": [1.2, 2.5, 3.3], "keys": K10, "fireworks": S10},
+    {"name": "11_reach", "duration": 3.0, "time": NIGHT, "min_px": 4, "max_px": 34, "proxy_beyond": 350,
      "stills": [0.5, 1.5, 2.5], "keys": C_KEYS, "fireworks": C},
-    {"name": "D_helipad", "duration": 7.7, "time": 14300, "min_px": 4.5, "max_px": 10, "proxy_beyond": 180,
+    {"name": "12_sumida", "duration": 4.01, "time": MOONLESS, "max_px": 7, "stills": [1.2, 2.8, 3.8], "keys": K12, "fireworks": S12},
+    {"name": "13_nijubashi", "duration": 4.0, "time": MOONLESS, "max_px": 7, "stills": [1.3, 3.0], "keys": K13, "fireworks": S13},
+    {"name": "14_bay", "duration": 6.51, "time": MOONLESS, "max_px": 7, "stills": [1.3, 2.9, 4.3, 5.9], "keys": K14, "fireworks": S14},
+    {"name": "15_diet", "duration": 8.01, "time": MOONLESS, "max_px": 7, "stills": [1.4, 3.7, 5.5, 7.5], "keys": K15, "fireworks": S15},
+    {"name": "16_tower", "duration": 7.51, "time": MOONLESS, "max_px": 7, "stills": [1.4, 3.0, 4.8, 6.0], "keys": K16, "fireworks": S16},
+    {"name": "17_helipad", "duration": 7.7, "time": NIGHT, "min_px": 4.5, "max_px": 10, "proxy_beyond": 180,
      "stills": [0.5, 1.5, 2.5, 3.5, 4.5, 5.0, 6.5], "keys": D_KEYS, "fireworks": D},
-    {"name": "E_skyline", "duration": 6.3, "time": 14300, "min_px": 2.5, "max_px": 6,
+    {"name": "18_skyline", "duration": 6.3, "time": NIGHT, "min_px": 2.5, "max_px": 6,
      "stills": [0.6, 2.1, 3.1, 4.1, 5.6], "keys": E_KEYS, "fireworks": E},
-    # our own scenes
-    {"name": "F_shibuya", "duration": 10.0, "time": 14300, "max_px": 7, "stills": [1.5, 3.4, 7.0, 9.0],
-     "keys": F_KEYS, "fireworks": F},
-    {"name": "G_shinjuku", "duration": 12.0, "time": 14300, "max_px": 7, "stills": [1.5, 3.0, 6.0, 8.5, 11.5],
-     "keys": G_KEYS, "fireworks": G},
-    {"name": "H_bay", "duration": 14.0, "time": 14300, "max_px": 7, "stills": [1.5, 3.0, 5.5, 8.5, 12.0],
-     "keys": H_KEYS, "fireworks": H},
-    {"name": "I_tower", "duration": 14.0, "time": 14300, "max_px": 7, "stills": [1.5, 3.0, 6.0, 9.5, 12.5],
-     "keys": I_KEYS, "fireworks": I},
-    {"name": "J_sumida", "duration": 14.0, "time": 14300, "max_px": 7, "stills": [1.5, 3.0, 6.5, 9.5, 12.5],
-     "keys": J_KEYS, "fireworks": J},
-    {"name": "K_finale", "duration": 20.0, "time": 14300, "max_px": 7,
-     "stills": [2.0, 5.0, 8.0, 10.5, 13.5, 15.5, 17.5, 19.5], "keys": K_KEYS, "fireworks": FIN},
+    # rendered at 4K and scaled down: at ~490 blocks Tokyo Tower's lattice is finer than a pixel and shimmers
+    {"name": "19_finale", "duration": 14.0, "time": MOONLESS, "max_px": 7, "proxy_beyond": 1100, "supersample": 2,
+     "stills": [1.8, 3.0, 4.7, 5.8, 7.0, 8.0, 9.5, 11.0, 12.5, 13.9], "keys": K19, "fireworks": S19},
 ]
 
-root = {"world": "tokyo23-cine", "fps": 24, "tps": 4, "settle": 22, "min_px": 2.2, "max_px": 8, "proxy_beyond": 800,
+def figure_motion(fw):
+    """A shaped shell's falling and coming-apart speeds, from its width (blocks per tick): when it comes apart its
+    stars are pushed out at 1.2% of the width per tick (they spread ~15% of it), and sink at most 8% of it per
+    second, reached in a second."""
+    meta = shape_meta(fw["file"])
+    width = fw["scale"] * max(meta["w"], meta["h"])
+    fw["dissolve_speed"] = round(0.012 * width, 4)
+    vmax = 0.08 * width / 20
+    fw["sink_max"] = round(vmax, 4)
+    fw["gravity"] = round(vmax / 20 / 0.004, 3)
+
+
+def burst_early(shot):
+    """Moves late shaped shells earlier, so the cut does not take them half-made: in a short shot none bursts after
+    its middle; in a long one, none so late that it cannot live out its life. Clamped ones keep their order, 0.4 s
+    apart."""
+    dur = shot["duration"]
+    figs = sorted((f for f in shot["fireworks"] if "file" in f), key=lambda f: f["t"])
+    life = max(f.get("life", SHELLS["figure"]["life"]) for f in figs)
+    limit = dur / 2 if dur < 2 * life else dur - 0.9 * life
+    late = [f for f in figs if f["t"] > limit]
+    for i, f in enumerate(late):
+        f["t"] = round(max(0.0, limit - 0.4 * (len(late) - 1 - i)), 2)
+
+
+# shaped shells: in frame, clear of each other, and (where the camera is not looking down on the city by design)
+# above the horizon; the aerial flight's also clear of the rooftops
+for s_ in shots:
+    if s_["name"] == "08_aerial":
+        # the flight carries a shape out of the frame in about 4 s whatever its life
+        for f in s_["fireworks"]:
+            if "file" in f:
+                f.setdefault("life", 4.0)
+    if any("file" in f for f in s_["fireworks"]):
+        burst_early(s_)
+        fit_shapes(s_, sky=s_["name"] not in ("06_towers", "07_stadium", "18_skyline"),
+                   min_y={"08_aerial": 60, "14_bay": 45}.get(s_["name"]),  # rooftops; Rainbow Bridge's towers
+                   max_y=220 if s_["name"] == "08_aerial" else None,
+                   avoid=tower_points(*TT) if s_["name"] in ("06_towers", "16_tower", "19_finale") else (),
+                   # the pale tower left of Tokyo Tower in the finale (its top at v ~0.37 to 0.42 as the camera pulls back)
+                   rects={"19_finale": [(0.23, 0.37, 0.33, 1.0)],
+                          "09_crowd": [(0.82, 1.0, 0.25, 1.0)]}.get(s_["name"], ()))  # the hotel right of the stands
+for s_ in shots:
+    for f in s_["fireworks"]:
+        if "file" in f:
+            figure_motion(f)
+
+
+# every shape at most once
+_used = [f["file"] for s_ in shots for f in s_["fireworks"] if "file" in f]
+_dup = sorted({u for u in _used if _used.count(u) > 1})
+assert not _dup, f"shapes used twice: {_dup}"
+print(f"{len(_used)} shaped shells of {sum(len(s_['fireworks']) for s_ in shots)}")
+
+# Render distance each shot last managed without running the GPU out of memory (film12/13), so a reshoot starts there;
+# 08's flight stutters at 112 while it loads terrain. render_all.sh still falls back to 96, then 80.
+RD_MAX = {n: 32 for n in ("01_asakusa", "02_shibuya", "03_shinjuku", "04_station", "05_sunset", "06_towers",
+                          "07_stadium", "08_aerial", "09_crowd", "11_reach", "13_nijubashi", "15_diet", "16_tower",
+                          "17_helipad", "18_skyline", "19_finale")}
+# past 32 chunks a flat seam opens between the real chunks and Distant Horizons in long city views, so only the
+# bridge shots (where DH smears gaps under the decks into curtains) film further out
+RD_MAX.update({"10_odaiba": 112, "12_sumida": 96, "14_bay": 112})
+for s_ in shots:
+    if s_["name"] in RD_MAX:
+        s_["rd_max"] = RD_MAX[s_["name"]]
+
+root = {"world": "tokyo23-cine", "fps": 24, "tps": 1, "settle": 22, "min_px": 2.2, "max_px": 8, "proxy_beyond": 800,
         "clear_trees": [[-4600, -66, 670, -4455, -35, 815]], "dress": DRESS, "shells": SHELLS, "shots": shots}
 with open(os.path.join(HERE, "wwy.json"), "w") as fh:
     json.dump(root, fh, indent=1)

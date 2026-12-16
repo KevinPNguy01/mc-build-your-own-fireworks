@@ -10,7 +10,12 @@
 		"ParticleAccessor",
 		"SingleQuadParticleAccessor",
 		"SingleQuadParticleMixin",
-		"BuildSparkParticleMixin"
+		"BuildSparkParticleMixin",
+		"OptionInstanceAccessor",
+		"ChunkMapMixin",
+		"DistanceManagerMixin",
+		"ChunkTaskPriorityQueueMixin",
+		"DeltaTrackerTimerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

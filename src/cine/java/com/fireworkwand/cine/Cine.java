@@ -70,8 +70,27 @@ public final class Cine implements ClientModInitializer {
 	 * @param henka colour changes per palette index: rows of {tick, rgb} (null: none)
 	 * @param tail  how many ticks the rising rocket's trail lasts
 	 * @param rocketSize size of the rising rocket's head in blocks (its trail is 60% of it)
+	 * @param coast  air drag instead of the mod's friction (0: off). Drag grows with speed, so a star brakes hard at
+	 *               first and then keeps creeping outward for its whole life, as real stars do, instead of stopping.
+	 *               With n ticks gone a star has covered ln(1 + coast n) / ln(1 + coast coastTicks) of its way to
+	 *               the point the mod aimed it at.
+	 * @param coastTicks ticks a coasting star takes to reach the point the mod aimed it at
+	 * @param sinkAfter share of a coasting star's life before gravity takes hold: until then it only radiates out, so the
+	 *                  shell droops at the end instead of sagging as soon as the stars slow
+	 * @param sinkMax   fastest a coasting star sinks, blocks per tick. Its fall is kept apart from the air drag on its
+	 *                  outward motion (drag on the whole speed ate the outward part once it fell, so it dropped straight
+	 *                  down), and stays slower than that outward drift: it curves down, never plummets.
+	 * @param dissolveAt share of a coasting star's life after which a shaped shell comes apart: each star is pushed
+	 *                   out from the shell's centre at dissolveSpeed (blocks per tick) and trails a tail dissolveTail
+	 *                   ticks long, so the shape ends like a chrysanthemum instead of just fading (0: off)
 	 */
-	private record Look(int life, float drag, float grav, int[] hex, int[][][] henka, int tail, float rocketSize) {
+	private record Look(int life, float drag, float grav, int[] hex, int[][][] henka, int tail, float rocketSize, float coast,
+			int coastTicks, float sinkAfter, float sinkMax, float dissolveAt, float dissolveSpeed, int dissolveTail) {
+		/** The same look for a copy of the shell drawn f times as big (nearer): it falls and comes apart f times as fast. */
+		Look scaled(float f) {
+			return new Look(life, drag, grav * f, hex, henka, tail, rocketSize, coast, coastTicks, sinkAfter, sinkMax * f,
+					dissolveAt, dissolveSpeed * f, dissolveTail);
+		}
 	}
 
 	/** A star that draws a tail: where it was last tick, and for how many more ticks it streaks. */
@@ -114,6 +133,20 @@ public final class Cine implements ClientModInitializer {
 
 	private int phase;
 	private int ticks;
+	private int stableChecks;
+	private boolean rollReset;
+	private int lastChunkCount = -1;
+
+	/** Sodium's own check that every visible section is built (Sodium is not a compile dependency). */
+	private static boolean terrainComplete() {
+		try {
+			Class<?> c = Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+			Object r = c.getMethod("instanceNullable").invoke(null);
+			return r == null || (boolean) c.getMethod("isTerrainRenderComplete").invoke(r);
+		} catch (ReflectiveOperationException e) {
+			return true;
+		}
+	}
 	private int shotIndex = -1;
 	private Shot shot;
 	private boolean running;
@@ -128,6 +161,30 @@ public final class Cine implements ClientModInitializer {
 	private Object lastPrompt;
 	private Shell exploding;
 	private final List<Streak> streaks = new ArrayList<>();
+	/** Stars under air drag (Look.coast). */
+	private final Map<com.fireworkwand.client.BuildSparkParticle, Coast> coasting = new java.util.IdentityHashMap<>();
+
+	/**
+	 * A coasting star: its outward velocity under air drag (constant k), and its fall, kept apart: from tick `onset` of
+	 * its life it sinks faster by `pull` each tick, up to `sinkMax`.
+	 */
+	private static final class Coast {
+		final double k, sinkMax;
+		final int onset;
+		double ox, oy, oz, pull, sink;
+		/** Coming apart (Look.dissolveAt): at this tick of its life, pushed out from (cx, cy, cz) by kick. */
+		int dissolveTick = -1, tail;
+		double kick, cx, cy, cz;
+
+		Coast(double k, int onset, double sinkMax, double ox, double oy, double oz) {
+			this.k = k;
+			this.onset = onset;
+			this.sinkMax = sinkMax;
+			this.ox = ox;
+			this.oy = oy;
+			this.oz = oz;
+		}
+	}
 	/**
 	 * Tail copies. The spark sprite darkens frame by frame as a particle ages, and a dim star is darker than bright
 	 * cloud behind it (dark spokes once tails are a few pixels wide). So each copy stays on its first, brightest
@@ -264,7 +321,12 @@ public final class Cine implements ClientModInitializer {
 		Look look = new Look(o.has("life") ? (int) Math.round(o.get("life").getAsDouble() * 20) : 0,
 				o.has("drag") ? o.get("drag").getAsFloat() : 0, o.has("gravity") ? o.get("gravity").getAsFloat() : 1,
 				hex, henka, o.has("tail") ? o.get("tail").getAsInt() : 4,
-				o.has("rocket_size") ? o.get("rocket_size").getAsFloat() : 0.5F);
+				o.has("rocket_size") ? o.get("rocket_size").getAsFloat() : 0.5F, o.has("coast") ? o.get("coast").getAsFloat() : 0,
+				o.has("coast_ticks") ? o.get("coast_ticks").getAsInt() : 30,
+				o.has("sink_after") ? o.get("sink_after").getAsFloat() : 0, o.has("sink_max") ? o.get("sink_max").getAsFloat() : 1,
+				o.has("dissolve_at") ? o.get("dissolve_at").getAsFloat() : 0,
+				o.has("dissolve_speed") ? o.get("dissolve_speed").getAsFloat() : 0,
+				o.has("dissolve_tail") ? o.get("dissolve_tail").getAsInt() : 0);
 		float scale = o.has("scale") ? o.get("scale").getAsFloat() : 4F;
 		BuildShape shape = o.get("shape").getAsString().equals("image")
 				? Shapes.image(base.resolve(o.get("file").getAsString()), scale, colors, o.has("yaw") ? o.get("yaw").getAsDouble() : 0,
@@ -313,11 +375,62 @@ public final class Cine implements ClientModInitializer {
 
 	// ---------------------------------------------------------------- hooks used by mixins
 
+	/** Frame-locked filming (-Pfwcine.lock, on by default): ticks the client clock moves per rendered frame, or -1. */
+	public static float lockedStepTicks() {
+		Cine c = instance;
+		if (c == null || !c.running || !LOCKED || c.shot == null || !c.shot.stills.isEmpty()) return -1;
+		if (c.rollReset) {
+			// the frame filming starts on: whatever real time the ticks before it ran on is dropped, so film frame 0 is
+			// shot time 0 and nothing is skipped (-2 tells the timer to clear its leftover part of a tick)
+			c.rollReset = false;
+			c.shotTicks = 0;
+			return -2;
+		}
+		// hold the film clock (-3: no ticks, keep the leftover part of a tick) until every chunk around the camera has
+		// arrived and Sodium has built it; frames rendered while holding show the same film time and are not saved
+		if (!c.holdGaveUp && !c.worldReady()) {
+			long now = System.currentTimeMillis();
+			if (c.holdSince == 0) c.holdSince = now;
+			if (now - c.holdSince < 30_000) {
+				if (c.holdFrames++ % 20 == 0 && c.pose != null) c.moveServerPlayer(Minecraft.getInstance(), c.pose);
+				return -3;
+			}
+			// something never arrives (a chunk past the world's edge, say): stop waiting for the rest of the shot
+			c.holdGaveUp = true;
+			LOG.warn("FW-CINE WARN {} at {} s: the world around the camera did not finish loading in 30 s; filming on",
+					c.shot.name, String.format("%.2f", c.shotTicks / 20.0));
+		}
+		if (c.holdSince != 0) c.heldMs += System.currentTimeMillis() - c.holdSince;
+		c.holdSince = 0;
+		return 20f / c.fps;
+	}
+
+	private long holdSince;
+	private boolean holdGaveUp;
+	private long heldMs;
+	private int holdFrames;
+
+	/** Every chunk within the render distance (less a margin) of the camera is on the client, and all are built. */
+	private boolean worldReady() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || pose == null) return true;
+		int r = Math.max(2, mc.options.getEffectiveRenderDistance() - 2);
+		int cx = net.minecraft.util.Mth.floor(pose.x()) >> 4, cz = net.minecraft.util.Mth.floor(pose.z()) >> 4;
+		var chunks = mc.level.getChunkSource();
+		for (int dx = -r; dx <= r; dx++)
+			for (int dz = -r; dz <= r; dz++)
+				if (dx * dx + dz * dz <= r * r && !chunks.hasChunk(cx + dx, cz + dz)) return false;
+		return terrainComplete();
+	}
+
+	private static final boolean LOCKED = !"false".equals(System.getProperty("fwcine.lock"));
+
 	/** Called once per frame from the camera, before it is placed. Works out where the camera is this frame. */
 	public static Pose framePose(float partialTicks) {
 		Cine c = instance;
 		if (c == null || c.shot == null) return null;
-		double t = c.running ? (c.shotTicks + partialTicks) / 20.0 : 0;
+		// until the frame clock has been reset for this shot (rollReset), hold the camera at the start
+		double t = c.running && !c.rollReset ? (c.shotTicks + partialTicks) / 20.0 : 0;
 		c.frameTime = t;
 		c.pose = c.poseAt(t);
 		return c.pose;
@@ -351,7 +464,31 @@ public final class Cine implements ClientModInitializer {
 		Look look = c.exploding.look;
 		ParticleAccessor p = (ParticleAccessor) spark;
 		if (look.life() > 0) spark.setLifetime((int) Math.round(look.life() * (0.9 + 0.2 * Math.random())));
-		if (look.drag() > 0) {
+		if (look.coast() > 0) {
+			// the mod aims each star with velocity (target - here) * (1 - 0.91): the way to its target is |v| / 0.09
+			double vx = p.fwcine$xd(), vy = p.fwcine$yd(), vz = p.fwcine$zd();
+			double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+			if (v > 1e-6) {
+				// with dv/dt = -k v^2 a star covers ln(1 + k v0 t) / k: pick k and v0 so it reaches the target at coastTicks
+				double way = v / (1 - 0.91);
+				double k = Math.log(1 + look.coast() * look.coastTicks()) / way;
+				double f = look.coast() / k / v;
+				p.fwcine$setXd(vx * f);
+				p.fwcine$setYd(vy * f);
+				p.fwcine$setZd(vz * f);
+				p.fwcine$setFriction(1);
+				Coast co = new Coast(k, (int) (look.sinkAfter() * look.life()), look.sinkMax(), vx * f, vy * f, vz * f);
+				if (look.dissolveAt() > 0) {
+					co.dissolveTick = (int) (look.dissolveAt() * look.life());
+					co.kick = look.dissolveSpeed();
+					co.tail = look.dissolveTail();
+					co.cx = c.exploding.at[0];
+					co.cy = c.exploding.at[1];
+					co.cz = c.exploding.at[2];
+				}
+				c.coasting.put(spark, co);
+			}
+		} else if (look.drag() > 0) {
 			// the mod aims each star with velocity (target - here) * (1 - 0.91); keep the same end point under the new drag
 			double k = (1 - look.drag()) / (1 - 0.91);
 			p.fwcine$setXd(p.fwcine$xd() * k);
@@ -360,6 +497,12 @@ public final class Cine implements ClientModInitializer {
 			p.fwcine$setFriction(look.drag());
 		}
 		if (look.grav() != 1) p.fwcine$setGravity(p.fwcine$gravity() * look.grav());
+		Coast co = c.coasting.get(spark);
+		if (co != null) {
+			// coast() makes its fall: vanilla pulls 0.04 * gravity blocks per tick per tick
+			co.pull = 0.04 * p.fwcine$gravity();
+			p.fwcine$setGravity(0);
+		}
 		if (look.henka() != null) c.henka.put(spark, look.henka()[c.palette % look.henka().length]);
 		if (c.exploding.streak > 0) c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
 	}
@@ -489,6 +632,7 @@ public final class Cine implements ClientModInitializer {
 	// ---------------------------------------------------------------- frames
 
 	private void capture() {
+		if (rollReset) return; // the frame filming started in: its clock is not the film's yet
 		double frameDt = 1.0 / fps;
 		if (!shot.stills.isEmpty()) {
 			if (nextStill < shot.stills.size() && frameTime >= shot.stills.get(nextStill)) {
@@ -498,9 +642,9 @@ public final class Cine implements ClientModInitializer {
 			return;
 		}
 		int total = (int) Math.round(shot.duration * fps);
-		if (nextFrame >= total || frameTime < nextFrame * frameDt) return;
+		if (nextFrame >= total || frameTime + 1e-4 < nextFrame * frameDt) return;
 		int frame = nextFrame;
-		while (nextFrame < total && frameTime >= nextFrame * frameDt) nextFrame++;
+		while (nextFrame < total && frameTime + 1e-4 >= nextFrame * frameDt) nextFrame++;
 		int covered = nextFrame - frame;
 		if (covered > 1) skipped += covered - 1;
 		// a slow frame covers several film frames: save it once per frame it stands for
@@ -536,7 +680,16 @@ public final class Cine implements ClientModInitializer {
 			}
 			case 1 -> {
 				if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null && ticks > 40) {
-					mc.options.renderDistance().set(32);
+					// filming render distance: past the slider's 32 when asked (-Pfwcine.rd); set without the range check
+					int rd = Integer.getInteger("fwcine.rd", 32);
+					if (rd <= 32) mc.options.renderDistance().set(rd);
+					else {
+						// the integrated server reads the option every tick and widens the chunk radius it sends; Sodium
+						// follows the effective render distance on its own
+						((com.fireworkwand.cine.mixin.OptionInstanceAccessor) (Object) mc.options.renderDistance()).fwcine$setValue(rd);
+						mc.options.broadcastOptions(); // the server sends chunks out to the distance the client asks for
+					}
+					LOG.info("FW-CINE INFO render distance {}", rd);
 					mc.options.pauseOnLostFocus = false;
 					if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
 					ClientConfig.setSparkSize(ClientConfig.SparkSize.SCALED);
@@ -553,24 +706,54 @@ public final class Cine implements ClientModInitializer {
 			}
 			case 2 -> nextShot(mc);
 			case 3 -> {
-				// settle: chunks, Distant Horizons LODs, clouds and the shader's temporal smoothing
-				if (ticks % 40 == 0) moveServerPlayer(mc, poseAt(0));
-				if (ticks >= settleTicks) {
-					command(mc, "tick rate " + tps);
+				// settle: chunks, Distant Horizons LODs, clouds and the shader's temporal smoothing. For the first half,
+				// visit the camera path (start, quarter points, end) so the chunks the camera will reach are loaded too;
+				// then wait at the start for the rest.
+				if (ticks % 200 == 0 && mc.level != null)
+					LOG.info("FW-CINE INFO settle {} s: {} chunks loaded, effective distance {}, heap {} MB", ticks / 20,
+							mc.level.getChunkSource().getLoadedChunksCount(), mc.options.getEffectiveRenderDistance(),
+							(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20);
+				if (ticks % 40 == 0) {
+					int visits = Math.max(1, settleTicks / 2 / 40);
+					int k = ticks / 40;
+					double t = k < visits ? shot.duration * Math.min(1.0, k / (double) Math.max(1, visits - 1)) : 0;
+					moveServerPlayer(mc, poseAt(t));
+				}
+				// once the path visits are done, stop waiting as soon as nothing is left to load: the chunk count has not
+				// moved for three checks in a row and Sodium has built every visible section
+				if (ticks % 40 == 0 && mc.level != null) {
+					int n = mc.level.getChunkSource().getLoadedChunksCount();
+					stableChecks = (n == lastChunkCount && terrainComplete()) ? stableChecks + 1 : 0;
+					lastChunkCount = n;
+				}
+				boolean ready = ticks >= Math.max(400, settleTicks / 2 + 80) && stableChecks >= 3;
+				if (ready || ticks >= settleTicks) {
+					LOG.info("FW-CINE INFO settled after {} s{}", ticks / 20, ready ? " (everything loaded)" : "");
+					stableChecks = 0;
+					lastChunkCount = -1;
+					// frame-locked shots get their slow motion from the film clock, so the server keeps its full rate and
+					// streams chunks to the moving camera at full speed; unlocked shots slow the game itself
+					command(mc, "tick rate " + (LOCKED && shot.stills.isEmpty() ? 20 : tps));
 					phase = 4;
 					ticks = 0;
 				}
 			}
 			case 4 -> {
-				// give the client a moment to receive the new tick rate
-				if (ticks >= 3) {
+				// give the client a moment to receive the new tick rate; past 32 chunks the first seconds after the switch
+				// stall (frames would repeat), so wait them out first (-Pfwcine.preroll, in ticks at the slow rate)
+				if (ticks >= 3 + Integer.getInteger("fwcine.preroll", !LOCKED && Integer.getInteger("fwcine.rd", 32) > 32 ? 20 : 0)) {
 					running = true;
+					rollReset = LOCKED && shot.stills.isEmpty(); // stills are not frame-locked: nothing to reset
 					shotTicks = 0;
 					nextShell = 0;
 					nextFrame = 0;
 					nextStill = 0;
 					saved = 0;
 					skipped = 0;
+					holdSince = 0;
+					heldMs = 0;
+					holdFrames = 0;
+					holdGaveUp = false;
 					LOG.info("FW-CINE INFO shot {} rolling", shot.name);
 					phase = 5;
 				}
@@ -580,15 +763,16 @@ public final class Cine implements ClientModInitializer {
 				double t = shotTicks / 20.0;
 				launchDue(mc, t);
 				drawStreaks();
+				coast();
 				updateHenka();
 				holdTails();
-				if (shotTicks % 10 == 0) moveServerPlayer(mc, poseAt(t));
+				if (shotTicks % 2 == 0) moveServerPlayer(mc, poseAt(t));
 				boolean done = shot.stills.isEmpty() ? nextFrame >= Math.round(shot.duration * fps) : nextStill >= shot.stills.size();
 				if (done || t > shot.duration + 2) {
 					running = false;
 					command(mc, "tick rate 20");
-					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end",
-							shot.name, saved, skipped, mc.particleEngine.countParticles());
+					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end, waited {} s over {} frames for the world to load",
+							shot.name, saved, skipped, mc.particleEngine.countParticles(), heldMs / 1000, holdFrames);
 					phase = 2;
 				}
 			}
@@ -613,6 +797,7 @@ public final class Cine implements ClientModInitializer {
 		running = false;
 		mc.particleEngine.clearParticles();
 		streaks.clear();
+		coasting.clear();
 		henka.clear();
 		tails.clear();
 		rising.clear();
@@ -687,6 +872,39 @@ public final class Cine implements ClientModInitializer {
 		return ((int) (q.fwcine$r() * 255) << 16) | ((int) (q.fwcine$g() * 255) << 8) | (int) (q.fwcine$b() * 255);
 	}
 
+	/** Coasting stars: the outward speed v becomes v / (1 + k v) each tick, and after the onset the fall is added. */
+	private void coast() {
+		var it = coasting.entrySet().iterator();
+		while (it.hasNext()) {
+			var e = it.next();
+			if (!e.getKey().isAlive()) {
+				it.remove();
+				continue;
+			}
+			ParticleAccessor p = (ParticleAccessor) e.getKey();
+			Coast co = e.getValue();
+			double f = 1 / (1 + co.k * Math.sqrt(co.ox * co.ox + co.oy * co.oy + co.oz * co.oz));
+			co.ox *= f;
+			co.oy *= f;
+			co.oz *= f;
+			if (co.dissolveTick >= 0 && p.fwcine$age() >= co.dissolveTick) {
+				double dx = p.fwcine$x() - co.cx, dy = p.fwcine$y() - co.cy, dz = p.fwcine$z() - co.cz;
+				double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+				if (d > 1e-6) {
+					co.ox += dx / d * co.kick;
+					co.oy += dy / d * co.kick;
+					co.oz += dz / d * co.kick;
+				}
+				if (co.tail > 0) streaks.add(new Streak(e.getKey(), 0, 1000, co.tail));
+				co.dissolveTick = -1;
+			}
+			if (p.fwcine$age() >= co.onset) co.sink = Math.min(co.sinkMax, co.sink + co.pull);
+			p.fwcine$setXd(co.ox);
+			p.fwcine$setYd(co.oy - co.sink);
+			p.fwcine$setZd(co.oz);
+		}
+	}
+
 	private void drawStreaks() {
 		if (pose == null) return;
 		for (int i = streaks.size() - 1; i >= 0; i--) {
@@ -719,7 +937,7 @@ public final class Cine implements ClientModInitializer {
 			BuildShape sh = real.shape;
 			BuildShape scaled = new BuildShape(sh.sizeX(), sh.sizeY(), sh.sizeZ(), sh.palette(), sh.voxels(), (float) (sh.scale() * f), sh.surfaceOnly());
 			s = new Shell(real.t, toward(real.at, f), toward(real.from, f), real.rise, scaled, real.fades, real.trail, real.twinkle,
-					(float) (real.star * f), real.rocketColor, real.streak, real.streakLife, real.look);
+					(float) (real.star * f), real.rocketColor, real.streak, real.streakLife, real.look.scaled((float) f));
 		}
 		FireworkExplosion explosion = new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, new IntArrayList(new int[]{0xFFFFFF}),
 				s.fades, s.trail, s.twinkle);

@@ -82,29 +82,64 @@ def torii():
 
 
 def tokyo_tower():
+    """Tokyo Tower: four splayed lattice legs joined by tall arches at the base, which merge into one tapering
+    lattice body; two lit observation decks and the antenna. Orange and white bands."""
     def draw(p, pal):
         ORANGE, WHITE, WARM = pal("#F05A28"), pal("#F4F1EA"), pal("#F8E0A0")
 
-        def w(y):
-            return 22 * (1 - y / 128) ** 1.7 + 2.6
+        def w(y):  # half-width of the outer corners
+            return 21 * (1 - y / 128) ** 1.9 + 2.6
+
+        ARCH = 30.0  # height of the arch between two legs
+
+        def opening(y):  # half-width of the arch opening, as a share of the face (0 above the arches)
+            if y >= ARCH:
+                return 0.0
+            return 0.78 * math.sqrt(1 - (y / ARCH) ** 2)
 
         def col(y):
             return ORANGE if int(y // 12) % 2 == 0 else WHITE
 
-        levels = [y for y in np.arange(0, 122, 6.0)]
+        step = 4.0
+        levels = list(np.arange(0, 122, step))
         corners = [(1, 1), (1, -1), (-1, -1), (-1, 1)]
-        for (a, b) in corners:
+        for (a, b) in corners:  # the outer corner of each leg
             for y0, y1 in zip(levels[:-1], levels[1:]):
-                p.line((a * w(y0), y0, b * w(y0)), (a * w(y1), y1, b * w(y1)), col(y0))
+                p.line((a * w(y0), y0, b * w(y0)), (a * w(y1), y1, b * w(y1)), col(y0), width=0.35)
         for i in range(4):
             (a0, b0), (a1, b1) = corners[i], corners[(i + 1) % 4]
+
+            def F(s, y):  # a point on this face: s = -1 at one corner, +1 at the next
+                P0 = np.array((a0 * w(y), y, b0 * w(y)))
+                P1 = np.array((a1 * w(y), y, b1 * w(y)))
+                return P0 + (P1 - P0) * (s + 1) / 2
+
             for y0, y1 in zip(levels[:-1], levels[1:]):
-                P0 = lambda y: np.array((a0 * w(y), y, b0 * w(y)))
-                P1 = lambda y: np.array((a1 * w(y), y, b1 * w(y)))
                 c = col(y0)
-                p.line(P0(y0), P1(y0), c)
-                p.line(P0(y0), P1(y1), c)
-                p.line(P1(y0), P0(y1), c)
+                o0, o1 = opening(y0), opening(y1)
+                if o0 <= 0:  # the body: full cross-bracing
+                    p.line(F(-1, y0), F(1, y0), c)
+                    p.line(F(-1, y0), F(1, y1), c)
+                    p.line(F(1, y0), F(-1, y1), c)
+                    continue
+                for sd in (-1, 1):  # the two legs on this face, braced between the corner and the arch
+                    e0, e1 = sd * o0, sd * o1
+                    p.line(F(sd, y0), F(e0, y0), c)
+                    p.line(F(sd, y0), F(e1, y1), c)
+                    p.line(F(e0, y0), F(sd, y1), c)
+                    p.line(F(e0, y0), F(e1, y1), c, width=0.35)  # the arch's edge
+            for y in np.arange(ARCH - 1.5, ARCH + 1.5, 0.75):  # the crown of the arch
+                o = opening(min(y, ARCH - 0.01))
+                p.line(F(-max(o, 0.08), y), F(max(o, 0.08), y), c)
+        for (a, b) in corners:  # each leg is a square column: its inner corner and inner faces
+            for y0, y1 in zip(levels[:-1], levels[1:]):
+                k0, k1 = opening(y0), opening(y1)
+                if k1 < 0.35:
+                    break
+                inner0 = (a * w(y0) * k0, y0, b * w(y0) * k0)
+                p.line(inner0, (a * w(y1) * k1, y1, b * w(y1) * k1), col(y0))
+                p.line(inner0, (a * w(y0) * k0, y0, b * w(y0)), col(y0))
+                p.line(inner0, (a * w(y0), y0, b * w(y0) * k0), col(y0))
         for yd, hh, extra in ((48, 6, 3.2), (88, 4, 2.0)):  # observation decks, lit windows
             for y in np.arange(yd, yd + hh, p.step):
                 ww = w(yd) + extra
@@ -507,59 +542,211 @@ def whale():
     return solid(m, pal, 15000)
 
 
-def wave():
-    """A great curling wave: a deep-blue wall that rises and curls over, foam claws along its crest, spray above."""
+def sailboat():
+    """A sailing yacht running before the wind: white hull with a red stripe, a cambered mainsail, a ballooning
+    rainbow-striped spinnaker ahead of the mast, a red pennant at the masthead and spray at the bow."""
     def draw(p, pal):
-        DEEP, MID, LIGHT, FOAM = pal("#2848A8"), pal("#3878D0"), pal("#78B8F0"), pal("#F4F8FF")
-        # the wave's profile: a band around a curve that rises and curls back on itself
-        cx = [(-70, -22), (-40, -18), (-12, -8), (8, 12), (18, 32), (14, 46), (2, 50), (-8, 44), (-8, 34), (0, 30)]
-        pts = []
-        for i in range(len(cx) - 1):
-            a, b = np.array(cx[i], float), np.array(cx[i + 1], float)
-            n = int(np.linalg.norm(b - a) / 0.5) + 1
-            for k in range(n):
-                pts.append(a + (b - a) * k / n)
-        pts = np.array(pts)
-        L = len(pts)
-        thick = np.interp(np.arange(L), [0, L * 0.3, L * 0.6, L * 0.85, L - 1], [14, 12, 8, 4.5, 1.5])
-        step = p.step
-        xs = np.arange(-80, 30, step)
-        ys = np.arange(-36, 60, step)
-        X, Y = np.meshgrid(xs, ys, indexing="ij")
-        dmin = np.full(X.shape, 1e9)
-        imin = np.zeros(X.shape, int)
-        for i in range(0, L, 2):
-            d = np.hypot(X - pts[i, 0], Y - pts[i, 1]) - thick[i]
-            better = d < dmin
-            dmin[better] = d[better]
-            imin[better] = i
-        inside = (dmin <= 0) & (Y > -34)
-        edge = inside & ~(np.roll(inside, 1, 0) & np.roll(inside, -1, 0) & np.roll(inside, 1, 1) & np.roll(inside, -1, 1))
-        W = 18
-        for (i, j) in zip(*np.nonzero(inside)):
-            x, y = X[i, j], Y[i, j]
-            t = imin[i, j] / L
-            near_top = dmin[i, j] > -2.2 and t > 0.45
-            col = FOAM if near_top else (LIGHT if t > 0.55 else (MID if t > 0.3 or y > -10 else DEEP))
-            for z in (-W, W):
-                p.put((x, y, z), col, (0, 0, -1 if z < 0 else 1), two_sided=True)
-            if edge[i, j]:
-                for z in np.arange(-W, W, step * 1.3):
-                    p.put((x, y, z), FOAM if near_top else col)
+        WHITE, RED, NAVY, TEAK, GREY, PANEL, SPRAY = (pal("#F6F4EE"), pal("#E8403A"), pal("#2C3E8C"), pal("#C8905A"),
+                                                     pal("#B8BCC8"), pal("#C8D4EC"), pal("#9FE0FF"))
+        BANDS = [pal(h) for h in ("#E8403A", "#F89838", "#F8D848", "#58C868", "#3C8CF0", "#8A5CE0")]
+        st = p.step
+
+        def beam(x):  # half-beam of the hull, pointed at the bow (+x)
+            f = max(0.0, 1 - ((x - 2) / 32) ** 2)
+            return 10 * math.sqrt(f) * min(1.0, (34 - x) / 12 + 0.25)
+
+        for x in np.arange(-30, 34, st):  # hull: both sides, stripe, dark bottom
+            b, d = beam(x), 7 * math.sqrt(max(0.0, 1 - ((x - 2) / 33) ** 2)) + 0.5
+            for y in np.arange(-d, 0.01, st * 0.8):
+                f = -y / d
+                z = b * math.sqrt(max(0.0, 1 - f * f))
+                c = RED if -2.8 < y < -1.6 else (NAVY if y < -4.6 else WHITE)
+                for sd in (-1, 1):
+                    p.put((x, y, sd * z), c, (0, -f, sd))
+            for z in np.arange(-b, b + 1e-6, st):  # deck
+                p.put((x, 0.2, z), TEAK, (0, 1, 0))
+        for y in np.arange(-6, 0.01, st):  # transom
+            for z in np.arange(-beam(-30), beam(-30) + 1e-6, st):
+                p.put((-30, y, z), WHITE, (-1, 0, 0))
+        for x in np.arange(-14, 2, st):  # cabin top
+            for z in np.arange(-5, 5.01, st):
+                p.put((x, 3.4, z), WHITE, (0, 1, 0))
+        p.line((4, 0, 0), (4, 66, 0), GREY, width=0.7)  # mast
+        p.line((4, 9, 0), (-26, 9, 0), GREY, width=0.5)  # boom
+        for y in np.arange(9.5, 64, st):  # mainsail, cambered to leeward
+            xl = -25 + 29 * (y - 9) / 55
+            for x in np.arange(xl, 4, st):
+                u = (4 - x) / max(4 - xl, 1e-6)
+                z = -4.5 * math.sin(math.pi * u) * (1 - (y - 9) / 70)
+                seam = (y % 9) < st * 0.9
+                p.put((x, y, z), PANEL if seam else WHITE, (0, 0, 1), two_sided=True)
+        # spinnaker: a three-cornered sail from the masthead (head) to the bowsprit (tack) and a clew trimmed aft to
+        # leeward, billowing forward of the bow and out to the side; rainbow panels with white seams and edge tape
+        H, T, K = np.array([5.0, 63.0, 0.0]), np.array([40.0, 2.0, 0.0]), np.array([14.0, 9.0, -14.0])
+        ns, nt = int(70 / (st * 0.7)), int(45 / (st * 0.7))
+        for i in range(ns + 1):
+            sv = i / ns  # 0 at the head, 1 at the foot
+            luff, leech = H + (T - H) * sv, H + (K - H) * sv
+            for j in range(nt + 1):
+                tv = j / nt  # 0 at the luff, 1 at the leech
+                bell = math.sin(math.pi * min(1.0, sv * 1.08)) ** 0.8
+                q = luff + (leech - luff) * tv
+                q = q + np.array([13.0 * bell * math.sin(math.pi * (0.2 + 0.8 * tv)) * (1 - 0.6 * tv),
+                                  -3.0 * bell * tv, -9.0 * bell * math.sin(math.pi * tv)])
+                band = min(5, int(sv * 6))
+                seam = abs(sv * 6 - round(sv * 6)) < 0.07 and 0 < round(sv * 6) < 6
+                edge = tv < 0.025 or tv > 0.975 or sv > 0.985
+                p.put(q, WHITE if (seam or edge) else BANDS[band], (1, 0, -0.4), two_sided=True)
+        p.line((4, 0, 0), (40, 2, 0), GREY, width=0.5)  # bowsprit
+        for a, b in (((5, 63, 0), (4, 64, 0)), ((14, 9, -14), (-20, 1, -6)), ((-26, 9, 0), (-24, 1, 0))):
+            p.line(a, b, GREY, width=0.25)  # halyard and sheets
+        for k in range(8):  # masthead pennant
+            t = k / 7
+            p.line((4, 66 - 2.5 * t, 0), (-9 + 4 * t, 65 - 1.3 * t, math.sin(t * 3) * 0.8), RED, width=0.4)
+        rnd = random.Random(3)
+        for _ in range(70):  # bow spray and wake
+            if rnd.random() < 0.55:
+                q = (32 + rnd.uniform(0, 9), -4 + rnd.uniform(0, 6) * rnd.random(), rnd.uniform(-9, 9))
+            else:
+                x = rnd.uniform(-48, -30)
+                q = (x, -5 + rnd.uniform(-0.5, 1.0), rnd.choice((-1, 1)) * (4 + (-30 - x) * 0.35 + rnd.uniform(-1, 1)))
+            p.ball(q, rnd.uniform(0.5, 1.0), SPRAY if rnd.random() < 0.7 else WHITE)
+    return points_at(draw, 15000, 0.6)
+
+
+def dolphins():
+    """Two dolphins leaping in crossing arcs over the sea, grey-blue with pale bellies, with splashes where they left
+    and will meet the water."""
+    pal = Pal()
+    BODY, BELLY, DEEP, SPRAY, FOAM = pal("#5A8CD8"), pal("#E8F2FF"), pal("#3A60B0"), pal("#9FE0FF"), pal("#F4F8FF")
+    m = Model("dolphins")
+
+    def dolphin(cx, cy, cz, R, mirror):
+        angles = np.radians(np.linspace(22, 158, 9))
+        pts = [(cx + mirror * R * math.cos(a), cy + R * math.sin(a), cz) for a in angles]
+        m.tube(pts, [0.9, 1.7, 4.0, 5.8, 6.3, 5.6, 4.2, 2.6, 1.2], BODY, 1.5)
+        for i, (a, q) in enumerate(zip(angles, pts)):
+            u = np.array([mirror * math.cos(a), math.sin(a), 0.0])  # outward from the arc's centre
+            tang = np.array([mirror * math.sin(a), -math.cos(a), 0.0])  # toward the head
+            q = np.array(q)
+            if i == 4:
+                m.cone(q + u * 4, q + u * 11 - tang * 5, 3.0, 0.5, DEEP, 1.0)  # dorsal fin, swept back
+            if i == 3:
+                for sd in (-1, 1):
+                    m.cone(q - u * 3, q - u * 7 - tang * 3 + np.array([0, 0, 6 * sd]), 1.8, 0.5, BODY, 0.8)
+            if i == 2:
+                m.paint(sculpt_mask(q + u * 1.5 + np.array([0, 0, 3.4]), 0.8), GAP)  # eyes
+                m.paint(sculpt_mask(q + u * 1.5 - np.array([0, 0, 3.4]), 0.8), GAP)
+        tail = np.array(pts[-1])
+        for sd in (-1, 1):
+            m.ell(tail + np.array([0, -1.5, 4.5 * sd]), (3.2, 1.1, 4.8), DEEP, 1.0)  # flukes
+        m.paint(lambda X, Y, Z: (np.hypot(X - cx, Y - cy) < R - 3.6) & (np.abs(Z - cz) < 6), BELLY)
+        for x0 in (cx + mirror * R * math.cos(math.radians(16)), cx + mirror * R * math.cos(math.radians(164))):
+            for k in range(12):  # splash rings where it leaves and meets the water
+                a = 2 * math.pi * k / 12
+                m.sphere((x0 + 5 * math.cos(a), cy + 3 + 2.5 * abs(math.sin(a * 2)), cz + 5 * math.sin(a)), 1.1,
+                         SPRAY if k % 2 else FOAM, 0.2)
+
+    dolphin(-12, 0, 0, 30, 1)
+    dolphin(24, -11, 9, 23, 1)
+    for x in np.arange(-50, 54, 3.2):  # a line of sea beneath them
+        m.sphere((x, -9 + 1.2 * math.sin(x * 0.35), 6 + 2 * math.cos(x * 0.2)), 0.9, SPRAY, 0.2)
+    return solid(m, pal, 15000)
+
+
+def in_poly(X, Y, poly):
+    """Even-odd test: which grid points (X, Y) lie inside the polygon."""
+    inside = np.zeros(X.shape, bool)
+    n = len(poly)
+    for i in range(n):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % n]
+        if y1 == y2:
+            continue
+        cross = ((y1 > Y) != (y2 > Y)) & (X < (x2 - x1) * (Y - y1) / (y2 - y1) + x1)
+        inside ^= cross
+    return inside
+
+
+def dist_to_path(X, Y, path):
+    """Distance from each grid point to a polyline."""
+    d = np.full(X.shape, 1e9)
+    for (x1, y1), (x2, y2) in zip(path[:-1], path[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        t = np.clip(((X - x1) * dx + (Y - y1) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
+        d = np.minimum(d, np.hypot(X - x1 - t * dx, Y - y1 - t * dy))
+    return d
+
+
+def slab(p, poly, colour, W=3.0, lo=(-100, -100), hi=(100, 100)):
+    """A flat shape in the x-y plane, W thick: both faces and the rim. colour(X, Y) -> palette index (or GAP)
+    for every grid point."""
+    xs = np.arange(lo[0], hi[0], p.step)
+    ys = np.arange(lo[1], hi[1], p.step)
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    inside = in_poly(X, Y, poly)
+    C = colour(X, Y)
+    rim = inside & ~(np.roll(inside, 1, 0) & np.roll(inside, -1, 0) & np.roll(inside, 1, 1) & np.roll(inside, -1, 1))
+    for (i, j) in zip(*np.nonzero(inside)):
+        x, y, c = X[i, j], Y[i, j], int(C[i, j])
+        if c == GAP:
+            continue
+        for z in (-W, W):
+            p.put((x, y, z), c, (0, 0, -1 if z < 0 else 1), two_sided=True)
+        if rim[i, j]:
+            for z in np.arange(-W + p.step, W, p.step):
+                p.put((x, y, z), c)
+    return X, Y, inside
+
+
+def wave():
+    """A great wave in the woodblock style, seen side on: a deep-blue wall rising from the left, its crest curling
+    over into a hollow barrel, white foam claws along the lip, spray above, and the sea line below."""
+    def draw(p, pal):
+        DEEP, MID, LIGHT, FOAM = pal("#2244A8"), pal("#3A78D8"), pal("#80BCF4"), pal("#F4F8FF")
+        poly = [(-80, 0), (34, 0), (39, 6), (41, 13), (39, 19), (33, 22), (26, 26), (21, 32), (20, 39), (23, 46),
+                (30, 50), (38, 50), (43, 45), (44, 39), (40, 35), (47, 35), (54, 42), (55, 52), (49, 61), (38, 67),
+                (24, 69), (10, 64), (-4, 53), (-18, 40), (-32, 28), (-46, 17), (-60, 8), (-80, 3)]
+        crest = [(40, 35), (47, 35), (54, 42), (55, 52), (49, 61), (38, 67), (24, 69), (10, 64), (-4, 53)]
+        back = [(24, 69), (10, 64), (-4, 53), (-18, 40), (-32, 28), (-46, 17), (-60, 8), (-80, 3)]
+
+        def colour(X, Y):
+            dc = dist_to_path(X, Y, crest)
+            db = dist_to_path(X, Y, back)
+            c = np.where(Y < 14, DEEP, MID)
+            c = np.where((db % 8 < 1.3) & (db > 3), LIGHT, c)  # streaks following the back of the wave
+            return np.where(dc < 2.6, FOAM, c)
+
+        slab(p, poly, colour, W=2.5, lo=(-82, -2), hi=(58, 72))
         rnd = random.Random(9)
-        for k in range(26):  # foam claws reaching out from the curl
-            i = int(L * rnd.uniform(0.55, 0.97))
-            base = pts[i]
-            out = np.array([rnd.uniform(-1, 1), rnd.uniform(-0.2, 1)])
+        lip = np.array(crest[:7], float)
+        for k in range(34):  # foam claws curling out and down from the lip
+            i = rnd.uniform(0, len(lip) - 1.001)
+            j = int(i)
+            base = lip[j] + (lip[j + 1] - lip[j]) * (i - j)
+            out = base - np.array([32.0, 41.0])
             out /= np.linalg.norm(out)
-            z = rnd.uniform(-W, W)
-            tip = base + out * (thick[i] + rnd.uniform(4, 9))
-            p.line((base[0], base[1], z), (tip[0], tip[1], z), FOAM, width=0.6)
-        for _ in range(500):  # spray
-            i = int(L * rnd.uniform(0.5, 0.95))
-            q = pts[i] + np.array([rnd.gauss(0, 6), abs(rnd.gauss(0, 7)) + thick[i]])
-            p.put((q[0], q[1], rnd.uniform(-W, W)), FOAM)
-    return points_at(draw, 13000, 0.7)
+            L = rnd.uniform(4, 8)
+            z = rnd.uniform(-2.5, 2.5)
+            bend = np.array([out[1], -out[0]])
+            q0 = base
+            for s in range(1, 4):
+                q1 = base + out * L * s / 3 + bend * (L * 0.25) * (s / 3) ** 2
+                p.line((q0[0], q0[1], z), (q1[0], q1[1], z), FOAM, width=0.5 if s < 3 else 0.3)
+                q0 = q1
+        for _ in range(160):  # spray thrown off the crest
+            i = rnd.uniform(0, len(lip) - 1.001)
+            j = int(i)
+            base = lip[j] + (lip[j + 1] - lip[j]) * (i - j)
+            out = base - np.array([32.0, 41.0])
+            out /= np.linalg.norm(out)
+            q = base + out * abs(rnd.gauss(4, 5))
+            p.put((q[0], q[1], rnd.uniform(-3, 3)), FOAM)
+        for x in np.arange(-80, 70, p.step):  # the sea below, with a small foaming swell in front
+            y = 1.2 * math.sin(x * 0.18)
+            p.put((x, y - 1.5, -3.5), MID, (0, 0.5, -1))
+            if math.sin(x * 0.18) > 0.85:
+                p.put((x, y, -3.5), FOAM)
+    return points_at(draw, 12000, 0.6)
 
 
 def maneki_neko():
@@ -787,9 +974,648 @@ def heart():
     return solid(m, pal, 14000)
 
 
+# ------------------------------------------------------------------------------------------------ round 2 shapes
+def mt_fuji():
+    """Mount Fuji: a concave cone, snow cap with a ragged edge, blue-violet flanks, a red rising sun behind."""
+    def draw(p, pal):
+        SNOW, ICE, BLUE, DEEP, SUN = pal("#F6F8FF"), pal("#B8C8F0"), pal("#5C70D0"), pal("#3E4CA8"), pal("#F04838")
+        H, R = 42.0, 72.0
+        for y in np.arange(0, H, p.step):
+            r = (R - 8) * (1 - y / H) ** 1.7 + 8
+            n = max(8, int(2 * math.pi * r / (p.step * 0.9)))
+            slope = 1.7 * (R - 8) / H * (1 - y / H) ** 0.7
+            for k in range(n):
+                ph = 2 * math.pi * k / n
+                nrm = np.array([math.cos(ph), 1 / max(slope, 0.3), math.sin(ph)])
+                snow_line = H * 0.58 + 4.5 * math.sin(ph * 7) + 2.5 * math.sin(ph * 17 + 1)
+                c = SNOW if y > snow_line else (ICE if y > snow_line - 2 else (BLUE if y > 10 else DEEP))
+                p.put((r * math.cos(ph), y, r * math.sin(ph)), c, nrm)
+        for r in np.arange(0, 8, p.step):  # the crater rim
+            n = max(6, int(2 * math.pi * max(r, 0.5) / p.step))
+            for k in range(n):
+                ph = 2 * math.pi * k / n
+                p.put((r * math.cos(ph), H - 0.8, r * math.sin(ph)), SNOW, (0, 1, 0))
+        for r in np.arange(0, 16, p.step):  # the sun behind, upper right
+            n = max(6, int(2 * math.pi * max(r, 0.5) / (p.step * 0.9)))
+            for k in range(n):
+                ph = 2 * math.pi * k / n
+                p.put((-42 + r * math.cos(ph), 52 + r * math.sin(ph), 30), SUN, (0, 0, -1), two_sided=True)
+    return points_at(draw, 11000, 0.8)
+
+
+def pagoda():
+    """A five-storey pagoda: red posts and white walls, five flared slate roofs with gold edges, a gold spire."""
+    def draw(p, pal):
+        RED, WHITE, ROOF, GOLD = pal("#E03C30"), pal("#F4EEE0"), pal("#8CA4D0"), pal("#F8C848")
+        y = 0.0
+        for k in range(5):
+            b = 10.5 - 1.0 * k
+            h = 8.0 - 0.5 * k
+            for yy in np.arange(y, y + h, p.step):  # the storey: four walls with red corner posts
+                for t in np.arange(-b, b + 1e-6, p.step):
+                    post = abs(abs(t) - b) < 1.6 or abs(t) < 0.9
+                    c = RED if post or (yy - y) > h - 1.6 else WHITE
+                    for (x, z, nrm) in ((t, -b, (0, 0, -1)), (t, b, (0, 0, 1)), (-b, t, (-1, 0, 0)), (b, t, (1, 0, 0))):
+                        p.put((x, yy, z), c, nrm)
+            y += h
+            R = 19.5 - 1.4 * k
+            for x in np.arange(-R, R + 1e-6, p.step):  # the roof: low pyramid, corners swept up
+                for z in np.arange(-R, R + 1e-6, p.step):
+                    m = max(abs(x), abs(z)) / R
+                    lift = 3.2 * (abs(x) / R * abs(z) / R) ** 4
+                    yy = y + 3.6 * (1 - m) + lift
+                    edge = m > 0.93
+                    nrm = (np.sign(x) * (abs(x) >= abs(z)), 1.0, np.sign(z) * (abs(z) > abs(x)))
+                    p.put((x, yy, z), GOLD if edge else ROOF, nrm)
+            y += 3.6
+        p.line((0, y, 0), (0, y + 24, 0), GOLD, width=0.6)  # sorin
+        for k in range(9):
+            p.ball((0, y + 3 + k * 1.9, 0), 1.6 - k * 0.07, GOLD)
+        p.ball((0, y + 24.5, 0), 1.4, WHITE)
+    return points_at(draw, 12000, 0.7)
+
+
+def skytree():
+    """Tokyo Skytree: a lattice tower, triangular at the foot and round at the top, two ring decks, a tall mast;
+    pale blue below fading to its purple 'Miyabi' lighting."""
+    def draw(p, pal):
+        cols = [pal(h) for h in ("#B8E0FF", "#A8C8FF", "#B0A8F8", "#C090F0", "#D080E8")]
+        DECK, MAST = pal("#F4F8FF"), pal("#E8E0FF")
+        H = 128.0
+
+        def rad(y):
+            return 15 * (1 - y / H) ** 0.85 + 2.5
+
+        N = 12
+        for y in np.arange(0, H, 4.0):
+            c = cols[min(4, int(y / H * 5))]
+            r0, r1 = rad(y), rad(y + 4)
+            for k in range(N):
+                a0 = 2 * math.pi * k / N
+                a1 = 2 * math.pi * (k + 1) / N
+                tri0 = 1 + 0.18 * math.cos(3 * a0) * (1 - y / H)  # triangular at the foot, round higher up
+                tri1 = 1 + 0.18 * math.cos(3 * a1) * (1 - y / H)
+                P = lambda a, r, t, yy: np.array((r * t * math.cos(a), yy, r * t * math.sin(a)))
+                p.line(P(a0, r0, tri0, y), P(a0, r1, tri0, y + 4), c)
+                p.line(P(a0, r0, tri0, y), P(a1, r1, tri1, y + 4), c)
+                p.line(P(a1, r0, tri1, y), P(a0, r1, tri0, y + 4), c)
+        for (yd, hh, extra) in ((H * 0.54, 6, 5.5), (H * 0.76, 3.5, 3.5)):
+            for yy in np.arange(yd, yd + hh, p.step):
+                r = rad(yd) + extra
+                n = int(2 * math.pi * r / (p.step * 0.9))
+                for k in range(n):
+                    a = 2 * math.pi * k / n
+                    c = DECK if int((yy - yd) / 1.1) % 2 == 0 else cols[1]
+                    p.put((r * math.cos(a), yy, r * math.sin(a)), c, (math.cos(a), 0, math.sin(a)))
+        p.line((0, H, 0), (0, H + 38, 0), MAST, width=0.9)
+        p.line((0, H + 20, 0), (0, H + 38, 0), cols[4], width=0.6)
+    return points_at(draw, 11000, 0.7)
+
+
+def shinkansen():
+    """A bullet train of two cars: a long duck-bill nose with headlights, green roof, a pink stripe, white sides, a
+    band of windows and the gap between the cars."""
+    pal = Pal()
+    WHITE, GREEN, PINK, GLASS, LAMP, GREY = (pal("#F6F4EE"), pal("#28C080"), pal("#F870B0"), pal("#78A8E8"),
+                                              pal("#FFF4C0"), pal("#B8C0D0"))
+    m = Model("shinkansen")
+    R = 7.5
+    m.tube([(-70, 0, 0), (-40, 0, 0)], [R, R], WHITE, 0)  # the second car
+    m.tube([(-36, 0, 0), (4, 0, 0)], [R, R], WHITE, 0)  # the lead car
+    for k in range(25):  # the long nose: flat underneath, its top sloping down to a duck bill
+        t = k / 24
+        ry = R * (1 - t) ** 1.25 + 1.0 * t
+        m.ell((4 + 50 * t, -R + ry, 0), (2.6, ry, R * (1 - 0.62 * t ** 1.4)), WHITE, 1.5)
+    m.ell((14, 3.2, 0), (8, 2.2, 4.0), GLASS, 1.0)  # cockpit
+    m.cone((-40.5, 0, 0), (-35.5, 0, 0), 4.0, 4.0, GREY, 0)  # gangway between the cars
+    m.paint(lambda X, Y, Z: (Y > 2.0) & (X < 12), GREEN)  # roof
+    m.paint(lambda X, Y, Z: (Y > -4.6 + 6.6 * np.clip(1 - (X - 4) / 36, 0, 1)) & (X >= 12) & (X < 40) & (np.abs(Z) > 2.0), GREEN)
+    m.paint(lambda X, Y, Z: (np.abs(Y - 1.0 + 6.5 * np.clip((X - 4) / 44, 0, 1)) < 0.9) & (X < 48), PINK)  # the stripe
+    m.paint(lambda X, Y, Z: (np.abs(Y + 0.8) < 0.8) & (X < 4) & ((X + 70) % 4.0 < 2.4) & (np.abs(X + 38) > 3), GLASS)
+    for sd in (-1, 1):
+        m.sphere((44, -5.4, 2.6 * sd), 1.0, LAMP, 0.2)  # headlights
+    m.cone((-56, 7.2, 0), (-52, 10, 0), 0.5, 0.4, GREY, 0.2)  # pantograph
+    m.cone((-52, 10, 0), (-48, 10, 0), 0.4, 0.4, GREY, 0.2)
+    return solid(m, pal, 12000)
+
+
+def daruma():
+    """A daruma doll: round red body, a white face with one eye painted in, black brows and beard, gold belly."""
+    pal = Pal()
+    RED, WHITE, GOLD, BLACK = pal("#E8322C"), pal("#F6F2EA"), pal("#F8C848"), pal("#585058")
+    m = Model("daruma")
+    m.ell((0, 0, 0), (21, 23, 20), RED, 0)
+    m.paint(lambda X, Y, Z: ((X / 12) ** 2 + ((Y - 5) / 10) ** 2 < 1) & (Z < 0), WHITE)  # face
+    for sd in (-1, 1):
+        m.paint(lambda X, Y, Z, sd=sd: ((X - 5 * sd) ** 2 + (Y - 7) ** 2 < 12) & (Z < 0), WHITE)
+        m.paint(lambda X, Y, Z, sd=sd: (np.abs(np.hypot(X - 5 * sd, Y - 7) - 3.6) < 0.7) & (Z < 0), BLACK)  # eye rims
+        m.paint(lambda X, Y, Z, sd=sd: (np.abs(Y - 12 - 0.15 * (X - 5 * sd) ** 2 * -1) < 1.0) & (np.abs(X - 5 * sd) < 5)
+                & (Z < 0), BLACK)  # brows
+    m.paint(lambda X, Y, Z: ((X + 5) ** 2 + (Y - 7) ** 2 < 4.5) & (Z < 0), GAP)  # the one painted-in eye
+    m.paint(lambda X, Y, Z: (np.abs(Y - 0.5 + 0.08 * X * X) < 1.0) & (np.abs(X) < 9) & (Z < 0), BLACK)  # beard
+    m.paint(lambda X, Y, Z: (Y < -9) & (Y > -15) & (Z < -6) & (np.abs(X) < 11), GOLD)  # belly writing band
+    m.paint(lambda X, Y, Z: (Y < -9) & (Y > -15) & (Z < -6) & (np.abs(X) < 9) & (np.sin(X * 1.3) > 0.4), RED)
+    return solid(m, pal, 12000)
+
+
+def goldfish():
+    """A summer-festival goldfish: round red-orange body, big eyes, and a long flowing double tail."""
+    pal = Pal()
+    RED, ORANGE, PALE, WHITE = pal("#F04A22"), pal("#F89038"), pal("#FCD8A0"), pal("#F6F2EA")
+    m = Model("goldfish")
+    m.ell((0, 0, 0), (15, 11.5, 8), RED, 2)
+    m.paint(lambda X, Y, Z: Y < -4, ORANGE)
+    m.cone((2, 10, 0), (-10, 16, 0), 2.5, 0.8, ORANGE, 1.5)  # dorsal fin
+    for sd in (-1, 1):
+        m.sphere((10, 3, 6.2 * sd), 2.6, WHITE, 0.4)  # eyes
+        m.ell((4, -6, 7 * sd), (4, 2.5, 1), PALE, 1)  # pectoral fins
+        # the tail: three flowing lobes each side, fanning out and drifting down
+        for k, (ang, L) in enumerate(((22, 30), (-6, 34), (-34, 28))):
+            a = math.radians(ang)
+            pts = [(-13, 0, 2 * sd), (-13 - L * 0.5 * math.cos(a), L * 0.5 * math.sin(a), 6 * sd),
+                   (-13 - L * math.cos(a), L * math.sin(a) - 6, 9 * sd)]
+            m.tube(pts, [2.5, 3.6, 1.0], ORANGE if k != 1 else PALE, 1.2)
+    m.paint(lambda X, Y, Z: (X < -30), WHITE)  # tail tips
+    for sd in (-1, 1):
+        m.paint(sculpt_mask((11.2, 3, 8.6 * sd), 1.2), GAP)
+    return solid(m, pal, 12000)
+
+
+def uchiwa():
+    """A round festival fan: a red sun over blue waves on paper, bamboo ribs, a gold rim and a handle."""
+    def draw(p, pal):
+        PAPER, RED, BLUE, LIGHT, RIB, GOLD = (pal("#F6F0E0"), pal("#E83838"), pal("#3A6CD8"), pal("#80B8F0"),
+                                              pal("#C89058"), pal("#F8C848"))
+        R = 30
+
+        def colour(X, Y):
+            c = np.full(X.shape, PAPER)
+            c = np.where(np.hypot(X - 8, Y - 10) < 10, RED, c)
+            wave = Y < -2 + 3 * np.sin(X * 0.25)
+            c = np.where(wave, BLUE, c)
+            c = np.where(wave & (np.abs(Y + 2 - 3 * np.sin(X * 0.25)) < 1.2), LIGHT, c)
+            c = np.where(np.hypot(X, Y) > R - 2, GOLD, c)
+            return c
+        poly = [(R * math.cos(a), R * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 72, endpoint=False)]
+        slab(p, poly, colour, W=0.8, lo=(-32, -32), hi=(32, 32))
+        for k in range(15):  # ribs
+            a = math.radians(200 + k * 10)
+            p.line((0, -R + 2, -1.6), (-(R - 2) * math.cos(a) * 0.0 + (R - 2) * math.cos(math.radians(270 - 70 + k * 10)),
+                                        (R - 2) * math.sin(math.radians(270 - 70 + k * 10)), -1.6), RIB)
+        p.line((0, -R, 0), (0, -R - 26, 0), RIB, width=1.6)
+        p.ball((0, -R - 27, 0), 2, GOLD)
+    return points_at(draw, 10000, 0.6)
+
+
+def owl():
+    """An owl perched on a branch: round facial disc, huge yellow eyes, ear tufts, speckled wings, talons."""
+    pal = Pal()
+    BROWN, TAN, CREAM, YELLOW, DARK, BARK = (pal("#B87848"), pal("#D8A868"), pal("#F4E4C0"), pal("#F8D040"),
+                                             pal("#6A5040"), pal("#8A6040"))
+    m = Model("owl")
+    m.ell((0, 0, 0), (13, 18, 12), BROWN, 3)  # body
+    m.sphere((0, 21, 0), 12.5, BROWN, 3)  # head
+    m.paint(lambda X, Y, Z: (Z < -4) & (Y < 6) & (np.abs(X) < 8), CREAM)  # breast
+    m.paint(lambda X, Y, Z: (Z < -4) & (Y < 6) & (np.abs(X) < 8) & (np.sin(X * 1.4) * np.sin(Y * 1.2) > 0.6), TAN)
+    for sd in (-1, 1):
+        m.paint(lambda X, Y, Z, sd=sd: ((X - 5.5 * sd) ** 2 + (Y - 21) ** 2 < 36) & (Z < -3), CREAM)  # facial disc
+        m.sphere((5.2 * sd, 21.5, -10), 3.8, YELLOW, 0.5)  # eyes
+        m.paint(sculpt_mask((5.2 * sd, 21.5, -13.6), 1.8), GAP)
+        m.cone((7 * sd, 30, -2), (11 * sd, 38, 0), 3, 0.6, BROWN, 1)  # ear tufts
+        m.ell((11.5 * sd, 1, 2), (4, 14, 8), TAN, 1.5)  # wings
+        for k in range(3):
+            m.cone((3 * sd + k * sd, -17, -6), (3.5 * sd + k * 1.6 * sd, -21, -8), 0.9, 0.4, YELLOW, 0.2)  # talons
+    m.paint(lambda X, Y, Z: (np.abs(X) > 9) & (np.sin(Y * 1.3) > 0.7), CREAM)  # wing bars
+    m.cone((0, 18, -12), (0, 15, -13.5), 1.4, 0.3, YELLOW, 0.3)  # beak
+    m.tube([(-30, -21, -4), (0, -20, -6), (30, -22, -3)], [2.5, 2.5], BARK, 0.5)  # branch
+    return solid(m, pal, 13000)
+
+
+def octopus():
+    """An octopus: a round head and eight curling arms with pale suckers underneath."""
+    pal = Pal()
+    RED, ORANGE, PALE = pal("#F05848"), pal("#F88858"), pal("#FCD0B8")
+    m = Model("octopus")
+    m.ell((0, 18, 0), (14, 17, 13), RED, 2)
+    for sd in (-1, 1):
+        m.sphere((6 * sd, 10, -10.5), 3.0, PALE, 0.3)
+        m.paint(sculpt_mask((6 * sd, 10, -13.4), 1.4), GAP)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        pts = [d * 7 + np.array([0, 4, 0])]
+        r = 7.0
+        for s in range(1, 8):  # each arm reaches out and curls up at its tip
+            r += 5.5
+            y = 4 - s * 3 + max(0, s - 5) ** 2 * 2.6
+            twist = a + 0.22 * s * (1 if k % 2 else -1)
+            pts.append(np.array([math.cos(twist) * r, y, math.sin(twist) * r]))
+        m.tube(pts, [3.4, 2.8, 2.2, 1.6, 1.1, 0.7, 0.5, 0.3], ORANGE if k % 2 else RED, 1.5)
+    m.paint(lambda X, Y, Z: (Y < 2) & (np.sin(X * 1.5) * np.sin(Z * 1.5) > 0.55), PALE)  # suckers
+    return solid(m, pal, 14000)
+
+
+def sea_turtle():
+    """A sea turtle swimming, seen from above: a domed shell of green plates outlined in gold, four flippers."""
+    pal = Pal()
+    SHELL, PLATE, GOLD, SKIN, SPOT = pal("#2E9858"), pal("#58C070"), pal("#F8D060"), pal("#A8D888"), pal("#E8F0C0")
+    m = Model("sea_turtle")
+    m.ell((0, 0, 0), (22, 17, 7), SHELL, 1)
+    m.sphere((27, 0, 0), 6, SKIN, 2)  # head
+    m.cone((20, 0, 0), (24, 0, 0), 4, 4, SKIN, 2)
+    for sd in (-1, 1):
+        m.tube([(10, 12 * sd, 0), (16, 26 * sd, -1), (8, 38 * sd, -2)], [4, 3, 1], SKIN, 1.5)  # front flippers
+        m.tube([(-14, 11 * sd, 0), (-22, 19 * sd, -1), (-28, 22 * sd, -1)], [3, 2.2, 0.8], SKIN, 1.2)  # back
+        m.paint(sculpt_mask((30.5, 3 * sd, -3), 1.1), GAP)
+    # plates: a hexagon-ish pattern of lighter scutes with gold seams
+    def plates(X, Y, Z):
+        u = X / 7.5
+        v = Y / 6.5 + 0.5 * (np.floor(u) % 2)
+        fu, fv = u - np.floor(u), v - np.floor(v)
+        return (np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)) < 0.12) & (np.abs(Z) > 2) & (np.hypot(X / 22, Y / 17) < 0.98)
+    m.paint(lambda X, Y, Z: (np.hypot(X / 22, Y / 17) < 0.95) & (np.abs(Z) > 3), PLATE)
+    m.paint(plates, GOLD)
+    m.paint(lambda X, Y, Z: (X > 18) & (np.sin(X * 2) * np.sin(Y * 2) > 0.7), SPOT)
+    return solid(m, pal, 13000)
+
+
+def seahorse():
+    """A seahorse: a horse-like head with a long snout and crown, a ridged curved belly and a tightly curled tail."""
+    pal = Pal()
+    GOLD, ORANGE, PALE, FIN = pal("#F8B840"), pal("#F07A30"), pal("#FCE0A0"), pal("#F8E8C0")
+    m = Model("seahorse")
+    spine = [(6, 44, 0), (2, 36, 0), (-2, 26, 0), (0, 14, 0), (4, 4, 0), (4, -6, 0), (-2, -14, 0), (-10, -16, 0),
+             (-14, -10, 0), (-10, -5, 0), (-6, -8, 0)]
+    m.tube(spine, [5, 6.5, 8, 8.5, 7, 5, 3.5, 2.6, 2.0, 1.4, 1.0], GOLD, 1.5)
+    m.cone((8, 44, 0), (22, 41, 0), 2.6, 1.3, GOLD, 1)  # snout
+    m.sphere((4, 46, 0), 5.5, GOLD, 1.5)  # head
+    for k in range(4):  # coronet
+        m.cone((2 + k, 50, 0), (1 + k * 1.5, 55 + k % 2 * 2, 0), 1.0, 0.4, ORANGE, 0.3)
+    m.ell((-7, 22, 0), (4, 8, 0.8), FIN, 1)  # dorsal fin
+    m.paint(lambda X, Y, Z: (np.sin(Y * 1.4) > 0.75), ORANGE)  # body rings
+    m.paint(lambda X, Y, Z: (X > 5) & (Y < 30) & (Y > 2), PALE)  # belly
+    for sd in (-1, 1):
+        m.paint(sculpt_mask((7, 47, 4.6 * sd), 1.1), GAP)
+    return solid(m, pal, 11000)
+
+
+def rose():
+    """A rose in bloom: spiralling petals opening outward around a tight bud, a stem with leaves."""
+    pal = Pal()
+    RED, DEEP, PINK, GREEN, LEAF = pal("#F03850"), pal("#C82840"), pal("#F87890"), pal("#48B858"), pal("#70D070")
+    m = Model("rose")
+    m.ell((0, 2, 0), (5, 7, 5), DEEP, 2)  # the bud
+    for k in range(16):  # petals: cupped plates spiralling out, each row more open
+        row = k / 15
+        a = k * 2.4
+        r = 4 + row * 15
+        lean = 0.15 + row * 1.0
+        c = np.array([math.cos(a) * r * 0.6, 2 + 6 * (1 - row) - 2 * row, math.sin(a) * r * 0.6])
+        n = np.array([math.cos(a) * math.sin(lean), math.cos(lean), math.sin(a) * math.sin(lean)])
+        m.ell(c + n * 2, (6 + row * 5, 6 + row * 5, 6 + row * 5), RED if k % 3 else PINK, 1.0)
+        m.carve(c + n * 6.5, 6.2 + row * 5)
+    m.paint(lambda X, Y, Z: (np.hypot(X, Z) < 5) & (Y > 4), DEEP)
+    m.tube([(0, -6, 0), (2, -24, 0), (-1, -48, 0)], [1.4, 1.2, 1.0], GREEN, 0.5)  # stem
+    for sd in (-1, 1):
+        m.ell((7 * sd, -26 - sd * 6, 0), (7, 2.5, 1), LEAF, 1)
+    return solid(m, pal, 12000)
+
+
+def lotus():
+    """A lotus: rows of pointed pink petals with white bases opening around a gold seed head, on a lily pad."""
+    pal = Pal()
+    PINK, WHITE, GOLD, GREEN, DARKG = pal("#F48CC0"), pal("#FBE8F2"), pal("#F8D048"), pal("#58C060"), pal("#3A9848")
+    m = Model("lotus")
+    m.cone((0, 0, 0), (0, 6, 0), 5, 4, GOLD, 1)
+    m.paint(lambda X, Y, Z: (Y > 5) & (np.sin(X * 1.6) * np.sin(Z * 1.6) > 0.5), GREEN)
+    for row, (n, L, open_) in enumerate(((7, 14, 0.5), (9, 20, 0.95), (11, 24, 1.35))):
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * row) / n
+            d = np.array([math.cos(a), 0, math.sin(a)])
+            base = d * (3 + row * 2)
+            tip = base + d * L * math.sin(open_) + np.array([0, L * math.cos(open_) + 2, 0])
+            mid = (base + tip) / 2 + d * 1.5
+            m.tube([base, mid, tip], [1.6, 4.0 - row * 0.3, 0.4], PINK, 0.6)
+    m.paint(lambda X, Y, Z: (np.hypot(X, Z) < 9) & (Y < 4) & (Y > -2), WHITE)  # petal bases, not the pad below
+    m.ell((0, -4, 0), (30, 1.0, 30), GREEN, 1)  # pad
+    m.paint(lambda X, Y, Z: (Y < -3) & (np.sin(np.arctan2(Z, X) * 9) > 0.85), DARKG)  # veins
+    m.carve((29, -4, 0), 7)  # the notch
+    return solid(m, pal, 13000)
+
+
+def star():
+    """A five-pointed star in the round: ten bevelled faces in gold, white-hot edges, with small sparkles."""
+    def draw(p, pal):
+        GOLD, BRIGHT, WHITE = pal("#F8C840"), pal("#FCE890"), pal("#FFFFFF")
+        outer, inner, depth = 40.0, 17.0, 9.0
+        pts = []
+        for k in range(10):
+            a = math.pi / 2 + k * math.pi / 5
+            r = outer if k % 2 == 0 else inner
+            pts.append(np.array([r * math.cos(a), r * math.sin(a), 0.0]))
+        for front in (-1, 1):
+            apex = np.array([0, 0, depth * front])
+            for k in range(10):
+                a, b = pts[k], pts[(k + 1) % 10]
+                p.tri(apex, a, b, GOLD if k % 2 == 0 else BRIGHT)
+        for k in range(10):
+            p.line(pts[k], np.array([0, 0, -depth]), WHITE)
+            p.line(pts[k], pts[(k + 1) % 10], WHITE, width=0.4)
+        rnd = random.Random(3)
+        for _ in range(14):  # sparkles: little four-pointed glints round the star
+            a = rnd.uniform(0, 2 * math.pi)
+            r = rnd.uniform(44, 56)
+            c = np.array([r * math.cos(a), r * math.sin(a), rnd.uniform(-4, 4)])
+            s = rnd.uniform(1.5, 3.5)
+            p.line(c - [s, 0, 0], c + [s, 0, 0], WHITE)
+            p.line(c - [0, s, 0], c + [0, s, 0], WHITE)
+    return points_at(draw, 9000, 0.5)
+
+
+def crescent_moon():
+    """A crescent moon with soft craters, and a few twinkling stars beside it."""
+    pal = Pal()
+    MOON, SHADE, STAR = pal("#F8E8A0"), pal("#E8C878"), pal("#FFFFFF")
+    m = Model("crescent_moon")
+    m.ell((0, 0, 0), (30, 30, 9), MOON, 0)
+    m.carve((17, 10, 0), 25.5)
+    for (x, y, r) in ((-20, -8, 3.5), (-14, 14, 2.6), (-24, 6, 2.2), (-6, -22, 3.0)):
+        m.paint(lambda X, Y, Z, x=x, y=y, r=r: (X - x) ** 2 + (Y - y) ** 2 < r * r, SHADE)
+    for (x, y, s) in ((28, 22, 4.5), (34, -6, 3.2), (18, -30, 2.6)):  # four-pointed stars
+        m.cone((x - s, y, 0), (x + s, y, 0), 0.9, 0.9, STAR, 0.4)
+        m.cone((x, y - s, 0), (x, y + s, 0), 0.9, 0.9, STAR, 0.4)
+    return solid(m, pal, 11000)
+
+
+def atom():
+    """An atom: three tilted electron orbits round a nucleus of red and blue balls, with glowing electrons."""
+    def draw(p, pal):
+        ORBIT, ELEC, RED, BLUE = pal("#68D8F8"), pal("#F4F8FF"), pal("#F05050"), pal("#5070F0")
+        R, r = 44, 15
+        for k in range(3):
+            tilt = math.radians(60 * k)
+            n = int(2 * math.pi * R / (p.step * 0.7))
+            for j in range(n):
+                t = 2 * math.pi * j / n
+                v = np.array([R * math.cos(t), r * math.sin(t), 0])
+                v = np.array([v[0] * math.cos(tilt) - v[1] * math.sin(tilt), v[0] * math.sin(tilt) + v[1] * math.cos(tilt), 0])
+                v = rot_x(v, math.radians(35))
+                p.put(v, ORBIT)
+                if j in (n // 5, n * 3 // 5 + k * 7):
+                    p.ball(v, 3.2, ELEC)
+        rnd = random.Random(4)
+        for k in range(14):
+            v = np.array([rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)])
+            v = v / np.linalg.norm(v) * 5 * rnd.random() ** 0.3
+            p.ball(v, 3.0, RED if k % 2 else BLUE)
+    return points_at(draw, 9000, 0.5)
+
+
+def music_notes():
+    """Two beamed eighth notes, gold, with a pink one beside them."""
+    def draw(p, pal):
+        GOLD, PINK, WHITE = pal("#F8C848"), pal("#F07FB8"), pal("#FCEFD0")
+
+        def note(cx, cy, c, scale=1.0):  # an oval head tilted up
+            for r in np.arange(0, 1.0001, p.step / (7 * scale)):
+                n = max(6, int(2 * math.pi * 7 * scale * r / p.step))
+                for k in range(n):
+                    a = 2 * math.pi * k / n
+                    x, y = 7 * scale * r * math.cos(a), 4.8 * scale * r * math.sin(a)
+                    xr, yr = x * math.cos(0.45) - y * math.sin(0.45), x * math.sin(0.45) + y * math.cos(0.45)
+                    for z in (-1.8, 1.8):
+                        p.put((cx + xr, cy + yr, z), c, (0, 0, -1 if z < 0 else 1), two_sided=True)
+        note(-18, -20, GOLD)
+        note(12, -12, GOLD)
+        p.line((-12.2, -17, 0), (-12.2, 30, 0), GOLD, width=1.1)
+        p.line((17.8, -9, 0), (17.8, 38, 0), GOLD, width=1.1)
+        for dy in np.arange(0, 6, p.step):  # the beam
+            p.line((-12.2, 24 + dy, 0), (17.8, 32 + dy, 0), WHITE if dy < 1 else GOLD, width=0.9)
+        note(40, 0, PINK, 0.8)  # a single note with its flag
+        p.line((44.6, 2, 0), (44.6, 38, 0), PINK, width=0.9)
+        for k in range(10):
+            t = k / 9
+            p.line((44.6, 38 - t * 4, 0), (52 - 2 * t, 26 - t * 14, 0), PINK, width=0.5)
+    return points_at(draw, 9000, 0.5)
+
+
+def hot_air_balloon():
+    """A hot-air balloon: an envelope of rainbow gores, a woven basket below on ropes, a flame in the burner."""
+    pal = Pal()
+    gores = [pal(h) for h in ("#F04848", "#F89040", "#F8D848", "#58C868", "#4890F0", "#9068E0")]
+    BASKET, ROPE, FLAME, WHITE = pal("#C88848"), pal("#E8D0A0"), pal("#FFD040"), pal("#F6F2EA")
+    m = Model("hot_air_balloon")
+    m.ell((0, 20, 0), (24, 27, 24), gores[0], 0)
+    m.cone((0, 2, 0), (0, -14, 0), 17, 6, gores[0], 6)
+    for k in range(12):
+        m.paint(lambda X, Y, Z, k=k: ((np.arctan2(Z, X) + math.pi) / (2 * math.pi) * 12).astype(int) % 12 == k,
+                gores[k % 6])
+    m.paint(lambda X, Y, Z: (np.abs(Y - 20) < 1.5), WHITE)  # a band round the middle
+    m.ell((0, -30, 0), (6, 4.5, 6), BASKET, 0.5)
+    m.paint(lambda X, Y, Z: (Y < -26) & (np.sin(Y * 3) > 0.5), WHITE)
+    for sd in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        m.cone((5 * sd[0], -27, 5 * sd[1]), (6 * sd[0], -15, 6 * sd[1]), 0.4, 0.4, ROPE, 0)
+    m.cone((0, -24, 0), (0, -18, 0), 2.0, 0.3, FLAME, 0.5)
+    return solid(m, pal, 13000)
+
+
+def paper_plane():
+    """A paper aeroplane gliding, with a dotted trail looping behind it."""
+    def draw(p, pal):
+        WHITE, CREAM, BLUE, TRAIL = pal("#F6F4EE"), pal("#E8E0CC"), pal("#5888E8"), pal("#B8D8FF")
+        nose, tail_top = np.array([34.0, 6, 0]), np.array([-16.0, 10, 0])
+        keel = np.array([-14.0, -4, 0])
+        for sd in (-1, 1):
+            wing = np.array([-18.0, 13, 20 * sd])
+            p.tri(nose, tail_top, wing, WHITE, BLUE)
+            p.tri(nose, tail_top, keel, CREAM, BLUE)
+        for k in range(70):  # a loop-the-loop trail
+            t = k / 69
+            a = t * 2 * math.pi * 1.1
+            x = -20 - t * 70 + 14 * math.sin(a)
+            y = 6 - 14 * (1 - math.cos(a)) * 0.6 + 4 * t
+            if k % 3 != 2:
+                p.ball((x, y, 0), 0.8, TRAIL)
+    return points_at(draw, 8000, 0.4)
+
+
+def diamond():
+    """A brilliant-cut diamond: a flat table, crown and pavilion facets in icy white, cyan and pale blue."""
+    def draw(p, pal):
+        cols = [pal(h) for h in ("#F4FAFF", "#A8E8FF", "#70C8F8", "#C8D8FF")]
+        N, R, rt, ht, hp = 16, 34, 18, 10, 30
+        girdle = [np.array([R * math.cos(2 * math.pi * k / N), 0, R * math.sin(2 * math.pi * k / N)]) for k in range(N)]
+        table = [np.array([rt * math.cos(2 * math.pi * (k + 0.5) / N), ht, rt * math.sin(2 * math.pi * (k + 0.5) / N)])
+                 for k in range(N)]
+        culet = np.array([0, -hp, 0])
+        top = np.array([0, ht, 0])
+        for k in range(N):
+            g0, g1, t0, t1 = girdle[k], girdle[(k + 1) % N], table[k - 1], table[k]
+            p.tri(g0, g1, t1, cols[k % 4], cols[0])
+            p.tri(g0, t1, t0, cols[(k + 1) % 4])
+            p.tri(top, t0, t1, cols[3] if k % 2 else cols[0])
+            p.tri(g0, g1, culet, cols[(k + 2) % 4], cols[0])
+    return points_at(draw, 10000, 0.6)
+
+
+def bonsai():
+    """A bonsai pine: a twisting trunk and branches, pads of needle tufts (dark at the base, light at the tips) and a
+    shallow blue glazed pot."""
+    def draw(p, pal):
+        TRUNK, BARK, DARK, GREEN, TIP, POT, RIM = (pal("#B07848"), pal("#8A5A38"), pal("#2E8A48"), pal("#48B860"),
+                                                   pal("#A8E890"), pal("#4870C8"), pal("#F6F2EA"))
+
+        def limb(pts, r0, r1, col):
+            pts = [np.array(q, float) for q in pts]
+            seg = [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+            total = sum(np.linalg.norm(b_ - a_) for a_, b_ in seg)
+            done = 0.0
+            for a_, b_ in seg:
+                L = np.linalg.norm(b_ - a_)
+                for t in np.arange(0, L, p.step * 1.5):
+                    f = (done + t) / total
+                    p.ball(a_ + (b_ - a_) * t / L, r0 + (r1 - r0) * f, col if int((done + t) / 3) % 3 else BARK)
+                done += L
+        limb([(0, 0, 0), (-6, 10, 2), (4, 20, -1), (-2, 30, 1), (8, 38, 0)], 4.5, 1.4, TRUNK)
+        limb([(-4, 14, 1), (-18, 18, 3), (-28, 17, 2)], 2.0, 0.7, TRUNK)
+        limb([(3, 24, -1), (16, 27, 0), (26, 25, 1)], 1.8, 0.6, TRUNK)
+        limb([(-1, 28, 1), (-10, 33, 2)], 1.4, 0.6, TRUNK)
+        rnd = random.Random(11)
+        for (c, rx, ry, rz) in (((-28, 19, 2), 11, 3.5, 8), ((26, 27, 1), 10, 3.2, 8), ((8, 41, 0), 13, 4, 10),
+                                ((-10, 35, 2), 8, 3, 7)):
+            c = np.array(c, float)
+            n = int(rx * rz * 2.2)
+            for _ in range(n):  # tufts of needles over the top and sides of each pad
+                u, v = rnd.uniform(-1, 1), rnd.uniform(-1, 1)
+                if u * u + v * v > 1:
+                    continue
+                h = math.sqrt(max(0.0, 1 - u * u - v * v))
+                base = c + np.array([u * rx, (h * 0.9 - 0.35) * ry, v * rz])
+                for k in range(5):
+                    a = 2 * math.pi * k / 5 + rnd.uniform(0, 1)
+                    d = np.array([math.cos(a) * 0.7, 1.0, math.sin(a) * 0.7])
+                    d /= np.linalg.norm(d)
+                    L = rnd.uniform(2.2, 3.6)
+                    mid = base + d * L * 0.55
+                    p.line(base, mid, DARK if h < 0.5 else GREEN)
+                    p.line(mid, base + d * L, TIP if h > 0.3 else GREEN)
+        for y in np.arange(-8, 0.01, p.step):  # the pot: an oval tub, wider at the top, with a white rim
+            k = 0.85 + 0.15 * (y + 8) / 8
+            n = int(2 * math.pi * 24 * k / p.step)
+            for j in range(n):
+                a = 2 * math.pi * j / n
+                q = (24 * k * math.cos(a), y, 14 * k * math.sin(a))
+                p.put(q, RIM if y > -1.2 else POT, (math.cos(a), 0, math.sin(a)))
+    return points_at(draw, 13000, 0.6)
+
+
+def peacock():
+    """A peacock in display: a great fan of tail feathers, each with a bronze, green and blue eye, behind a blue body
+    with a crested head."""
+    def draw(p, pal):
+        BLUE, TEAL, GREEN, BRONZE, GOLD, EYE, DEEP, WING, BEAK = (
+            pal("#2C68F0"), pal("#30C0B0"), pal("#40C060"), pal("#C89838"), pal("#F8D050"), pal("#2848C8"),
+            pal("#6A50D8"), pal("#B88850"), pal("#F0E0B0"))
+        centre = np.array([0.0, 6.0, 4.0])
+        n = 46
+        for k in range(n):  # the fan, facing the viewer (-z)
+            ang = math.radians(8 + 164 * k / (n - 1))
+            d = np.array([math.cos(ang), math.sin(ang), 0.0])
+            side = np.array([-d[1], d[0], 0.0])
+            L = 54 + 6 * math.sin(k * 1.7)
+            z = 4 + 2.0 * math.sin(k * 0.9)
+            for t in np.arange(6, L - 5, p.step):  # shaft and vane
+                w = 0.6 + 2.6 * (t / L) ** 1.5
+                col = GREEN if t < L * 0.55 else (TEAL if t < L * 0.75 else BRONZE)
+                q = centre + d * t + np.array([0, 0, z - 4])
+                p.put(q, GOLD)
+                for v in np.arange(-w, w + 1e-6, p.step):
+                    p.put(q + side * v, col, (0, 0, -1), two_sided=True)
+            e = centre + d * (L - 4) + np.array([0, 0, z - 4.2])  # the eye
+            for (r, col) in ((4.6, GOLD), (3.6, BRONZE), (2.7, TEAL), (1.8, EYE), (0.9, DEEP)):
+                for rr in np.arange(0, r, p.step):
+                    m = max(6, int(2 * math.pi * max(rr, 0.4) / p.step))
+                    for j in range(m):
+                        a = 2 * math.pi * j / m
+                        q = e + side * (rr * math.cos(a)) + d * (rr * 1.25 * math.sin(a)) + np.array([0, 0, -0.05 * r])
+                        p.put(q, col, (0, 0, -1), two_sided=True)
+        p.ball((0, 7, -2), 6.5, BLUE)  # body
+        p.ball((0, 2, -1), 5.5, BLUE)
+        for sd in (-1, 1):
+            p.ball((5.5 * sd, 5, 0), 4.0, WING)  # folded wings
+        for k in range(10):  # neck
+            t = k / 9
+            p.ball((0.6 * math.sin(t * 2), 12 + t * 13, -3 - 1.5 * t), 3.0 - 1.0 * t, BLUE)
+        p.ball((0.8, 26.5, -5), 2.6, BLUE)  # head
+        p.line((0.8, 26, -7.5), (0.8, 25.2, -9.5), BEAK, width=0.6)
+        for k in range(5):  # crest
+            q = np.array([0.8 + (k - 2) * 0.9, 29, -5.5])
+            p.line((0.8, 28, -5), q + [0, 3.5, 0], TEAL)
+            p.ball(q + [0, 3.8, 0], 0.7, BLUE)
+    return points_at(draw, 17000, 0.6)
+
+
+def swan():
+    """A swan gliding with its wings raised in an arch: layered coverts, secondaries and long primaries, an S-curved
+    neck and a gold beak with a dark knob."""
+    pal = Pal()
+    WHITE, SHADE, GOLD, DARK = pal("#F8F6F0"), pal("#D8E2F2"), pal("#F8A838"), pal("#605858")
+    m = Model("swan")
+    m.ell((0, 0, 0), (22, 9.5, 12), WHITE, 3)  # body
+    m.tube([(16, 4, 0), (24, 14, 0), (20, 26, 0), (24, 36, 0), (30, 38, 0)], [4.5, 3.4, 2.8, 2.6, 2.6], WHITE, 1.5)
+    m.sphere((30, 38, 0), 3.8, WHITE, 1)
+    m.cone((33, 38, 0), (40, 35, 0), 1.6, 0.6, GOLD, 0.4)
+    m.sphere((33.6, 38.6, 0), 1.1, DARK, 0.3)  # the knob at the base of the beak
+    for sd in (-1, 1):
+        m.paint(sculpt_mask((31.5, 39, 3.4 * sd), 1.0), GAP)
+        # the wing: an arch rising from the shoulder, up and back, then curving out at the wrist
+        arm = [np.array(v, float) for v in ((6, 6, 7 * sd), (-2, 20, 13 * sd), (-12, 28, 16 * sd), (-24, 30, 18 * sd))]
+        m.tube(arm, [3.2, 2.6, 2.0, 1.4], WHITE, 1.5)
+        n = 13
+        for k in range(n):  # flight feathers hanging back from the arm: short near the body, long at the tip
+            t = k / (n - 1)
+            i = min(2, int(t * 3))
+            base = arm[i] + (arm[i + 1] - arm[i]) * (t * 3 - i)
+            L = 9 + 20 * t ** 1.3
+            tip = base + np.array([-L * 0.85, -L * (0.55 - 0.35 * t), 2.0 * sd * t])
+            m.ell((base + tip) / 2, (L / 2 + 1, 2.6 - 0.8 * t, 1.1), WHITE if k % 2 else SHADE, 0.8)
+            m.cone(base, tip, 1.6, 0.6, WHITE if k % 2 else SHADE, 0.8)
+        for k in range(6):  # coverts over the top of the wing
+            t = k / 5
+            c = arm[0] + (arm[2] - arm[0]) * t + np.array([-3, 1.5, 0])
+            m.ell(c, (5.5, 3.0, 1.6), WHITE, 1.2)
+    m.cone((-20, 2, 0), (-28, 8, 0), 4, 1, WHITE, 2)  # tail
+    m.paint(lambda X, Y, Z: (X > 31) & (X < 34) & (Y > 36), DARK)
+    return solid(m, pal, 14000)
+
+
+def earth():
+    """The Earth: blue oceans, green and gold continents, white polar caps and wisps of cloud."""
+    pal = Pal()
+    OCEAN, DEEP, LAND, DESERT, ICE = pal("#3A80E8"), pal("#2858C0"), pal("#58C060"), pal("#E8C870"), pal("#F4F8FF")
+    m = Model("earth")
+    R = 34
+    m.sphere((0, 0, 0), R, OCEAN, 0)
+
+    def noise(X, Y, Z):
+        n = np.zeros_like(X)
+        for (f, ph, w) in ((0.09, 0.3, 1.0), (0.17, 1.7, 0.5), (0.31, 2.9, 0.25)):
+            n += w * np.sin(X * f + ph) * np.sin(Y * f * 1.3 + ph * 2) * np.sin(Z * f * 0.9 + ph * 3)
+        return n
+    m.paint(lambda X, Y, Z: noise(X, Y, Z) < -0.05, DEEP)
+    m.paint(lambda X, Y, Z: noise(X, Y, Z) > 0.18, LAND)
+    m.paint(lambda X, Y, Z: (noise(X, Y, Z) > 0.18) & (np.abs(Y) < 12) & (np.sin(X * 0.4) > 0.3), DESERT)
+    m.paint(lambda X, Y, Z: np.abs(Y) > R * 0.86, ICE)
+    m.paint(lambda X, Y, Z: np.sin(X * 0.3 + Y * 0.6) * np.sin(Z * 0.5 - Y * 0.2) > 0.86, ICE)  # clouds
+    return solid(m, pal, 12000)
+
+
 SHAPES = {f.__name__: f for f in (torii, tokyo_tower, crane, sun, rainbow, umbrella, storm, koi, butterfly, sakura,
                                   jellyfish, planet, helix, galaxy, wireframe, phoenix, whale, wave, maneki_neko,
-                                  lanterns, ferris_wheel, knot, kiku, dragonfly, snowflake, sensu, heart)}
+                                  lanterns, ferris_wheel, knot, kiku, dragonfly, snowflake, sensu, heart,
+                                  mt_fuji, pagoda, skytree, shinkansen, daruma, goldfish, uchiwa, owl, octopus,
+                                  sea_turtle, seahorse, rose, lotus, star, crescent_moon, atom, music_notes,
+                                  hot_air_balloon, paper_plane, diamond, bonsai, swan, earth, peacock, sailboat, dolphins)}
 
 
 def main():

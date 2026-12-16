@@ -180,6 +180,16 @@
   too late to live out its life in a long one. fit_shapes weighs overlap x3. Dropped: 08 helix, 14 whale (no
   room for them alive that long). 09's four shapes made smaller to fit in a row; rects keep them off the hotel
   right of the stands. film19 = this.
+- The dissolve's outward push read as the shape speeding up again after it had slowed (user). Dropped it: at
+  dissolve_at each star keeps its slow coast, grows its tail and sinks at its own speed (0.5-1.5x sink_max, from a
+  hash of its position), so the shape crumbles and droops. dissolve_speed is gone.
+- That droop read as sudden (user): every star turned to a falling streak on the same frame, and the shape
+  blinked out. Now each star comes apart at its own moment between 70% and 90% of the life (hash of its aim),
+  starts sinking only then, half as fast (4% of the width per second, reached over 1.5 s), and its lifetime ends
+  a quarter of the life (~1.2 s) after its own start, so the shape thins out over about two seconds and lasts a
+  little longer than before (at 60%/+20% it vanished 0.4 s sooner).
+- Then no sink at all for shapes (user): figure template gravity 0, sink_max 0 (figure_motion is gone). They
+  thin out in place with short drift tails. film20 = this. film20 = this.
 
 ## Status
 - [ ] RENDERING film8 since 07:44 (`sh cine/render_all.sh D:/tokyo-mc-data/cinegame/cine-out/film8 <gw.sh>`,

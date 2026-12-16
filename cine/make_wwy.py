@@ -47,10 +47,12 @@ SHELLS = {
     "embers": {"shape": "peony", "stars": 90, "star": 0.45, "streak": 3, "streak_life": 4, "life": 5.0,
                "drag": 0.93, "gravity": 0.6, "rise": 1.2, "climb": 100},
     # shaped shells: they brake into shape and then keep growing gently (to ~1.26x by the end) like the shells around
-    # them, live as long, and at the end come apart: each star is pushed out from the centre with a short tail and
-    # sinks, so the shape ends like a chrysanthemum instead of just fading (figure_motion sets the speeds per shape)
+    # them, live as long, and from 70% of their life come apart: star by star over about a second, each keeps drifting,
+    # grows a short tail and burns out ~1.2 s later, so the shape thins away where it is. They never sink (any droop
+    # read as the shape suddenly falling): no gravity, sink_max 0
     "figure": {"star": 0.4, "life": 4.8, "rise": 1.6, "climb": 140, "coast": 3.0, "coast_ticks": 30,
-               "sink_after": 0.75, "dissolve_at": 0.75, "dissolve_tail": 6},
+               "dissolve_at": 0.7, "dissolve_tail": 6,
+               "gravity": 0, "sink_max": 0},
 }
 # expansion: a star covers this share of its way out after dt seconds (velocity kept per tick = drag)
 DEFAULT_DRAG = 0.91
@@ -287,8 +289,8 @@ def boxes(keys, dur, fw):
     for n in range(math.ceil((t0 + 0.4) * 24), math.ceil(min(t0 + life, dur) * 24)):
         q = screen(keys, n / 24, fw["at"])
         g = grow(n / 24 - t0, **spec("figure", fw))
-        if n / 24 - t0 > 0.75 * life / 1.15:  # coming apart at the end: the stars spread ~15% further
-            g *= 1 + 0.15 * min(1.0, (n / 24 - t0 - 0.75 * life / 1.15) / (0.25 * life / 1.15))
+        if n / 24 - t0 > 0.7 * life / 1.15:  # coming apart at the end: the stars trail as they drift, ~15% more room
+            g *= 1 + 0.15 * min(1.0, (n / 24 - t0 - 0.7 * life / 1.15) / (0.45 * life / 1.15))
         if q:
             u, v, z, tx, ty = q
             du, dv = g * hw / (z * 2 * tx), g * hh / (z * 2 * ty)
@@ -826,18 +828,6 @@ shots = [
      "stills": [1.8, 3.0, 4.7, 5.8, 7.0, 8.0, 9.5, 11.0, 12.5, 13.9], "keys": K19, "fireworks": S19},
 ]
 
-def figure_motion(fw):
-    """A shaped shell's falling and coming-apart speeds, from its width (blocks per tick): when it comes apart its
-    stars are pushed out at 1.2% of the width per tick (they spread ~15% of it), and sink at most 8% of it per
-    second, reached in a second."""
-    meta = shape_meta(fw["file"])
-    width = fw["scale"] * max(meta["w"], meta["h"])
-    fw["dissolve_speed"] = round(0.012 * width, 4)
-    vmax = 0.08 * width / 20
-    fw["sink_max"] = round(vmax, 4)
-    fw["gravity"] = round(vmax / 20 / 0.004, 3)
-
-
 def burst_early(shot):
     """Moves late shaped shells earlier, so the cut does not take them half-made: in a short shot none bursts after
     its middle; in a long one, none so late that it cannot live out its life. Clamped ones keep their order, 0.4 s
@@ -868,10 +858,6 @@ for s_ in shots:
                    # the pale tower left of Tokyo Tower in the finale (its top at v ~0.37 to 0.42 as the camera pulls back)
                    rects={"19_finale": [(0.23, 0.37, 0.33, 1.0)],
                           "09_crowd": [(0.82, 1.0, 0.25, 1.0)]}.get(s_["name"], ()))  # the hotel right of the stands
-for s_ in shots:
-    for f in s_["fireworks"]:
-        if "file" in f:
-            figure_motion(f)
 
 
 # every shape at most once

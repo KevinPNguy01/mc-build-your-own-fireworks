@@ -80,16 +80,19 @@ public final class Cine implements ClientModInitializer {
 	 * @param sinkMax   fastest a coasting star sinks, blocks per tick. Its fall is kept apart from the air drag on its
 	 *                  outward motion (drag on the whole speed ate the outward part once it fell, so it dropped straight
 	 *                  down), and stays slower than that outward drift: it curves down, never plummets.
-	 * @param dissolveAt share of a coasting star's life after which a shaped shell comes apart: each star is pushed
-	 *                   out from the shell's centre at dissolveSpeed (blocks per tick) and trails a tail dissolveTail
-	 *                   ticks long, so the shape ends like a chrysanthemum instead of just fading (0: off)
+	 * @param dissolveAt share of a coasting star's life after which a shaped shell starts to come apart. Each star
+	 *                   starts at its own moment over the next fifth of the life (all at once reads as the shape
+	 *                   suddenly turning to rain), keeps its slow outward drift (never a fresh push, which reads as a
+	 *                   second burst), grows a tail dissolveTail ticks long, only then may sink (if sinkMax > 0), at its own speed
+	 *                   (half to one and a half times sinkMax), and burns out a quarter of the life later, so the
+	 *                   shape thins and droops away over a second or two (0: off)
 	 */
 	private record Look(int life, float drag, float grav, int[] hex, int[][][] henka, int tail, float rocketSize, float coast,
-			int coastTicks, float sinkAfter, float sinkMax, float dissolveAt, float dissolveSpeed, int dissolveTail) {
-		/** The same look for a copy of the shell drawn f times as big (nearer): it falls and comes apart f times as fast. */
+			int coastTicks, float sinkAfter, float sinkMax, float dissolveAt, int dissolveTail) {
+		/** The same look for a copy of the shell drawn f times as big (nearer): it falls f times as fast. */
 		Look scaled(float f) {
 			return new Look(life, drag, grav * f, hex, henka, tail, rocketSize, coast, coastTicks, sinkAfter, sinkMax * f,
-					dissolveAt, dissolveSpeed * f, dissolveTail);
+					dissolveAt, dissolveTail);
 		}
 	}
 
@@ -169,12 +172,13 @@ public final class Cine implements ClientModInitializer {
 	 * its life it sinks faster by `pull` each tick, up to `sinkMax`.
 	 */
 	private static final class Coast {
-		final double k, sinkMax;
-		final int onset;
+		final double k;
+		double sinkMax;
+		int onset;
 		double ox, oy, oz, pull, sink;
-		/** Coming apart (Look.dissolveAt): at this tick of its life, pushed out from (cx, cy, cz) by kick. */
+		/** Coming apart (Look.dissolveAt): at this tick of its life it grows a tail and gets its own sinking speed. */
 		int dissolveTick = -1, tail;
-		double kick, cx, cy, cz;
+		double pullScale = 1;
 
 		Coast(double k, int onset, double sinkMax, double ox, double oy, double oz) {
 			this.k = k;
@@ -325,7 +329,6 @@ public final class Cine implements ClientModInitializer {
 				o.has("coast_ticks") ? o.get("coast_ticks").getAsInt() : 30,
 				o.has("sink_after") ? o.get("sink_after").getAsFloat() : 0, o.has("sink_max") ? o.get("sink_max").getAsFloat() : 1,
 				o.has("dissolve_at") ? o.get("dissolve_at").getAsFloat() : 0,
-				o.has("dissolve_speed") ? o.get("dissolve_speed").getAsFloat() : 0,
 				o.has("dissolve_tail") ? o.get("dissolve_tail").getAsInt() : 0);
 		float scale = o.has("scale") ? o.get("scale").getAsFloat() : 4F;
 		BuildShape shape = o.get("shape").getAsString().equals("image")
@@ -479,12 +482,15 @@ public final class Cine implements ClientModInitializer {
 				p.fwcine$setFriction(1);
 				Coast co = new Coast(k, (int) (look.sinkAfter() * look.life()), look.sinkMax(), vx * f, vy * f, vz * f);
 				if (look.dissolveAt() > 0) {
-					co.dissolveTick = (int) (look.dissolveAt() * look.life());
-					co.kick = look.dissolveSpeed();
+					// two fixed numbers per star, from its aim (each star's own; the same in every render)
+					double u = frac(Math.sin(vx * 1291.3 + vy * 7823.7 + vz * 3771.9) * 43758.5453);
+					double r = 0.5 + frac(Math.sin(vx * 5309.1 + vy * 2113.3 + vz * 8017.7) * 24634.6345);
+					co.dissolveTick = (int) Math.round(look.life() * (look.dissolveAt() + 0.2 * u));
+					co.onset = Integer.MAX_VALUE;  // it sinks once it comes apart
+					co.sinkMax *= r;
+					co.pullScale = r;
 					co.tail = look.dissolveTail();
-					co.cx = c.exploding.at[0];
-					co.cy = c.exploding.at[1];
-					co.cz = c.exploding.at[2];
+					spark.setLifetime(co.dissolveTick + (int) Math.round(look.life() * 0.25 * (0.9 + 0.2 * Math.random())));
 				}
 				c.coasting.put(spark, co);
 			}
@@ -500,7 +506,7 @@ public final class Cine implements ClientModInitializer {
 		Coast co = c.coasting.get(spark);
 		if (co != null) {
 			// coast() makes its fall: vanilla pulls 0.04 * gravity blocks per tick per tick
-			co.pull = 0.04 * p.fwcine$gravity();
+			co.pull = 0.04 * p.fwcine$gravity() * co.pullScale;
 			p.fwcine$setGravity(0);
 		}
 		if (look.henka() != null) c.henka.put(spark, look.henka()[c.palette % look.henka().length]);
@@ -873,6 +879,10 @@ public final class Cine implements ClientModInitializer {
 	}
 
 	/** Coasting stars: the outward speed v becomes v / (1 + k v) each tick, and after the onset the fall is added. */
+	private static double frac(double x) {
+		return x - Math.floor(x);
+	}
+
 	private void coast() {
 		var it = coasting.entrySet().iterator();
 		while (it.hasNext()) {
@@ -888,13 +898,7 @@ public final class Cine implements ClientModInitializer {
 			co.oy *= f;
 			co.oz *= f;
 			if (co.dissolveTick >= 0 && p.fwcine$age() >= co.dissolveTick) {
-				double dx = p.fwcine$x() - co.cx, dy = p.fwcine$y() - co.cy, dz = p.fwcine$z() - co.cz;
-				double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-				if (d > 1e-6) {
-					co.ox += dx / d * co.kick;
-					co.oy += dy / d * co.kick;
-					co.oz += dz / d * co.kick;
-				}
+				co.onset = p.fwcine$age();
 				if (co.tail > 0) streaks.add(new Streak(e.getKey(), 0, 1000, co.tail));
 				co.dissolveTick = -1;
 			}

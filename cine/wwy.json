@@ -99,9 +99,10 @@
    "climb": 140,
    "coast": 3.0,
    "coast_ticks": 30,
-   "sink_after": 0.75,
-   "dissolve_at": 0.75,
-   "dissolve_tail": 6
+   "dissolve_at": 0.7,
+   "dissolve_tail": 6,
+   "gravity": 0,
+   "sink_max": 0
   }
  },
  "shots": [
@@ -175,10 +176,7 @@
      "scale": 2.185,
      "yaw": 0,
      "cells": 109,
-     "star": 1.422,
-     "dissolve_speed": 3.3824,
-     "sink_max": 1.1275,
-     "gravity": 14.093
+     "star": 1.422
     },
     {
      "use": "small",
@@ -300,10 +298,7 @@
      "scale": 1.599,
      "yaw": -15,
      "cells": 120,
-     "star": 1.033,
-     "dissolve_speed": 2.7055,
-     "sink_max": 0.9018,
-     "gravity": 11.273
+     "star": 1.033
     },
     {
      "use": "small",
@@ -335,10 +330,7 @@
      "yaw": 15,
      "cells": 120,
      "star": 1.033,
-     "pitch": 8,
-     "dissolve_speed": 2.7062,
-     "sink_max": 0.9021,
-     "gravity": 11.276
+     "pitch": 8
     },
     {
      "use": "chrys",
@@ -486,10 +478,7 @@
      "scale": 2.779,
      "yaw": 0,
      "cells": 131,
-     "star": 1.832,
-     "dissolve_speed": 5.2356,
-     "sink_max": 1.7452,
-     "gravity": 21.815
+     "star": 1.832
     },
     {
      "use": "chrys",
@@ -596,10 +585,7 @@
      "yaw": -12,
      "cells": 153,
      "star": 0.838,
-     "pitch": 6,
-     "dissolve_speed": 2.7991,
-     "sink_max": 0.933,
-     "gravity": 11.663
+     "pitch": 6
     },
     {
      "use": "small",
@@ -725,19 +711,16 @@
      "use": "figure",
      "t": 0.8,
      "at": [
-      -3778.0,
-      386.0,
-      1428.5
+      -4258.2,
+      595.6,
+      307.6
      ],
      "shape": "image",
      "file": "shapes/crescent_moon.json",
-     "scale": 1.706,
+     "scale": 4.557,
      "yaw": -10,
      "cells": 109,
-     "star": 1.377,
-     "dissolve_speed": 2.2929,
-     "sink_max": 0.7643,
-     "gravity": 9.554
+     "star": 1.377
     },
     {
      "use": "small",
@@ -768,10 +751,7 @@
      "scale": 2.128,
      "yaw": 20,
      "cells": 109,
-     "star": 1.377,
-     "dissolve_speed": 2.7834,
-     "sink_max": 0.9278,
-     "gravity": 11.598
+     "star": 1.377
     },
     {
      "use": "dots",
@@ -800,10 +780,7 @@
      "scale": 2.043,
      "yaw": 150,
      "cells": 120,
-     "star": 1.376,
-     "dissolve_speed": 3.6039,
-     "sink_max": 1.2013,
-     "gravity": 15.016
+     "star": 1.376
     },
     {
      "use": "chrys",
@@ -940,10 +917,7 @@
      "scale": 2.181,
      "yaw": 30,
      "cells": 87,
-     "star": 0.951,
-     "dissolve_speed": 1.8059,
-     "sink_max": 0.602,
-     "gravity": 7.524
+     "star": 0.951
     },
     {
      "use": "small",
@@ -975,10 +949,7 @@
      "yaw": 0,
      "cells": 87,
      "star": 0.888,
-     "pitch": 15,
-     "dissolve_speed": 1.6843,
-     "sink_max": 0.5614,
-     "gravity": 7.018
+     "pitch": 15
     },
     {
      "use": "dots",
@@ -1008,10 +979,7 @@
      "yaw": 0,
      "cells": 76,
      "star": 0.953,
-     "pitch": 22,
-     "dissolve_speed": 1.5798,
-     "sink_max": 0.5266,
-     "gravity": 6.583
+     "pitch": 22
     },
     {
      "use": "small",
@@ -1192,10 +1160,7 @@
      "yaw": -20,
      "cells": 98,
      "star": 0.754,
-     "pitch": -25,
-     "dissolve_speed": 1.6111,
-     "sink_max": 0.537,
-     "gravity": 6.713
+     "pitch": -25
     },
     {
      "use": "small",
@@ -1227,10 +1192,7 @@
      "yaw": 0,
      "cells": 98,
      "star": 0.703,
-     "pitch": -25,
-     "dissolve_speed": 1.5039,
-     "sink_max": 0.5013,
-     "gravity": 6.266
+     "pitch": -25
     },
     {
      "use": "dots",
@@ -1260,10 +1222,7 @@
      "yaw": 15,
      "cells": 98,
      "star": 0.754,
-     "pitch": -25,
-     "dissolve_speed": 1.6117,
-     "sink_max": 0.5372,
-     "gravity": 6.715
+     "pitch": -25
     },
     {
      "use": "chrys",
@@ -1469,10 +1428,7 @@
      "cells": 87,
      "star": 0.261,
      "pitch": 14,
-     "life": 4.0,
-     "dissolve_speed": 0.5989,
-     "sink_max": 0.1996,
-     "gravity": 2.495
+     "life": 4.0
     },
     {
      "use": "pass",
@@ -1512,20 +1468,17 @@
      "use": "figure",
      "t": 7.6,
      "at": [
-      -5070.4,
-      149.0,
-      248.5
+      -5123.6,
+      153.1,
+      141.9
      ],
      "shape": "image",
      "file": "shapes/torii.json",
-     "scale": 0.23,
+     "scale": 0.3,
      "yaw": -28,
      "cells": 49,
      "star": 0.775,
-     "life": 4.0,
-     "dissolve_speed": 0.4554,
-     "sink_max": 0.1518,
-     "gravity": 1.898
+     "life": 4.0
     },
     {
      "use": "figure",
@@ -1541,18 +1494,15 @@
      "yaw": 205,
      "cells": 76,
      "star": 0.657,
-     "life": 4.0,
-     "dissolve_speed": 1.0178,
-     "sink_max": 0.3393,
-     "gravity": 4.241
+     "life": 4.0
     },
     {
      "use": "figure",
      "t": 7.8,
      "at": [
-      -5066.5,
-      147.9,
-      -202.0
+      -5068.1,
+      175.5,
+      -204.0
      ],
      "shape": "image",
      "file": "shapes/goat.json",
@@ -1560,10 +1510,7 @@
      "yaw": -50,
      "cells": 54,
      "star": 0.782,
-     "life": 4.0,
-     "dissolve_speed": 1.0973,
-     "sink_max": 0.3658,
-     "gravity": 4.572
+     "life": 4.0
     },
     {
      "use": "small",
@@ -1634,21 +1581,18 @@
      "use": "figure",
      "t": 8.7,
      "at": [
-      -5162.3,
-      205.1,
-      -3.5
+      -5090.8,
+      102.5,
+      -274.0
      ],
      "shape": "image",
      "file": "shapes/rat.json",
-     "scale": 0.371,
+     "scale": 0.48,
      "yaw": 230,
      "cells": 54,
      "star": 0.789,
      "pitch": -8,
-     "life": 4.0,
-     "dissolve_speed": 0.8681,
-     "sink_max": 0.2894,
-     "gravity": 3.617
+     "life": 4.0
     },
     {
      "use": "figure",
@@ -1665,10 +1609,7 @@
      "cells": 240,
      "star": 0.9,
      "pitch": 8,
-     "life": 4.0,
-     "dissolve_speed": 4.4083,
-     "sink_max": 1.4694,
-     "gravity": 18.368
+     "life": 4.0
     },
     {
      "use": "small",
@@ -1700,10 +1641,7 @@
      "yaw": 35,
      "cells": 65,
      "star": 0.798,
-     "life": 4.0,
-     "dissolve_speed": 1.2508,
-     "sink_max": 0.4169,
-     "gravity": 5.212
+     "life": 4.0
     },
     {
      "use": "pass",
@@ -1791,10 +1729,7 @@
      "yaw": 20,
      "cells": 54,
      "star": 1.062,
-     "life": 4.0,
-     "dissolve_speed": 1.2517,
-     "sink_max": 0.4172,
-     "gravity": 5.216
+     "life": 4.0
     },
     {
      "use": "figure",
@@ -1811,10 +1746,7 @@
      "cells": 65,
      "star": 0.892,
      "pitch": 10,
-     "life": 4.0,
-     "dissolve_speed": 1.2651,
-     "sink_max": 0.4217,
-     "gravity": 5.271
+     "life": 4.0
     },
     {
      "use": "chrys",
@@ -1923,9 +1855,9 @@
      "use": "figure",
      "t": 17.0,
      "at": [
-      -5597.8,
-      150.2,
-      -89.6
+      -5598.7,
+      133.7,
+      -90.5
      ],
      "shape": "image",
      "file": "shapes/horse.json",
@@ -1934,10 +1866,7 @@
      "cells": 87,
      "star": 0.51,
      "pitch": 12,
-     "life": 4.0,
-     "dissolve_speed": 0.9065,
-     "sink_max": 0.3022,
-     "gravity": 3.777
+     "life": 4.0
     },
     {
      "use": "dots",
@@ -1968,10 +1897,7 @@
      "cells": 54,
      "star": 0.477,
      "pitch": -20,
-     "life": 4.0,
-     "dissolve_speed": 0.6813,
-     "sink_max": 0.2271,
-     "gravity": 2.839
+     "life": 4.0
     },
     {
      "use": "small",
@@ -2036,10 +1962,7 @@
      "cells": 65,
      "star": 0.596,
      "pitch": 8,
-     "life": 4.0,
-     "dissolve_speed": 1.3015,
-     "sink_max": 0.4338,
-     "gravity": 5.423
+     "life": 4.0
     },
     {
      "use": "figure",
@@ -2056,10 +1979,7 @@
      "cells": 120,
      "star": 0.428,
      "pitch": 30,
-     "life": 4.0,
-     "dissolve_speed": 1.7238,
-     "sink_max": 0.5746,
-     "gravity": 7.182
+     "life": 4.0
     },
     {
      "use": "pass",
@@ -2092,10 +2012,7 @@
      "cells": 98,
      "star": 0.562,
      "pitch": -20,
-     "life": 4.0,
-     "dissolve_speed": 1.5636,
-     "sink_max": 0.5212,
-     "gravity": 6.515
+     "life": 4.0
     },
     {
      "use": "chrys",
@@ -2161,10 +2078,7 @@
      "yaw": 210,
      "cells": 153,
      "star": 0.302,
-     "life": 4.0,
-     "dissolve_speed": 1.5552,
-     "sink_max": 0.5184,
-     "gravity": 6.48
+     "life": 4.0
     }
    ],
    "rd_max": 32
@@ -2224,10 +2138,7 @@
      "scale": 0.755,
      "yaw": 20,
      "cells": 71,
-     "star": 0.596,
-     "dissolve_speed": 0.9241,
-     "sink_max": 0.308,
-     "gravity": 3.851
+     "star": 0.596
     },
     {
      "use": "figure",
@@ -2243,10 +2154,7 @@
      "yaw": 0,
      "cells": 71,
      "star": 0.634,
-     "pitch": -15,
-     "dissolve_speed": 0.9811,
-     "sink_max": 0.327,
-     "gravity": 4.088
+     "pitch": -15
     },
     {
      "use": "figure",
@@ -2262,10 +2170,7 @@
      "yaw": 0,
      "cells": 60,
      "star": 0.635,
-     "pitch": 20,
-     "dissolve_speed": 0.8306,
-     "sink_max": 0.2769,
-     "gravity": 3.461
+     "pitch": 20
     },
     {
      "use": "figure",
@@ -2280,10 +2185,7 @@
      "scale": 0.501,
      "yaw": 15,
      "cells": 54,
-     "star": 0.679,
-     "dissolve_speed": 0.7996,
-     "sink_max": 0.2665,
-     "gravity": 3.332
+     "star": 0.679
     },
     {
      "use": "small",
@@ -2483,10 +2385,7 @@
      "scale": 2.883,
      "yaw": 20,
      "cells": 109,
-     "star": 1.673,
-     "dissolve_speed": 3.9785,
-     "sink_max": 1.3262,
-     "gravity": 16.577
+     "star": 1.673
     },
     {
      "use": "figure",
@@ -2502,10 +2401,7 @@
      "yaw": -15,
      "cells": 109,
      "star": 1.673,
-     "pitch": 15,
-     "dissolve_speed": 3.98,
-     "sink_max": 1.3267,
-     "gravity": 16.584
+     "pitch": 15
     },
     {
      "use": "small",
@@ -2536,10 +2432,7 @@
      "scale": 2.713,
      "yaw": -15,
      "cells": 98,
-     "star": 1.675,
-     "dissolve_speed": 3.5812,
-     "sink_max": 1.1937,
-     "gravity": 14.921
+     "star": 1.675
     },
     {
      "use": "chrys",
@@ -2618,10 +2511,7 @@
      "yaw": 20,
      "cells": 219,
      "star": 0.098,
-     "pitch": 10,
-     "dissolve_speed": 0.4,
-     "sink_max": 0.1333,
-     "gravity": 1.667
+     "pitch": 10
     },
     {
      "use": "dots",
@@ -2772,10 +2662,7 @@
      "scale": 3.215,
      "yaw": 25,
      "cells": 120,
-     "star": 1.4,
-     "dissolve_speed": 3.6651,
-     "sink_max": 1.2217,
-     "gravity": 15.271
+     "star": 1.4
     },
     {
      "use": "small",
@@ -2806,10 +2693,7 @@
      "scale": 1.566,
      "yaw": 10,
      "cells": 120,
-     "star": 1.4,
-     "dissolve_speed": 3.6644,
-     "sink_max": 1.2215,
-     "gravity": 15.269
+     "star": 1.4
     },
     {
      "use": "dots",
@@ -2899,10 +2783,7 @@
      "yaw": 20,
      "cells": 120,
      "star": 1.262,
-     "pitch": -15,
-     "dissolve_speed": 3.3044,
-     "sink_max": 1.1015,
-     "gravity": 13.768
+     "pitch": -15
     },
     {
      "use": "small",
@@ -2934,10 +2815,7 @@
      "yaw": 0,
      "cells": 120,
      "star": 1.262,
-     "pitch": 15,
-     "dissolve_speed": 3.3051,
-     "sink_max": 1.1017,
-     "gravity": 13.771
+     "pitch": 15
     },
     {
      "use": "dots",
@@ -3019,19 +2897,16 @@
      "use": "figure",
      "t": 0.7,
      "at": [
-      -519.1,
+      -414.3,
       163.3,
-      5245.2
+      5145.0
      ],
      "shape": "image",
      "file": "shapes/sailboat.json",
      "scale": 1.809,
      "yaw": -20,
      "cells": 142,
-     "star": 0.964,
-     "dissolve_speed": 3.2996,
-     "sink_max": 1.0999,
-     "gravity": 13.748
+     "star": 0.964
     },
     {
      "use": "small",
@@ -3067,19 +2942,16 @@
      "use": "figure",
      "t": 2.85,
      "at": [
-      -199.8,
+      -447.0,
       122.1,
-      5147.5
+      5393.2
      ],
      "shape": "image",
      "file": "shapes/ferris_wheel.json",
      "scale": 0.805,
      "yaw": 20,
      "cells": 120,
-     "star": 1.04,
-     "dissolve_speed": 1.4973,
-     "sink_max": 0.4991,
-     "gravity": 6.239
+     "star": 1.04
     },
     {
      "use": "small",
@@ -3110,10 +2982,7 @@
      "scale": 1.451,
      "yaw": 15,
      "cells": 153,
-     "star": 1.038,
-     "dissolve_speed": 3.465,
-     "sink_max": 1.155,
-     "gravity": 14.437
+     "star": 1.038
     }
    ],
    "rd_max": 112
@@ -3190,10 +3059,7 @@
      "scale": 3.289,
      "yaw": 10,
      "cells": 109,
-     "star": 1.263,
-     "dissolve_speed": 4.3415,
-     "sink_max": 1.4472,
-     "gravity": 18.09
+     "star": 1.263
     },
     {
      "use": "small",
@@ -3239,10 +3105,7 @@
      "yaw": 0,
      "cells": 109,
      "star": 1.263,
-     "pitch": 25,
-     "dissolve_speed": 3.0047,
-     "sink_max": 1.0016,
-     "gravity": 12.519
+     "pitch": 25
     },
     {
      "use": "chrys",
@@ -3275,10 +3138,7 @@
      "yaw": 0,
      "cells": 120,
      "star": 1.262,
-     "pitch": -10,
-     "dissolve_speed": 3.3054,
-     "sink_max": 1.1018,
-     "gravity": 13.772
+     "pitch": -10
     },
     {
      "use": "small",
@@ -3402,10 +3262,7 @@
      "yaw": 180,
      "cells": 131,
      "star": 1.113,
-     "life": 3.4,
-     "dissolve_speed": 3.1806,
-     "sink_max": 1.0602,
-     "gravity": 13.253
+     "life": 3.4
     },
     {
      "use": "figure",
@@ -3422,10 +3279,7 @@
      "cells": 120,
      "star": 1.114,
      "pitch": 18,
-     "life": 3.6,
-     "dissolve_speed": 2.9165,
-     "sink_max": 0.9722,
-     "gravity": 12.152
+     "life": 3.6
     },
     {
      "use": "dots",
@@ -3472,10 +3326,7 @@
      "yaw": 200,
      "cells": 120,
      "star": 1.114,
-     "pitch": 10,
-     "dissolve_speed": 2.9162,
-     "sink_max": 0.9721,
-     "gravity": 12.151
+     "pitch": 10
     },
     {
      "use": "small",
@@ -3574,10 +3425,7 @@
      "life": 6.8,
      "rise": 0.6,
      "climb": 60,
-     "twinkle": true,
-     "dissolve_speed": 4.1512,
-     "sink_max": 1.3837,
-     "gravity": 17.297
+     "twinkle": true
     },
     {
      "use": "chrys",
@@ -3715,10 +3563,7 @@
      "scale": 1.555,
      "yaw": 140,
      "cells": 43,
-     "star": 2.088,
-     "dissolve_speed": 1.9593,
-     "sink_max": 0.6531,
-     "gravity": 8.164
+     "star": 2.088
     },
     {
      "use": "figure",
@@ -3733,10 +3578,7 @@
      "scale": 1.607,
      "yaw": -40,
      "cells": 54,
-     "star": 2.078,
-     "dissolve_speed": 2.4491,
-     "sink_max": 0.8164,
-     "gravity": 10.204
+     "star": 2.078
     },
     {
      "use": "small",
@@ -3768,10 +3610,7 @@
      "yaw": 35,
      "cells": 32,
      "star": 2.104,
-     "pitch": 20,
-     "dissolve_speed": 1.4687,
-     "sink_max": 0.4896,
-     "gravity": 6.119
+     "pitch": 20
     },
     {
      "use": "dots",
@@ -3872,10 +3711,7 @@
      "scale": 1.556,
      "yaw": 200,
      "cells": 49,
-     "star": 2.061,
-     "dissolve_speed": 2.2033,
-     "sink_max": 0.7344,
-     "gravity": 9.18
+     "star": 2.061
     },
     {
      "use": "small",
@@ -3960,10 +3796,7 @@
      "scale": 1.372,
      "yaw": 30,
      "cells": 43,
-     "star": 2.088,
-     "dissolve_speed": 1.9592,
-     "sink_max": 0.6531,
-     "gravity": 8.163
+     "star": 2.088
     },
     {
      "use": "small",
@@ -4130,10 +3963,7 @@
      "yaw": 0,
      "cells": 142,
      "star": 0.776,
-     "pitch": 10,
-     "dissolve_speed": 1.6836,
-     "sink_max": 0.5612,
-     "gravity": 7.015
+     "pitch": 10
     },
     {
      "use": "small",
@@ -4181,10 +4011,7 @@
      "yaw": 20,
      "cells": 131,
      "star": 0.777,
-     "pitch": 40,
-     "dissolve_speed": 1.5533,
-     "sink_max": 0.5178,
-     "gravity": 6.472
+     "pitch": 40
     },
     {
      "use": "chrys",
@@ -4216,10 +4043,7 @@
      "scale": 0.587,
      "yaw": 0,
      "cells": 142,
-     "star": 0.776,
-     "dissolve_speed": 1.6835,
-     "sink_max": 0.5612,
-     "gravity": 7.015
+     "star": 0.776
     },
     {
      "use": "dots",
@@ -4239,19 +4063,16 @@
      "use": "figure",
      "t": 5.0,
      "at": [
-      -1832.0,
-      211.2,
-      2379.6
+      -1832.8,
+      194.2,
+      2378.1
      ],
      "shape": "image",
      "file": "shapes/phoenix.json",
      "scale": 0.794,
      "yaw": 0,
      "cells": 186,
-     "star": 0.775,
-     "dissolve_speed": 2.201,
-     "sink_max": 0.7337,
-     "gravity": 9.171
+     "star": 0.775
     },
     {
      "use": "chrys",

@@ -187,7 +187,8 @@ public final class Cine implements ClientModInitializer {
 		/** Widest its stars have spread (the smoke stays where they went). */
 		double spreadMax;
 
-		Smoke(double[] at, double born, double mass, double size0, Glow glow) {
+		/** radius: how far the shell's stars reach, in blocks (a small shell's smoke spreads more slowly). */
+		Smoke(double[] at, double born, double mass, double size0, double radius, Glow glow) {
 			x = at[0];
 			y = at[1];
 			z = at[2];
@@ -196,7 +197,10 @@ public final class Cine implements ClientModInitializer {
 			this.glow = glow;
 			double h = x * 0.0137 + z * 0.0291 + born * 0.173;
 			seed = 100 * frac(h);
-			spreadRate = SMOKE_SPREAD * (0.6 + 0.9 * frac(h * 7.31 + 0.13));
+			// the air's swirls that widen a puff are about as big as the puff, so a small one spreads more slowly
+			// (Richardson's 4/3 law): SMOKE_SPREAD for a typical shell, SMOKE_SHELL_REF wide
+			double bySize = Math.max(0.1, Math.min(1.5, Math.pow(2 * radius / SMOKE_SHELL_REF, 4.0 / 3)));
+			spreadRate = SMOKE_SPREAD * bySize * (0.6 + 0.9 * frac(h * 7.31 + 0.13));
 			life = SMOKE_LIFE * (0.7 + 0.7 * frac(h * 3.17 + 0.51));
 			this.mass = mass * (0.7 + 0.6 * frac(h * 5.93 + 0.77));
 			// the wind, a little faster or slower for this cloud, with a gust across it, and a slight rise or sink
@@ -1122,7 +1126,7 @@ public final class Cine implements ClientModInitializer {
 				double dx = o.at[0] - s.at[0], dy = o.at[1] - s.at[1], dz = o.at[2] - s.at[2];
 				if (dx * dx + dy * dy + dz * dz < r * r) near++;
 			}
-			smokes.add(new Smoke(s.at, s.t - s.rise - age, smokeOf(s) / Math.max(1, near), r, null));
+			smokes.add(new Smoke(s.at, s.t - s.rise - age, smokeOf(s) / Math.max(1, near), r, r, null));
 		}
 	}
 
@@ -1165,10 +1169,12 @@ public final class Cine implements ClientModInitializer {
 
 	/**
 	 * How much smoke a shell leaves: by its size, as a real shell's bursting charge and casing go with its calibre (its
-	 * stars burn mostly clean). Its area across, relative to a SMOKE_SHELL_REF-wide shell, kept within a third to 3.
+	 * stars burn mostly clean). Its area across, relative to a SMOKE_SHELL_REF-wide shell, up to 3. (It had a floor of a
+	 * third, which gave the small figure shells, 30 to 50 blocks wide, 7 to 15 times their share: a glowing cloud
+	 * several times the shape.)
 	 */
 	private static double smokeOf(Shell s) {
-		return Math.max(0.33, Math.min(3, sqr(2 * shellRadius(s) / SMOKE_SHELL_REF)));
+		return Math.max(0.01, Math.min(3, sqr(2 * shellRadius(s) / SMOKE_SHELL_REF)));
 	}
 
 	private static double sqr(double x) {
@@ -1267,7 +1273,7 @@ public final class Cine implements ClientModInitializer {
 		glow.stars = glow.sparks.size();
 		if (!glow.sparks.isEmpty()) {
 			glows.add(glow);
-			smokes.add(new Smoke(real.at, glow.born, smokeOf(real), 3, glow));
+			smokes.add(new Smoke(real.at, glow.born, smokeOf(real), 3, shellRadius(real), glow));
 		}
 		LOG.info("FW-CINE LIGHT burst at {} s: {} stars, {} blocks across, shell {} blocks wide, smoke {}", String.format("%.2f", real.t),
 				glow.sparks.size(), real.star, String.format("%.0f", 2 * shellRadius(real)), String.format("%.2f", smokeOf(real)));

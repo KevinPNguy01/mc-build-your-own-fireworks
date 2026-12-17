@@ -247,6 +247,10 @@
   right over the city. Smoke and air glow now start FW_NEAR 60 blocks from the camera (smoke fades in over 40-120),
   burst light on surfaces eases off toward FW_LIGHT_CAP 0.6, air glow FW_SCATTER_I 0.000015 with halo 1.8 w + 10
   (lit smoke does most of it now). film23 = this: all 19 shots, no repeated frames, sent.
+- Smoke by shell size, all the way down: the small figure shells (sun 49, butterfly 51, planet 33 blocks wide) sat in
+  lit clouds 3-4x their size. The smoke floor of a third (7-15x their share) is gone (amount (width/225)^2, 0.01 to 3),
+  and a cloud spreads at SMOKE_SPREAD x (width/225)^(4/3), 0.1 to 1.5 (Richardson: a small puff's eddies are small),
+  the seeded earlier smoke too. Round shells about as before. test53, film24 = this: 19 shots, no repeated frames.
 
 ## Status
 - [ ] RENDERING film8 since 07:44 (`sh cine/render_all.sh D:/tokyo-mc-data/cinegame/cine-out/film8 <gw.sh>`,

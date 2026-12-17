@@ -163,6 +163,113 @@ public final class Cine implements ClientModInitializer {
 	private double frameTime;
 	private Object lastPrompt;
 	private Shell exploding;
+	/** Bursts still lighting the scene, newest last, and the one being made right now. */
+	private final List<Glow> glows = new ArrayList<>();
+	private Glow glowing;
+	/** Which burst each star belongs to, so the sparks it leaves behind (trails, tails) light with it. */
+	private final Map<com.fireworkwand.client.BuildSparkParticle, Glow> sparkGlow = new java.util.IdentityHashMap<>();
+	/** The burst of the star ticking right now: a spark made meanwhile is its trail. */
+	private Glow tickingGlow;
+	/** A rising rocket's light, as many fresh stars (its head and glittering tail). */
+	private static final double ROCKET_STARS = 15;
+
+	/**
+	 * Smoke each burst leaves where its stars flew: it fills their sphere, then spreads (about SMOKE_SPREAD blocks^2 per
+	 * second), drifts on the wind, is drawn out along it and thins out over about SMOKE_LIFE seconds, each cloud in its
+	 * own way. Lit by the bursts and faintly by the city.
+	 */
+	private static final class Smoke {
+		final double x, y, z, born, mass, size0;
+		final Glow glow;
+		/** Its own ways, fixed from where and when it was made (the same in every render): how fast it spreads, how long
+		 * it lasts, how much there is, how it drifts and how much the wind draws it out, and its wisps. */
+		final double spreadRate, life, vx, vy, vz, stretchRate, seed;
+		/** Widest its stars have spread (the smoke stays where they went). */
+		double spreadMax;
+
+		Smoke(double[] at, double born, double mass, double size0, Glow glow) {
+			x = at[0];
+			y = at[1];
+			z = at[2];
+			this.born = born;
+			this.size0 = size0;
+			this.glow = glow;
+			double h = x * 0.0137 + z * 0.0291 + born * 0.173;
+			seed = 100 * frac(h);
+			spreadRate = SMOKE_SPREAD * (0.6 + 0.9 * frac(h * 7.31 + 0.13));
+			life = SMOKE_LIFE * (0.7 + 0.7 * frac(h * 3.17 + 0.51));
+			this.mass = mass * (0.7 + 0.6 * frac(h * 5.93 + 0.77));
+			// the wind, a little faster or slower for this cloud, with a gust across it, and a slight rise or sink
+			double along = 0.8 + 0.4 * frac(h * 2.41 + 0.29), across = 0.5 * (2 * frac(h * 4.67 + 0.61) - 1);
+			double wl = Math.hypot(WIND[0], WIND[2]);
+			vx = WIND[0] * along - WIND[2] / wl * across;
+			vz = WIND[2] * along + WIND[0] / wl * across;
+			vy = WIND[1] + 0.3 * (frac(h * 6.11 + 0.37) - 0.3);
+			stretchRate = 0.035 * (0.6 + 0.8 * frac(h * 8.23 + 0.43));
+		}
+	}
+
+	private final List<Smoke> smokes = new ArrayList<>();
+	private static final double[] WIND = {1.5, 0, 0.6};
+	private static final double SMOKE_SPREAD = 50, SMOKE_LIFE = 40;
+	/** How much smoke a shell leaves (-Pfwcine.smoke). */
+	private static final double SMOKE = Double.parseDouble(System.getProperty("fwcine.smoke", "1100"));
+	private static final boolean SMOKE_LOG = Boolean.getBoolean("fwcine.smokelog");
+	/** Width of a shell that leaves the standard amount of smoke, in blocks (a typical round shell in this film). */
+	private static final double SMOKE_SHELL_REF = 225;
+	/** Most bursts lit at once so far in this shot (logged as it grows). */
+	private int mostLit;
+
+	/**
+	 * Light on surfaces, at 1 block, from a burst of STARS_REF fresh white stars (-Pfwcine.light). A burst gives light
+	 * in proportion to how many stars it has and how much of each one still glows, levelling off toward STARS_FULL
+	 * for the densest shapes (thousands of stars), which would otherwise wash the whole frame out.
+	 */
+	private static final double LIGHT = Double.parseDouble(System.getProperty("fwcine.light", "40000"));
+	private static final double STARS_REF = 400, STARS_FULL = 1200;
+	/**
+	 * How much of a fresh star's light the vanilla spark sprite gives at each step of its life (spark_7 down to
+	 * spark_0: it shrinks to a dot), from the sprites' own pixels.
+	 */
+	private static final double[] SPRITE_GLOW = {1.0, 1.01, 1.0, 1.02, 0.81, 0.56, 0.37, 0.24};
+	/**
+	 * A flash as a shell bursts, as a share of LIGHT, fading over FLASH_FADE seconds (-Pfwcine.flash; off: it read as a
+	 * glitch, a hot white ball for a few frames before the stars showed).
+	 */
+	private static final double FLASH = Double.parseDouble(System.getProperty("fwcine.flash", "0"));
+	private static final double FLASH_FADE = 0.4;
+	/**
+	 * A burst's light comes up over RISE seconds, fast at first and easing in, as its stars catch and spread and the
+	 * smoke around them lights up (filmed shows brighten over a second or two, not in a frame).
+	 */
+	private static final double RISE = 1.2;
+	/** Narrowest a burst's light is, in blocks (narrower, the glow around it was a hot point). */
+	private static final double LIGHT_MIN_WIDTH = 8;
+	/** A burst's light comes up at once but falls no faster than this (seconds to 1/e): it follows its stars down. */
+	private static final double RELEASE = 0.15;
+
+	/** A burst lighting the city: its real centre (never the pulled-in copy), its size, its stars and when it went off. */
+	private static final class Glow {
+		/** Real centre; where its stars were drawn (pulled in toward the camera, `scale` times as big). */
+		final double x, y, z, px, py, pz, scale;
+		final double born;
+		/** Its stars, then the trail sparks they leave; how many stars it opened with. */
+		final List<com.fireworkwand.client.BuildSparkParticle> sparks = new ArrayList<>();
+		int stars;
+		/** The light last handed to the shader, and when; where it was and how wide (kept as its last stars go out). */
+		double r, g, b, at = -1, lx, ly, lz, lw = 3;
+
+		Glow(double[] at, double[] drawnAt, double scale, double born) {
+			x = at[0];
+			y = at[1];
+			z = at[2];
+			px = drawnAt[0];
+			py = drawnAt[1];
+			pz = drawnAt[2];
+			this.scale = scale;
+			this.born = born;
+		}
+	}
 	private final List<Streak> streaks = new ArrayList<>();
 	/** Stars under air drag (Look.coast). */
 	private final Map<com.fireworkwand.client.BuildSparkParticle, Coast> coasting = new java.util.IdentityHashMap<>();
@@ -436,6 +543,7 @@ public final class Cine implements ClientModInitializer {
 		double t = c.running && !c.rollReset ? (c.shotTicks + partialTicks) / 20.0 : 0;
 		c.frameTime = t;
 		c.pose = c.poseAt(t);
+		c.updateLights(t);
 		return c.pose;
 	}
 
@@ -464,6 +572,10 @@ public final class Cine implements ClientModInitializer {
 	public static void onSpark(com.fireworkwand.client.BuildSparkParticle spark, int rgb, Integer fade) {
 		Cine c = instance;
 		if (c == null || c.exploding == null) return;
+		if (c.glowing != null) {
+			c.glowing.sparks.add(spark);
+			c.sparkGlow.put(spark, c.glowing);
+		}
 		Look look = c.exploding.look;
 		ParticleAccessor p = (ParticleAccessor) spark;
 		if (look.life() > 0) spark.setLifetime((int) Math.round(look.life() * (0.9 + 0.2 * Math.random())));
@@ -511,6 +623,18 @@ public final class Cine implements ClientModInitializer {
 		}
 		if (look.henka() != null) c.henka.put(spark, look.henka()[c.palette % look.henka().length]);
 		if (c.exploding.streak > 0) c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
+	}
+
+	/** A build spark starts or ends its tick (null): sparks made meanwhile are its trail. */
+	public static void sparkTicking(com.fireworkwand.client.BuildSparkParticle spark) {
+		Cine c = instance;
+		if (c != null) c.tickingGlow = spark == null ? null : c.sparkGlow.get(spark);
+	}
+
+	/** Every build spark as it is made: one made while a star ticks is that star's trail, and lights with its burst. */
+	public static void sparkMade(com.fireworkwand.client.BuildSparkParticle spark) {
+		Cine c = instance;
+		if (c != null && c.tickingGlow != null) c.tickingGlow.sparks.add(spark);
 	}
 
 	/** The exploding shell is about to make a star of this palette index. */
@@ -752,6 +876,10 @@ public final class Cine implements ClientModInitializer {
 					rollReset = LOCKED && shot.stills.isEmpty(); // stills are not frame-locked: nothing to reset
 					shotTicks = 0;
 					nextShell = 0;
+					glows.clear();
+					sparkGlow.clear();
+					mostLit = 0;
+					seedSmoke();
 					nextFrame = 0;
 					nextStill = 0;
 					saved = 0;
@@ -848,11 +976,12 @@ public final class Cine implements ClientModInitializer {
 		}
 		CineSparks.spark(x, y, z, s.look.rocketSize(), s.rocketColor, 2);
 		double[] last = rocketLast.put(s, new double[]{x, y, z});
-		if (last != null) trail(last[0], last[1], last[2], x, y, z, s.look.rocketSize() * 0.6F, dim(s.rocketColor, 0.8), s.look.tail(), 0.8);
+		if (last != null) trail(last[0], last[1], last[2], x, y, z, s.look.rocketSize() * 0.6F, dim(s.rocketColor, 0.8), s.look.tail(), 0.8, null);
 	}
 
 	/** Sparks every so often from (ax, ay, az) to (bx, by, bz): the tail a fast star leaves in one tick. */
-	private void trail(double ax, double ay, double az, double bx, double by, double bz, float size, int rgb, int life, double jitterLife) {
+	private void trail(double ax, double ay, double az, double bx, double by, double bz, float size, int rgb, int life, double jitterLife,
+			Glow glow) {
 		double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
 		if (len < 1e-3) return;
 		double mx = (ax + bx) / 2 - pose.x(), my = (ay + by) / 2 - pose.y(), mz = (az + bz) / 2 - pose.z();
@@ -864,11 +993,188 @@ public final class Cine implements ClientModInitializer {
 			int l = life + (int) (Math.random() * life * jitterLife) - (int) ((1 - f) * 2);
 			int life2 = Math.max(2, l);
 			var copy = CineSparks.spark(ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, size, rgb, life2 + 1000);
-			if (copy != null) tails.add(new Tail(copy, shotTicks, life2));
+			if (copy != null) {
+				tails.add(new Tail(copy, shotTicks, life2));
+				if (glow != null) glow.sparks.add(copy); // a star's tail lights with its burst
+			}
 		}
 	}
 
 	/** Tails behind the stars of streaking shells, while they are still flying fast. */
+	/** sRGB channel (0-255) to linear light. */
+	private static double linear(int c) {
+		return Math.pow(c / 255.0, 2.2);
+	}
+
+	/**
+	 * Hands the shader this frame's burst lights: each burst at its real centre, as bright as its live stars (their
+	 * current colours, the shell dimming as they burn out) plus a short flash as it opens. The brightest MAX are kept.
+	 */
+	private void updateLights(double t) {
+		FireworkLights.clear();
+		if (pose == null) return;
+		List<double[]> lights = new ArrayList<>();
+		for (var it = glows.iterator(); it.hasNext(); ) {
+			Glow g = it.next();
+			// each live star in its current colour, as bright as it looks: its sprite shrinks and it turns
+			// translucent as it ages, exactly as drawn
+			// the light sits where the glowing stars are and is as wide as their spread, so it opens out with them
+			double r = 0, gr = 0, b = 0, w = 0, mx = 0, my = 0, mz = 0, m2 = 0;
+			for (var spark : g.sparks) {
+				if (!spark.isAlive()) continue;
+				ParticleAccessor p = (ParticleAccessor) spark;
+				double life = Math.max(1, spark.getLifetime());
+				int step = (int) Math.min(SPRITE_GLOW.length - 1, p.fwcine$age() * (SPRITE_GLOW.length - 1) / life);
+				double f = SPRITE_GLOW[step] * ((com.fireworkwand.cine.mixin.SingleQuadParticleAccessor) spark).fwcine$alpha();
+				int rgb = currentColor(spark);
+				r += f * linear((rgb >> 16) & 255);
+				gr += f * linear((rgb >> 8) & 255);
+				b += f * linear(rgb & 255);
+				w += f;
+				double dx = p.fwcine$x() - g.px, dy = p.fwcine$y() - g.py, dz = p.fwcine$z() - g.pz;
+				mx += f * dx;
+				my += f * dy;
+				mz += f * dz;
+				m2 += f * (dx * dx + dy * dy + dz * dz);
+			}
+			double cx = g.lx, cy = g.ly, cz = g.lz, radius = g.lw;
+			if (w > 0) {
+				cx = g.x;
+				cy = g.y;
+				cz = g.z;
+				mx /= w;
+				my /= w;
+				mz /= w;
+				// back to real size: the drawn copy is `scale` times as big
+				cx += mx / g.scale;
+				cy += my / g.scale;
+				cz += mz / g.scale;
+				radius = Math.max(LIGHT_MIN_WIDTH, Math.sqrt(Math.max(0, m2 / w - (mx * mx + my * my + mz * mz))) / g.scale);
+				g.lx = cx;
+				g.ly = cy;
+				g.lz = cz;
+				g.lw = radius;
+			}
+			double age = Math.max(0, t - g.born);
+			// in proportion to how many stars still glow (levelling off for the densest), in their mean colour; the
+			// flash goes with how many stars the shell opened with
+			double k = w > 0 ? LIGHT / STARS_REF * STARS_FULL * (1 - Math.exp(-w / STARS_FULL)) / w : 0;
+			double n = g.stars;
+			double flash = w > 0 ? FLASH * Math.exp(-age / FLASH_FADE) * LIGHT / STARS_REF * STARS_FULL * (1 - Math.exp(-n / STARS_FULL)) : 0;
+			double rise = 1 - sqr(1 - Math.min(1, age / RISE));
+			k *= rise;
+			double lr = k * r + (w > 0 ? flash * (0.5 + 0.5 * r / w) : 0);
+			double lg = k * gr + (w > 0 ? flash * (0.5 + 0.5 * gr / w) : 0);
+			double lb = k * b + (w > 0 ? flash * (0.5 + 0.5 * b / w) : 0);
+			// up at once, down no faster than RELEASE
+			if (g.at >= 0) {
+				double keep = Math.exp(-Math.max(0, t - g.at) / RELEASE);
+				lr = Math.max(lr, g.r * keep);
+				lg = Math.max(lg, g.g * keep);
+				lb = Math.max(lb, g.b * keep);
+			}
+			g.r = lr;
+			g.g = lg;
+			g.b = lb;
+			g.at = t;
+			if (w == 0 && lr + lg + lb < 0.005 * LIGHT) {
+				for (var spark : g.sparks) sparkGlow.remove(spark);
+				it.remove();
+				continue;
+			}
+			lights.add(new double[]{cx - pose.x(), cy - pose.y(), cz - pose.z(), radius, lr, lg, lb, System.identityHashCode(g)});
+		}
+		// rising rockets: a small light at the head, in the rocket's colour, on its real path
+		for (Shell s : rising) {
+			double u = Math.max(0, Math.min(1, (t - (s.t - s.rise)) / s.rise));
+			double e = 1 - (1 - u) * (1 - u);
+			double k = LIGHT / STARS_REF * ROCKET_STARS;
+			int rgb = s.rocketColor;
+			lights.add(new double[]{s.from[0] + (s.at[0] - s.from[0]) * e - pose.x(), s.from[1] + (s.at[1] - s.from[1]) * e - pose.y(),
+					s.from[2] + (s.at[2] - s.from[2]) * e - pose.z(), 3, k * linear((rgb >> 16) & 255), k * linear((rgb >> 8) & 255),
+					k * linear(rgb & 255), 0});
+		}
+		lights.sort((a, c) -> Double.compare(c[4] + c[5] + c[6], a[4] + a[5] + a[6]));
+		if (lights.size() > mostLit) {
+			mostLit = lights.size();
+			LOG.info("FW-CINE LIGHT {} lights at once{}", mostLit, mostLit > FireworkLights.MAX ? " (over the limit: the dimmest go unlit)" : "");
+		}
+		for (int i = 0; i < Math.min(FireworkLights.MAX, lights.size()); i++) {
+			double[] l = lights.get(i);
+			FireworkLights.set(i, l[0], l[1], l[2], l[3], l[4], l[5], l[6]);
+		}
+		updateSmoke(t);
+	}
+
+	/**
+	 * The show was going before the shot: each shell of the shot also left smoke 12 to 42 seconds earlier (fixed per
+	 * shell), already spread and drifted, so the sky has the haze of a show in progress from the first frame. Shells
+	 * fired at the same spot share one shell's worth (stacked, six at one spot went white).
+	 */
+	private void seedSmoke() {
+		smokes.clear();
+		for (int i = 0; i < shot.shells.size(); i++) {
+			Shell s = shot.shells.get(i);
+			double age = 12 + 30 * frac(i * 0.618 + 0.3);
+			double r = Math.max(3, shellRadius(s));
+			int near = 0;
+			for (Shell o : shot.shells) {
+				double dx = o.at[0] - s.at[0], dy = o.at[1] - s.at[1], dz = o.at[2] - s.at[2];
+				if (dx * dx + dy * dy + dz * dz < r * r) near++;
+			}
+			smokes.add(new Smoke(s.at, s.t - s.rise - age, smokeOf(s) / Math.max(1, near), r, null));
+		}
+	}
+
+	/** Hands the shader the smoke clouds: where each is now, how big and how dense, how it drifts, and its wisps. */
+	private void updateSmoke(double t) {
+		List<double[]> out = new ArrayList<>();
+		for (Smoke sm : smokes) {
+			double age = t - sm.born;
+			if (age < 0) continue;
+			// as wide as its stars have gone (the smoke fills the sphere they swept), then spreading on its own
+			sm.spreadMax = Math.max(sm.spreadMax, sm.glow != null && sm.glow.at >= 0 ? sm.glow.lw : sm.size0);
+			double size = Math.sqrt(sqr(0.63 * sm.spreadMax) + 2 * sm.spreadRate * age);
+			double cx = sm.x + sm.vx * age, cy = sm.y + sm.vy * age, cz = sm.z + sm.vz * age;
+			// drawn out along its drift as it ages
+			double stretch = 1 + sm.stretchRate * age;
+			// builds up as the stars burn, then thins out; the same smoke over a bigger cloud is less dense
+			double mass = sm.mass * (1 - Math.exp(-age / 0.7)) * Math.exp(-age / sm.life);
+			double density = SMOKE * mass / (size * size * size * stretch);
+			if (SMOKE_LOG && sm.glow != null)
+				LOG.info("FW-CINE SMOKE t {} born {} spread {} size {} density {} lit {}", String.format("%.3f", t), String.format("%.2f", sm.born),
+						String.format("%.1f", sm.spreadMax), String.format("%.1f", size), String.format("%.6f", density), sm.glow.at >= 0);
+			if (density < 1e-7) continue;
+			// (the shader lights it point by point from the bursts, so a new burst lights the side of a cloud near it)
+			out.add(new double[]{cx - pose.x(), cy - pose.y(), cz - pose.z(), size, 0, 0, 0, density, density * size * stretch,
+					sm.seed, age, Math.atan2(sm.vz, sm.vx), stretch});
+		}
+		// the thickest clouds first (density times size: how much smoke a line of sight through them meets)
+		out.sort((a, c) -> Double.compare(c[8], a[8]));
+		for (int i = 0; i < Math.min(FireworkLights.SMOKE_MAX, out.size()); i++) {
+			double[] o = out.get(i);
+			FireworkLights.setSmoke(i, o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[9], o[10], o[11], o[12]);
+		}
+	}
+
+	/** How far a shell's stars reach from its centre, in blocks (its shape at its real size). */
+	private static double shellRadius(Shell s) {
+		BuildShape sh = s.shape;
+		return Math.max(sh.sizeX(), Math.max(sh.sizeY(), sh.sizeZ())) * sh.scale() / 2;
+	}
+
+	/**
+	 * How much smoke a shell leaves: by its size, as a real shell's bursting charge and casing go with its calibre (its
+	 * stars burn mostly clean). Its area across, relative to a SMOKE_SHELL_REF-wide shell, kept within a third to 3.
+	 */
+	private static double smokeOf(Shell s) {
+		return Math.max(0.33, Math.min(3, sqr(2 * shellRadius(s) / SMOKE_SHELL_REF)));
+	}
+
+	private static double sqr(double x) {
+		return x * x;
+	}
+
 	private static int dim(int rgb, double f) {
 		return ((int) (((rgb >> 16) & 255) * f) << 16) | ((int) (((rgb >> 8) & 255) * f) << 8) | (int) ((rgb & 255) * f);
 	}
@@ -915,7 +1221,8 @@ public final class Cine implements ClientModInitializer {
 			Streak st = streaks.get(i);
 			ParticleAccessor p = (ParticleAccessor) st.spark;
 			double x = p.fwcine$x(), y = p.fwcine$y(), z = p.fwcine$z();
-			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.6F, dim(currentColor(st.spark), 0.55), st.life, 0.5);
+			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.6F, dim(currentColor(st.spark), 0.55), st.life, 0.5,
+					sparkGlow.get(st.spark));
 			st.started = true;
 			st.lx = x; st.ly = y; st.lz = z;
 			if (--st.ticksLeft <= 0 || !st.spark.isAlive()) streaks.remove(i);
@@ -948,12 +1255,22 @@ public final class Cine implements ClientModInitializer {
 		BuildFireworkStarter starter = new BuildFireworkStarter(mc.level, s.at[0], s.at[1], s.at[2],
 				List.of(new BuildFireworkStarter.Pending(0, explosion, s.shape)), false);
 		// explode right now, so this shell's sparks can be recognised as they are made
+		Glow glow = new Glow(real.at, s.at, f, shotTicks / 20.0);
 		exploding = s;
+		glowing = glow;
 		try {
 			starter.tick();
 		} finally {
 			exploding = null;
+			glowing = null;
 		}
+		glow.stars = glow.sparks.size();
+		if (!glow.sparks.isEmpty()) {
+			glows.add(glow);
+			smokes.add(new Smoke(real.at, glow.born, smokeOf(real), 3, glow));
+		}
+		LOG.info("FW-CINE LIGHT burst at {} s: {} stars, {} blocks across, shell {} blocks wide, smoke {}", String.format("%.2f", real.t),
+				glow.sparks.size(), real.star, String.format("%.0f", 2 * shellRadius(real)), String.format("%.2f", smokeOf(real)));
 		rocketLast.remove(real);
 	}
 

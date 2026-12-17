@@ -15,7 +15,8 @@
 		"ChunkMapMixin",
 		"DistanceManagerMixin",
 		"ChunkTaskPriorityQueueMixin",
-		"DeltaTrackerTimerMixin"
+		"DeltaTrackerTimerMixin",
+		"IrisUniformsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

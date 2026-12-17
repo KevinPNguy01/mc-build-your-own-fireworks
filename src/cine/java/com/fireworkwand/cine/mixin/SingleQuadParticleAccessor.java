@@ -17,5 +17,8 @@ public interface SingleQuadParticleAccessor {
 	float fwcine$b();
 
 	@Accessor("alpha")
+	float fwcine$alpha();
+
+	@Accessor("alpha")
 	void fwcine$setAlpha(float a);
 }

@@ -189,7 +189,64 @@
   a quarter of the life (~1.2 s) after its own start, so the shape thins out over about two seconds and lasts a
   little longer than before (at 60%/+20% it vanished 0.4 s sooner).
 - Then no sink at all for shapes (user): figure template gravity 0, sink_max 0 (figure_motion is gone). They
-  thin out in place with short drift tails. film20 = this. film20 = this.
+  thin out in place with short drift tails. film20 = this.
+- Burst light: the shader now lights the scene from each burst. Cine tracks each burst's live stars (FireworkLights, up to 32,
+  their current colours plus a 0.1 s flash; -Pfwcine.light, default 40000) and IrisUniformsMixin hands them to the shader as
+  fw_light_posN/colN. photon_v1.4_fw: include/lighting/firework_lighting.glsl lights surfaces open to the sky (no shadows) and
+  adds a halo in the air a few burst radii across (FW_SCATTER_I 0.00004); backups *.before_fwlight. Tested on 16_tower (test27).
+- Light fade (user: fade more gradually): flash 1.5x over 0.4 s (was 3x over 0.1 s), each star's light dims with age
+  (to 30% at its end), and a burst's light rises at once but falls no faster than 1/e per 0.7 s. test28.
+- Light follows the stars (user: the sparse green shell was as bright as the rest, light outlasted the stars): each star
+  counts as it looks (vanilla sprite shrink spark_7->spark_0, measured: 1.0 ... 0.24, times its alpha), light ~ glowing
+  stars / 400, levelling off toward 1200 (shapes have 1.5k-12k stars; by area they washed the frame out), release 0.15 s.
+  Flash scales with the shell's star count too. Log line 'FW-CINE LIGHT burst' gives stars per shell. test30.
+- Glow grows with the stars (user: it shrank while the stars spread): each frame the light sits at the glow-weighted
+  middle of the live stars and is as wide as their spread (RMS, back to real size through the proxy scale, min 3 blocks;
+  the last size is kept while it fades out). Shader halo 2.5 x spread + 12 (was 3 x shape radius + 30). test31.
+- Light limit 16 -> 32 (FireworkLights.MAX and 32 uniform pairs in the shader); 18_skyline lights 18 bursts at once
+  (log 'FW-CINE LIGHT n bursts lit at once'). test32. Shadows judged not worth it (high, wide, faint sources).
+- Trails and rockets light too: sparks a star makes while it ticks (vanilla trail copies; BuildSparkParticleMixin tick/<init>)
+  and the streak tails drawn behind its stars count toward its burst; each rising rocket is a light of 15 stars at its
+  head on its real path. Flash uses the opening star count. test33.
+- Reflections: fireworks were never in the water (Photon reflects sky from the sky map, which has no particles or glow;
+  only buildings were found by the reflection rays). specular_lighting.glsl fw_sky_reflection: a reflected ray that
+  reaches sky takes the last frame (colortex5) at that sky point 800 blocks out when on screen and not behind
+  anything, else the sky map plus the analytic glow seen from the water. Backup .before_fwlight. test33 (12, 14).
+- Smoke (user: smoke and star glow, to look like the film): each burst leaves a gaussian smoke cloud at its real centre,
+  0.63 x its stars' spread, then spreading 50 blocks^2/s, drifting on WIND (1.5, 0, 0.6) b/s, thinning over 40 s
+  (-Pfwcine.smoke 1500). Each shot is seeded with smoke its shells left 12-42 s earlier (a show in progress). The
+  renderer lights each cloud from the other bursts (its own glow is the halo) and passes up to 48 (fw_smoke_pos/col/ext);
+  the shader integrates the gaussian exactly along each ray (erf), breaks it into wisps with 3D noise fixed to the cloud,
+  hides what is behind (FW_SMOKE_EXTINCTION 1.5) and glows (FW_SMOKE_SCATTER 0.02, plus 2.2/1.8/1.5 x the sky behind
+  for the city's light). Also in water reflections.
+- Star glow: FW_SPARK_EMISSION 3.5 -> 8 (gbuffers_all_translucent, backup .before_starglow) and BLOOM_INTENSITY 2.00 in
+  photon_v1.4_fw.txt (backup .before_starglow): Photon mixes 12% x intensity of a wide blur in. test37 (16, 19).
+- Smoke jump (user: the wave's cloud jumped and grew at once): a burst did not light its own smoke, so its cloud stayed
+  dark until a later burst nearby lit it, full size (plane at 3.83 s over the wave). Now its own light counts at 0.5
+  (OWN_LIGHT; the halo is the rest) and the cloud keeps the widest spread its stars reached. -Pfwcine.smokelog=true logs
+  each cloud per frame.
+- Smoke variety (fixed per cloud from where and when it was made): spread rate 0.6-1.5x, life 0.7-1.4x, amount
+  0.7-1.3x, wind 0.8-1.2x with a gust across +-0.5 b/s and a slight rise or sink, and drawn out along its drift
+  (1 + 0.02-0.05 x age times longer; anisotropic gaussian, still integrated exactly, wisps stretched with it). test39.
+- Smoke as a volume (user: the wave's cloud still grew; clouds too uniform and solid): each cloud was lit evenly (one
+  colour from the renderer), so a new burst nearby lifted its faint edge into view at once, and its shape was a round
+  gaussian with a flat noise pattern on it. Now the shader steps 12 times through each cloud a ray crosses: density is a
+  warped outline filled with finer streaks and gaps (3D noise fixed to the cloud), lit point by point by every burst
+  (a new burst lights the near side). Thins to nothing inside the step range (a cut showed as a hard circle).
+  FW_SMOKE_SCATTER 0.012, EXTINCTION 0.8. Lights and clouds are copied into arrays and looped (unrolled per light and
+  cloud, the shader never finished compiling). Render time unchanged. test43.
+- Burst light rise (user: too sudden and glitchy; reference video of a real show: light builds over ~1.5-2 s, falls
+  over ~2.5 s): the flash (1.5x, 0.1-block-narrow light) made a hot white ball for 4 frames before the stars showed.
+  Flash off (-Pfwcine.flash), the stars' light rises over RISE 1.2 s (ease-out), light at least 8 blocks wide.
+- Smoke by shell size (user): amount = (shell width / 225)^2, kept to 0.33-3 (round shells are 170-340 wide, shapes
+  120-270; the burst log line now gives each shell's width and smoke), seeds too; -Pfwcine.smoke 1100. test45.
+- Full reshoot film21: 08_aerial and 11_reach washed out. 11 (12 deg lens, 6 shells at one spot): the whole frame was
+  inside a burst's glow, and seeded smoke stacked per shell. Glow + smoke light now ease off toward FW_GLOW_CAP 2 x the
+  sky behind; shells at one spot share one seed. film22: 08 (camera flies through the show) still went orange/white/
+  green; isolated by renders with surface light off and with smoke off: the camera sat inside lit smoke, plus bursts
+  right over the city. Smoke and air glow now start FW_NEAR 60 blocks from the camera (smoke fades in over 40-120),
+  burst light on surfaces eases off toward FW_LIGHT_CAP 0.6, air glow FW_SCATTER_I 0.000015 with halo 1.8 w + 10
+  (lit smoke does most of it now). film23 = this: all 19 shots, no repeated frames, sent.
 
 ## Status
 - [ ] RENDERING film8 since 07:44 (`sh cine/render_all.sh D:/tokyo-mc-data/cinegame/cine-out/film8 <gw.sh>`,

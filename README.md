@@ -5,7 +5,7 @@ A Fabric mod for Minecraft 26.4 that turns anything you build into a firework.
 1. Craft a **Firework Wand**.
 2. **Left click** a block to set corner 1, **right click** a block to set corner 2. While you hold the wand, the selection shows as an outlined box, like a structure block.
 3. Run **`/fireworkstar`**. You get a **Build Firework Star** with the build stored in it.
-4. Craft it into a rocket the usual way (paper + gunpowder + stars). When the rocket goes off, the sparks fly out into the shape of your build, in its colours, then sink and fade like any other firework.
+4. Craft it into a rocket the usual way (paper + gunpowder + stars). When the rocket goes off, the sparks coast out into the shape of your build, in its colours, hold it for a few seconds, then thin out like a display shell.
 
 ## Command
 
@@ -27,9 +27,12 @@ Limits: each side of the selection can be up to 256 blocks, and a star holds up 
 - **Facing:** the side of the build you were facing when you ran the command is the front. When the rocket explodes, the shape turns so every player sees the front, like pixel art in the sky.
 - **Colours:** each block becomes a spark in the average colour of its texture, including grass and leaf tints, as your own resource pack shows it.
 - **Dark blocks:** very dark colours (black wool, coal, deepslate) are lifted to a dark grey, because fireworks glow and pure black would vanish against the night sky.
-- **Spark size:** sparks are vanilla-sized by default, so builds with more blocks look more detailed. `/fireworkwand sparksize scaled` sizes them to the star's scale instead, so any build reads as a solid shape; `/fireworkwand sparksize vanilla` switches back. It's a setting of your own game, saved in `config/fireworkwand-client.json`.
-- **Big builds:** a single shape spawns at most about 9,000 sparks (Minecraft has a particle cap). Bigger builds show a random sample; with scaled sparks, the sparks get bigger so the shape still reads as solid.
-- **Viewing distance:** vanilla only shows fireworks within 64 blocks. Rockets carrying build stars are visible from 160 blocks (or the server's view distance, if lower), so you can stand back far enough to see a big build at true size.
+- **Motion:** the stars coast out, slowing hard as they near their spot (about 1½ seconds), hold the shape for 2 seconds or so, then go out one by one with short tails, so the shape thins out in place (about 5 seconds in all). With a trail, stars streak as they fly out. `/fireworkwand style classic` switches back to vanilla motion: the shape sinks and fades within about 3 seconds.
+- **Spark size:** sparks are vanilla-sized by default, so builds with more blocks look more detailed. `/fireworkwand sparksize scaled` sizes them to the star's scale instead, so any build reads as a solid shape. Far sparks are never drawn smaller than about 2 pixels.
+- **Colours:** `/fireworkwand colors vivid` makes the block colours purer and brighter, like burning stars; `block` (the default) keeps each block's own colour.
+- **Big builds:** a single shape spawns at most about 9,000 sparks (Minecraft's particle limit is 16,384 for all of them). Bigger builds show a random sample; with scaled sparks, the sparks get bigger so the shape still reads as solid. `/fireworkwand sparks festival` shows every block of a build (up to 32,768) and lets build sparks go past Minecraft's limit, up to 120,000 at once; it needs a strong computer.
+- **Viewing distance:** vanilla only shows fireworks within 64 blocks. Build stars are seen from up to 512 blocks: the server sends each burst to every player in that range. A burst past about 70% of your render distance is drawn nearer and smaller, so it looks the same size but isn't hidden by fog. The catch is that it can then appear in front of buildings that should hide it.
+- **Your settings:** all `/fireworkwand` settings belong to your own game, are saved in `config/fireworkwand-client.json`, and only change what you see. Run `/fireworkwand <setting>` to see the current value.
 
 ## Effects
 

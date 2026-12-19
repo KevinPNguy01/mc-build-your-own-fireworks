@@ -8,7 +8,7 @@ The mod is tested end to end inside a real Minecraft client by a small dev-only 
 ./gradlew runSelftest
 ```
 
-A Minecraft window opens, runs for about two minutes and closes itself.
+A Minecraft window opens, runs for about three minutes and closes itself.
 
 | Output | Where |
 |---|---|
@@ -27,10 +27,10 @@ A Minecraft window opens, runs for about two minutes and closes itself.
 2. **Setup.** Sets midnight and clear weather, puts the player at the origin facing north, builds a pixel heart and a small house, and gives the player a wand with the heart selected.
 3. **Selection screenshot** (`fw_01_selection`): the outline around the heart with the HUD visible.
 4. **Checks and launches.** On the server thread, runs the real `/fireworkstar` command as the player, takes the star from the inventory, checks its data, crafts real rockets through the server's recipe manager, and launches them.
-5. **Follow each rocket.** Keeps the camera on the rocket, hides the HUD, and takes screenshots every 6 ticks from tick 30 to 78 after launch, logging the particle count and FPS with each. After 95 ticks the next scenario starts.
+5. **Follow each rocket.** Keeps the camera on the rocket, hides the HUD, and takes screenshots every 6 ticks from tick 30 to 78 after launch, then every 12 ticks to 138 (the show style holds and thins out over about 5 seconds), logging the particle count and FPS with each. After 150 ticks the next scenario starts.
 6. **Finish.** Logs the summary and closes the game.
 
-The harness also turns off two things that would get in the way: pausing when the window loses focus, and vanilla's 30 FPS cap after a minute without input (which would make later scenes look slow).
+The harness also turns off what would get in the way: pausing when the window loses focus, vanilla's 30 FPS cap after a minute without input (which would make later scenes look slow), V-Sync and the frame cap (so the logged FPS shows what the fireworks cost).
 
 It has a 7.5-minute safety timeout (9,000 ticks): if a step never finishes, it logs a failure and closes the game instead of hanging.
 
@@ -52,6 +52,7 @@ It has a 7.5-minute safety timeout (9,000 ticks): if a step never finishes, it l
 | rocket A carries the heart | The rocket recipe copies the build onto the rocket |
 | rocket B: explosion 0 vanilla, 1 house | Mixed rockets keep the right explosion indices |
 | spark size set to vanilla / scaled by client command | `/fireworkwand sparksize` is registered and changes the setting. The run starts on `vanilla` and ends on it, so the run directory is left on the default. |
+| far burst (400 blocks) reached the client | A build burst well past the rocket's tracking range still reaches the player through `BuildBurstPayload` |
 
 It also logs the tooltips of a star, a star with effects and a mixed rocket.
 
@@ -77,25 +78,31 @@ It also logs the tooltips of a star, a star with effects and a mixed rocket.
 | `20_pig_auto_scaled` | Pig | 28×17×13 | `/fireworkstar` | 35 | Scaled sparks |
 | `21_panda_trail_scaled` | Panda, trail | 26×18×15 | `/fireworkstar` | 35 | Scaled sparks |
 | `22_castle_auto_scaled` | Castle | 57×29×57 | `/fireworkstar` | 35 | Scaled sparks, sampled |
+| `23_castle_classic` | Castle | 57×29×57 | `/fireworkstar` | 35 | `/fireworkwand style classic`: vanilla motion |
+| `24_landscape_festival` | Pixel-art sunset | 160×90×1 | `/fireworkstar 0.25` | 45 | `/fireworkwand sparks festival`: every block, past vanilla's particle limit |
+| `25_whale_vivid` | Whale | | `/fireworkstar 1` | 70 | `/fireworkwand colors vivid` |
+| `30_castle_far` | Castle | 57×29×57 | `/fireworkstar 3` | 400 | Past the 160-block tracking range: the burst must arrive by the server's build-burst message. The launch chunk is forceloaded so the rocket flies. Checks that build sparks were made. |
 | (no launch) | Solid stone | 110×30×110 | `/fireworkstar` | | Must be refused |
 
-Scenarios up to 18 use vanilla-sized sparks (the default). Each scenario checks that the star was made and that the rocket carries the build.
+Scenarios up to 18 and from 23 use vanilla-sized sparks (the default). All but 23 use the show style (the default). Each settings scenario changes the setting with the client command and changes it back afterwards. Each scenario checks that the star was made and that the rocket carries the build.
 
 ## Latest results
 
 All checks passed (`failures=0`) on Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Java 25, Windows 10.
 
-| Scenario | Blocks | Capture | Sparks in the air | FPS |
+| Scenario | Blocks | Capture | Peak sparks (with tails and streaks) | Lowest FPS |
 |---|---|---|---|---|
-| Pig (any scale) | 779 | 1–2 ms | 779 | 60 |
-| Panda | 927 | 2 ms | 927 (4,900–6,700 with trail) | 60 |
-| Fox | 496 | 1 ms | 496 | 60 |
-| Whale | 1,757 | 5 ms | 1,757 | 60 |
-| Castle | 9,585 | 4–5 ms | about 9,000 | 60 |
-| Landscape | 14,400 | 2 ms | about 9,100 | 60 |
+| Pig (any scale) | 779 | 0–3 ms | about 2,200 | 1,520 |
+| Panda, plain / trail | 927 | 1–2 ms | 2,762 / 8,076 | 1,790 / 870 |
+| Fox, twinkle | 496 | 1 ms | 1,512 | 1,830 |
+| Whale | 1,757 | 1–5 ms | 4,800 | 1,290 |
+| Castle, show | 9,585 | 3–7 ms | 11,900 | 610 |
+| Castle, classic | 9,585 | | 9,004 | 790 |
+| Castle, 400 blocks away | 9,585 | 3 ms | 12,100 | 540 |
+| Landscape, normal / festival | 14,400 | 1–2 ms | 11,600 / 26,700 | 550 / 313 |
 | 110×30×110 solid | (refused) | 29 ms | | |
 
-60 FPS is the frame cap in these runs, so they show the mod stays under the cap, not how much headroom is left.
+FPS is uncapped (V-Sync off) and is Minecraft's once-a-second average, so it lags the screenshot a little. These numbers are from a fast desktop; slower computers have less headroom, especially with festival sparks.
 
 ## Bugs the tests caught
 

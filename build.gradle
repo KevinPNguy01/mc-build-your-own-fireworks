@@ -135,7 +135,7 @@ loom {
 			vmArg "-Dfwcine.enabled=true"
 			vmArg "-Xmx" + (project.findProperty("fwcine.heap") ?: "12G")
 			programArgs "--width", (project.findProperty("fwcine.width") ?: "1920").toString(), "--height", (project.findProperty("fwcine.height") ?: "1080").toString()
-			["shots", "only", "out", "world", "mode", "settle", "probe", "rd", "preroll", "lock", "light", "flash", "smoke", "smokelog"].each { k ->
+			["shots", "only", "out", "world", "mode", "settle", "probe", "rd", "preroll", "lock", "light", "flash", "smoke", "smokelog", "modonly"].each { k ->
 				def v = project.findProperty("fwcine." + k)
 				if (v != null) vmArg "-Dfwcine.${k}=${v}"
 			}

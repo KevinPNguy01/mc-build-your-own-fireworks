@@ -217,7 +217,15 @@ public final class Cine implements ClientModInitializer {
 	private static final double[] WIND = {1.5, 0, 0.6};
 	private static final double SMOKE_SPREAD = 50, SMOKE_LIFE = 40;
 	/** How much smoke a shell leaves (-Pfwcine.smoke). */
-	private static final double SMOKE = Double.parseDouble(System.getProperty("fwcine.smoke", "1100"));
+	/**
+	 * -Pfwcine.modonly=true films what the mod itself does with each shell: every film-only change is left out (exact
+	 * and changing colours, star size, coasting, sinking, streaks, burn time, the larger spark and particle caps, the
+	 * minimum on-screen size, light and smoke). Exact colours go to the nearest of the common coloured blocks, as a
+	 * player would pick them. Bursts are still filmed beyond the 160 blocks a build-star rocket is seen from in game.
+	 */
+	public static final boolean MOD_ONLY = Boolean.getBoolean("fwcine.modonly");
+
+	private static final double SMOKE = Double.parseDouble(System.getProperty("fwcine.smoke", MOD_ONLY ? "0" : "1100"));
 	private static final boolean SMOKE_LOG = Boolean.getBoolean("fwcine.smokelog");
 	/** Width of a shell that leaves the standard amount of smoke, in blocks (a typical round shell in this film). */
 	private static final double SMOKE_SHELL_REF = 225;
@@ -229,7 +237,7 @@ public final class Cine implements ClientModInitializer {
 	 * in proportion to how many stars it has and how much of each one still glows, levelling off toward STARS_FULL
 	 * for the densest shapes (thousands of stars), which would otherwise wash the whole frame out.
 	 */
-	private static final double LIGHT = Double.parseDouble(System.getProperty("fwcine.light", "40000"));
+	private static final double LIGHT = Double.parseDouble(System.getProperty("fwcine.light", MOD_ONLY ? "0" : "40000"));
 	private static final double STARS_REF = 400, STARS_FULL = 1200;
 	/**
 	 * How much of a fresh star's light the vanilla spark sprite gives at each step of its life (spark_7 down to
@@ -408,6 +416,10 @@ public final class Cine implements ClientModInitializer {
 		int[] hex = null;
 		for (int i = 0; i < colors.size(); i++) {
 			if (!colors.get(i).startsWith("#")) continue;
+			if (MOD_ONLY) {
+				colors.set(i, Shapes.nearestBlock(Integer.parseInt(colors.get(i).substring(1), 16)));
+				continue;
+			}
 			if (hex == null) {
 				hex = new int[colors.size()];
 				java.util.Arrays.fill(hex, -1);
@@ -416,7 +428,7 @@ public final class Cine implements ClientModInitializer {
 			colors.set(i, STAND_INS[i % STAND_INS.length]);
 		}
 		int[][][] henka = null;
-		if (o.has("henka")) {
+		if (o.has("henka") && !MOD_ONLY) {
 			JsonArray h = o.getAsJsonArray("henka");
 			// one schedule for every star, or a list of schedules, one per palette index
 			boolean perPalette = h.size() > 0 && h.get(0).getAsJsonArray().size() > 0 && h.get(0).getAsJsonArray().get(0).isJsonArray();
@@ -563,13 +575,13 @@ public final class Cine implements ClientModInitializer {
 
 	public static int particleCap() {
 		Cine c = instance;
-		return c == null ? 0 : c.cap;
+		return c == null || MOD_ONLY ? 0 : c.cap;
 	}
 
 	/** The size the mod picked for a shell's stars, replaced by the filmed shell's own star size. */
 	public static float starSize(float modSize) {
 		Cine c = instance;
-		return c == null || c.exploding == null ? modSize : c.exploding.star;
+		return c == null || c.exploding == null || MOD_ONLY ? modSize : c.exploding.star;
 	}
 
 	/** Every build spark passes here as it is set up: stars of a streaking shell get a tail. */
@@ -580,6 +592,7 @@ public final class Cine implements ClientModInitializer {
 			c.glowing.sparks.add(spark);
 			c.sparkGlow.put(spark, c.glowing);
 		}
+		if (MOD_ONLY) return;
 		Look look = c.exploding.look;
 		ParticleAccessor p = (ParticleAccessor) spark;
 		if (look.life() > 0) spark.setLifetime((int) Math.round(look.life() * (0.9 + 0.2 * Math.random())));
@@ -650,7 +663,7 @@ public final class Cine implements ClientModInitializer {
 	/** A star's colour: the shell's exact colour for its palette index, if it has one. */
 	public static int starColor(int rgb) {
 		Cine c = instance;
-		if (c == null || c.exploding == null) return rgb;
+		if (c == null || c.exploding == null || MOD_ONLY) return rgb;
 		Look look = c.exploding.look;
 		if (look.henka() != null) return look.henka()[c.palette % look.henka().length][0][1];
 		if (look.hex() != null && c.palette < look.hex().length && look.hex()[c.palette] >= 0) return look.hex()[c.palette];
@@ -710,7 +723,7 @@ public final class Cine implements ClientModInitializer {
 	/** A spark's drawn size: its own, but never less than {@code min_px} pixels. */
 	public static float screenSize(double x, double y, double z, float size) {
 		Cine c = instance;
-		if (c == null || c.pose == null) return size;
+		if (c == null || c.pose == null || MOD_ONLY) return size;
 		Pose p = c.pose;
 		double dist = Math.sqrt((x - p.x()) * (x - p.x()) + (y - p.y()) * (y - p.y()) + (z - p.z()) * (z - p.z()));
 		// quadSize is a half-width: a quad of size s is 2s across
@@ -827,6 +840,9 @@ public final class Cine implements ClientModInitializer {
 					mc.options.pauseOnLostFocus = false;
 					if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
 					ClientConfig.setSparkSize(ClientConfig.SparkSize.SCALED);
+					// the film moves and sizes its stars itself, and keeps every star of its shapes (they are already
+					// sized to the screen by their "cells"); mod-only films the mod's own look
+					ClientConfig.filmOverride(MOD_ONLY ? null : 60000);
 					command(mc, "gamemode spectator");
 					command(mc, "gamerule advance_time false");
 					command(mc, "gamerule advance_weather false");

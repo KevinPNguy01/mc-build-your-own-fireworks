@@ -5,6 +5,7 @@
 	"mixins": [
 		"ChunkMapMixin",
 		"FireworkExplosionMixin",
+		"FireworkRocketEntityMixin",
 		"FireworkRocketRecipeMixin",
 		"FireworksMixin"
 	],

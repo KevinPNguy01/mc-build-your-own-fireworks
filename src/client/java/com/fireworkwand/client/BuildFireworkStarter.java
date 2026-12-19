@@ -19,12 +19,24 @@ import net.minecraft.world.phys.Vec3;
 
 /** Like vanilla's FireworkParticles.Starter, but for build-shaped explosions. */
 public class BuildFireworkStarter extends NoRenderParticle {
-	/** Most sparks one shape spawns. Vanilla particle groups hold 16384 in total. */
-	static final int SPARK_BUDGET = 9000;
-	/** Roughly how many trail sparks one shape may add every other tick. */
+	/** Roughly how many trail sparks one shape may add every other tick (classic style). */
 	static final int TRAIL_BUDGET = 500;
+	/** Show style: about how many stars of one shape streak (trail) and leave a tail as they come apart. */
+	static final int STREAK_BUDGET = 400, TAIL_BUDGET = 1500;
+	/**
+	 * Show style: a burst further than this share of the render distance is drawn closer and smaller, the same size on
+	 * screen, so fog and the far plane don't hide it (sent from up to {@link com.fireworkwand.BuildBurstPayload#RANGE}).
+	 */
+	static final double NEAR_SHARE = 0.7;
 
 	public record Pending(int explosionIndex, FireworkExplosion explosion, BuildShape shape) {
+	}
+
+	/** Build sparks made since the game started (for tests). */
+	private static long sparksMade;
+
+	public static long sparksMade() {
+		return sparksMade;
 	}
 
 	private final ParticleEngine engine;
@@ -86,6 +98,17 @@ public class BuildFireworkStarter extends NoRenderParticle {
 		return (r << 16) | (g << 8) | b;
 	}
 
+	/**
+	 * A burning star is purer and brighter than a block's average colour: saturation up by half, and the value pulled
+	 * toward full. Greys stay grey.
+	 */
+	static int vivid(int rgb) {
+		float[] hsv = java.awt.Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
+		float s = Math.min(1.0F, hsv[1] * 1.5F);
+		float v = 1.0F - (1.0F - hsv[2]) * 0.45F;
+		return java.awt.Color.HSBtoRGB(hsv[0], s, v) & 0xFFFFFF;
+	}
+
 	private void explode(Pending pending) {
 		BuildShape shape = pending.shape();
 		FireworkExplosion explosion = pending.explosion();
@@ -107,37 +130,60 @@ public class BuildFireworkStarter extends NoRenderParticle {
 		double rx = -fz, rz = fx;
 
 		int[] colors = new int[shape.palette().size()];
+		boolean vivid = ClientConfig.colors() == ClientConfig.Colors.VIVID;
 		for (int i = 0; i < colors.length; i++) {
-			colors[i] = glow(BlockColorSampler.colorOf(shape.palette().get(i)));
+			int c = BlockColorSampler.colorOf(shape.palette().get(i));
+			colors[i] = glow(vivid ? vivid(c) : c);
 		}
 		IntList fades = explosion.fadeColors();
 
+		// A far burst is drawn nearer, scaled down by the same factor: from here it looks the same.
+		double bx = x, by = y, bz = z;
 		float scale = shape.scale();
+		boolean show = ClientConfig.style() == ClientConfig.Style.SHOW;
+		if (ClientConfig.showDrawing()) {
+			double dist = Math.sqrt(cam.distanceToSqr(x, y, z));
+			double near = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * NEAR_SHARE;
+			if (dist > near) {
+				double f = near / dist;
+				bx = cam.x + (x - cam.x) * f;
+				by = cam.y + (y - cam.y) * f;
+				bz = cam.z + (z - cam.z) * f;
+				scale *= (float) f;
+			}
+		}
 		double cx = (shape.sizeX() - 1) / 2.0, cy = (shape.sizeY() - 1) / 2.0, cz = (shape.sizeZ() - 1) / 2.0;
-		float keep = Math.min(1.0F, SPARK_BUDGET / (float) count);
+		float keep = Math.min(1.0F, ClientConfig.sparksPerShape() / (float) count);
 		// Scaled sparks: sized to the block spacing, and bigger when a huge build is sampled, so the shape reads as
 		// solid. Vanilla sparks (the default) keep their own size: 0 tells the spark to leave it alone.
 		float size = ClientConfig.sparkSize() == ClientConfig.SparkSize.SCALED
 				? Math.max(0.06F, Math.min(1.2F, scale * 0.65F / (float) Math.sqrt(keep)))
 				: 0;
 		float trailChance = Math.min(1.0F, TRAIL_BUDGET / (count * keep));
+		int rich = ClientConfig.sparks() == ClientConfig.Sparks.FESTIVAL ? 4 : 1;
+		float streakChance = Math.min(1.0F, STREAK_BUDGET * rich / (count * keep));
+		float tailChance = Math.min(1.0F, TAIL_BUDGET * rich / (count * keep));
 
 		for (int i = 0; i < count; i++) {
 			if (keep < 1.0F && random.nextFloat() >= keep) continue;
 			double lx = (shape.x(i) - cx) * scale;
 			double ly = (shape.y(i) - cy) * scale;
 			double lz = (shape.z(i) - cz) * scale;
-			double tx = x + rx * lx + fx * lz;
-			double ty = y + ly;
-			double tz = z + rz * lx + fz * lz;
+			double tx = bx + rx * lx + fx * lz;
+			double ty = by + ly;
+			double tz = bz + rz * lx + fz * lz;
 
-			Particle particle = engine.createParticle(FireworkWand.BUILD_SPARK, x, y, z, 0, 0, 0);
+			Particle particle = engine.createParticle(FireworkWand.BUILD_SPARK, bx, by, bz, 0, 0, 0);
 			if (!(particle instanceof BuildSparkParticle spark)) return; // group is full
+			sparksMade++;
 			Integer fade = fades.isEmpty() ? null : fades.getInt(random.nextInt(fades.size()));
 			spark.configure(tx, ty, tz, size, colors[shape.paletteIndex(i)], fade, explosion.hasTrail(), explosion.hasTwinkle(), trailChance);
+			if (show) {
+				spark.show(explosion.hasTrail() && random.nextFloat() < streakChance, random.nextFloat() < tailChance);
+			}
 		}
 
 		int flash = colors.length > 0 ? colors[0] : 0xFFFFFF;
-		engine.createParticle(ColorParticleOption.create(ParticleTypes.FLASH, flash), x, y, z, 0, 0, 0);
+		engine.createParticle(ColorParticleOption.create(ParticleTypes.FLASH, flash), bx, by, bz, 0, 0, 0);
 	}
 }

@@ -1,6 +1,6 @@
 # Firework Wand: user guide
 
-Firework Wand turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks fly out into the shape of your build, in its colours, then sink and fade like any other firework.
+Firework Wand turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks coast out into the shape of your build, in its colours, hold it for a few seconds, then thin out like a display shell.
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -138,18 +138,28 @@ A rocket lists each star: build stars by their build, vanilla stars by their sha
 
 ## How the explosion looks
 
-The sparks move and fade exactly like vanilla firework sparks; they're just aimed so that each one comes to rest at its place in the shape.
+By default (the **show** style) the sparks move like the stars of a display shell:
 
 | Time | What happens |
 |---|---|
-| 0 to about 1.2 s | Every spark flies out from the centre, fast at first and slowing down. The shape is sharp after about a second. |
-| From about 1.2 s | The shape sinks slowly while the sparks fade; with a fade colour, they change colour. |
-| About 2.4 to 3 s | The sparks disappear. |
+| 0 to about 1.5 s | Every star is thrown out from the centre and coasts: air drag slows it hard at first, then it drifts the last bit to its place. |
+| About 1.5 to 3.5 s | The shape holds, still and sharp; with a fade colour, the stars change colour. |
+| About 3.5 to 5.5 s | The stars go out one by one, each leaving a short tail, so the shape thins out in place. |
+
+Far sparks are never drawn smaller than about 2 pixels, so a distant shape doesn't break up into nothing.
+
+The **classic** style moves the sparks exactly like vanilla firework sparks, just aimed so each comes to rest at its place: the shape is sharp after about a second, then sinks slowly while the sparks fade, and is gone after 2.4 to 3 seconds.
+
+| Command | Effect |
+|---|---|
+| `/fireworkwand style` | Shows the current style |
+| `/fireworkwand style show` | Coast, hold, thin out (the default) |
+| `/fireworkwand style classic` | Vanilla firework motion |
 
 - **Facing each viewer:** the shape turns around the vertical axis so every player sees its front, wherever they stand. Each player's game works this out from where their camera is when the rocket explodes.
 - **Colours:** each block becomes a spark in the average colour of its textures, as **your** resource pack draws them. Grass, leaves and other tinted blocks use their tint, and the tinted faces count extra, so a grass block reads as green rather than dirt brown.
 - **Dark blocks:** fireworks glow, and pure black would be invisible against the night sky. Very dark colours (black wool, coal, deepslate) are lifted to a visible dark grey; bright and mid colours stay as they are.
-- **Trail:** sparks leave short glowing trails during the first half of their life, as in vanilla. Very large builds get fewer trail sparks per block, so the total stays reasonable.
+- **Trail:** in the show style, stars streak as they fly out. In the classic style, sparks leave short glowing trails during the first half of their life, as in vanilla. Very large builds get fewer trails per block, so the total stays reasonable.
 - **Twinkle:** after the first third of their life, sparks blink on and off, and the rocket plays the twinkle sound, as in vanilla.
 - **Sound:** build stars use the large-blast sound.
 
@@ -165,7 +175,23 @@ If you'd rather see builds as solid shapes, switch to **scaled** sparks. Each sp
 | `/fireworkwand sparksize vanilla` | Vanilla-sized sparks (the default) |
 | `/fireworkwand sparksize scaled` | Sparks sized to the star's scale |
 
-This is a setting of **your** game, not the server's: it's saved in `config/fireworkwand-client.json`, works on any server, and only changes what you see. Other players keep their own setting.
+### Colours
+
+| Command | Effect |
+|---|---|
+| `/fireworkwand colors block` | Each block's average colour (the default) |
+| `/fireworkwand colors vivid` | The same colours, purer and brighter, like burning stars. Greys stay grey. |
+
+### Spark count
+
+| Command | Effect |
+|---|---|
+| `/fireworkwand sparks normal` | Up to about 9,000 sparks per shape (the default) |
+| `/fireworkwand sparks festival` | Every block of a build, up to 32,768 sparks per shape, and up to 120,000 build sparks at once |
+
+Minecraft itself can only show 16,384 particles of this kind at once, and every spark costs some frame time. **Festival** lets build sparks go past that limit. On a fast computer a 14,400-spark shape (with its tails, about 27,000 sparks at the peak) still ran at over 300 FPS, but a slower computer or several huge shapes at once can drop your frame rate a lot.
+
+All of these are settings of **your** game, not the server's: they're saved in `config/fireworkwand-client.json`, work on any server, and only change what you see. Other players keep their own settings.
 
 ## Choosing a scale
 
@@ -192,11 +218,15 @@ Rules of thumb:
 |---|---|---|
 | Selection size | 256 blocks on each side | The command refuses and tells you the size. |
 | Blocks in one star | 32,768 (about 160 KB of item data) | The command refuses and suggests `surface` or a smaller area. A solid 110×30×110 block is too big even in `surface` mode. |
-| Sparks shown per shape | about 9,000 | Bigger builds show a random sample of their blocks. With scaled sparks, the sparks get bigger so the shape still looks solid. |
-| Viewing distance | 160 blocks, or the server's view distance if smaller | Further away, the rocket isn't sent to your game, so you don't see the explosion. Vanilla fireworks are only visible within 64 blocks. |
+| Sparks shown per shape | about 9,000 (32,768 with [festival sparks](#spark-count)) | Bigger builds show a random sample of their blocks. With scaled sparks, the sparks get bigger so the shape still looks solid. |
+| Viewing distance | 512 blocks | The server sends each build burst to every player within 512 blocks. You see the rocket rise only within 160 blocks (or the server's view distance, if smaller). Vanilla fireworks are only visible within 64 blocks. |
 | Loaded area | The whole selection must be loaded | Move closer and run the command again. |
 
-Minecraft can only show 16,384 particles of this kind at once. Several huge shapes exploding together, or a huge shape with a trail, can hit that cap; Minecraft then drops some new sparks at random.
+Minecraft can only show 16,384 particles of this kind at once. Several huge shapes exploding together, or a huge shape with a trail, can hit that cap; Minecraft then drops some new sparks at random. [Festival sparks](#spark-count) raise the cap for build sparks.
+
+A burst further away than about 70% of your render distance is drawn nearer and smaller, so it looks the same size and isn't hidden by distance fog. It can then show in front of buildings that should hide it.
+
+A rocket only flies while its chunk is loaded, so someone (or a forceloaded chunk) has to be near the launch site.
 
 ## Multiplayer
 
@@ -216,4 +246,4 @@ Minecraft can only show 16,384 particles of this kind at once. Several huge shap
 | "The build shows N blocks; a star holds at most 32768" | Select a smaller area, use a smaller part of the build, or make several stars. |
 | The shape is mirrored or shows its back | Run the command again while facing the side you want as the front. |
 | Black parts look grey | That's on purpose, so they stay visible at night. |
-| The explosion doesn't appear | Get within 160 blocks of the rocket and check the server's view distance. In daylight, fireworks are much harder to see. |
+| The explosion doesn't appear | Get within 512 blocks of the rocket. The launch site must be loaded, by a player near it or a forceloaded chunk. In daylight, fireworks are much harder to see. |

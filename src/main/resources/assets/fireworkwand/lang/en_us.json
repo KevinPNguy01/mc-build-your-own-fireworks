@@ -19,6 +19,16 @@
   "fireworkwand.command.created": "Made a Build Firework Star: %s, scale %s, %s.",
   "fireworkwand.sparksize.vanilla": "vanilla (same size as normal firework sparks)",
   "fireworkwand.sparksize.scaled": "scaled (sized to the star's scale)",
-  "fireworkwand.sparksize.current": "Build firework spark size: %s",
-  "fireworkwand.sparksize.set": "Build firework spark size set to %s"
+  "fireworkwand.style.show": "show (stars coast out, hold the shape, then thin out with short tails)",
+  "fireworkwand.style.classic": "classic (stars sink and fade like a vanilla firework)",
+  "fireworkwand.colors.block": "block (each block's average colour)",
+  "fireworkwand.colors.vivid": "vivid (block colours, purer and brighter)",
+  "fireworkwand.sparks.normal": "normal (up to 9,000 sparks per shape)",
+  "fireworkwand.sparks.festival": "festival (every block of a build, up to 120,000 sparks at once; needs a strong computer)",
+  "fireworkwand.setting.sparksize": "Build firework spark size",
+  "fireworkwand.setting.style": "Build firework style",
+  "fireworkwand.setting.colors": "Build firework colours",
+  "fireworkwand.setting.sparks": "Build firework sparks",
+  "fireworkwand.setting.current": "%s: %s",
+  "fireworkwand.setting.set": "%s set to %s"
 }

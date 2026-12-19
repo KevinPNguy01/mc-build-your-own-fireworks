@@ -59,6 +59,11 @@ public class SelfTest implements ClientModInitializer {
 	private BlockPos origin;
 	private Vec3 lastRocketPos;
 	private int rocketTick = -1;
+	/** Ticks a scenario runs from launch (show-style shapes hold for about 5 seconds). */
+	private static final int END_TICK = 150;
+	/** How far the far scenario launches, in blocks. */
+	private static final int FAR = 400;
+	private long farSparksBefore;
 	private String shotPrefix;
 	private final List<Runnable> afterRocket = new ArrayList<>();
 
@@ -76,6 +81,9 @@ public class SelfTest implements ClientModInitializer {
 		if (mc.options.inactivityFpsLimit().get() != net.minecraft.client.InactivityFpsLimit.MINIMIZED) {
 			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
 		}
+		// Uncapped, so the logged FPS shows what build fireworks cost.
+		if (mc.options.enableVsync().get()) mc.options.enableVsync().set(false);
+		if (mc.options.framerateLimit().get() != 260) mc.options.framerateLimit().set(260);
 		// Never hang: give up after 3 minutes of game time.
 		if (++totalTicks > 9000 && phase < 4) {
 			LOG.info("FAIL timed out in phase {}", phase);
@@ -356,12 +364,28 @@ public class SelfTest implements ClientModInitializer {
 		});
 	}
 
+	/**
+	 * A scenario with client settings changed first ({@code "style classic"}: {@code /fireworkwand style classic}) and
+	 * put back after (the second list).
+	 */
+	private void scenario(Minecraft mc, String name, String key, String args, int distance, boolean trail, boolean twinkle,
+			List<String> settings, List<String> restore) {
+		afterRocket.add(() -> {
+			for (String s : settings) clientCommand(mc, "fireworkwand " + s);
+			scenarioOnServer(mc, name, key, args, distance, trail, twinkle);
+		});
+		afterRocket.add(() -> {
+			for (String s : restore) clientCommand(mc, "fireworkwand " + s);
+			rocketTick = END_TICK - 1; // nothing to launch: move on
+		});
+	}
+
 	private void scenarioOnServer(Minecraft mc, String name, String key, String args, int distance, boolean trail, boolean twinkle) {
 		onServer(mc, player -> {
 			ItemStack star = starFor(player, key, args);
 			check(name + ": star made", star != null);
 			if (star == null) {
-				rocketTick = 94; // skip to the next scenario
+				rocketTick = END_TICK - 1; // skip to the next scenario
 				return;
 			}
 			ServerLevel level = player.level();
@@ -392,6 +416,20 @@ public class SelfTest implements ClientModInitializer {
 		scenario(mc, "20_pig_auto_scaled", "pig", "", 35, false, false, ClientConfig.SparkSize.SCALED);
 		scenario(mc, "21_panda_trail_scaled", "panda", "", 35, true, false, ClientConfig.SparkSize.SCALED);
 		scenario(mc, "22_castle_auto_scaled", "castle", "", 35, false, false, ClientConfig.SparkSize.SCALED);
+		// The other client settings, then back to the defaults.
+		scenario(mc, "23_castle_classic", "castle", "", 35, false, false, List.of("style classic"), List.of("style show"));
+		scenario(mc, "24_landscape_festival", "landscape", "0.25", 45, false, false, List.of("sparks festival"), List.of("sparks normal"));
+		scenario(mc, "25_whale_vivid", "whale", "1", 70, false, false, List.of("colors vivid"), List.of("colors block"));
+		// Far away: past the 160 blocks a rocket is tracked from, so only the server's build-burst message shows it.
+		afterRocket.add(() -> {
+			farSparksBefore = com.fireworkwand.client.BuildFireworkStarter.sparksMade();
+			scenarioOnServer(mc, "30_castle_far", "castle", "3", FAR, false, false);
+		});
+		afterRocket.add(() -> {
+			check("far burst (" + FAR + " blocks) reached the client",
+					com.fireworkwand.client.BuildFireworkStarter.sparksMade() > farSparksBefore);
+			rocketTick = END_TICK - 1;
+		});
 		afterRocket.add(() -> {
 			setSparkSize(mc, ClientConfig.SparkSize.VANILLA); // leave the run directory on the default
 			onServer(mc, player -> {
@@ -399,7 +437,7 @@ public class SelfTest implements ClientModInitializer {
 				check("110x30x110 solid block is refused", star == null);
 				TestScenes.clear(player.level(), built.get("toobig"));
 				// nothing to launch: move on
-				rocketTick = 94;
+				rocketTick = END_TICK - 1;
 			});
 		});
 	}
@@ -411,6 +449,9 @@ public class SelfTest implements ClientModInitializer {
 	private void launch(ServerLevel level, ItemStack rocket, String prefix, int distance) {
 		Fireworks fw = rocket.get(DataComponents.FIREWORKS);
 		if (fw != null) rocket.set(DataComponents.FIREWORKS, new Fireworks(1, fw.explosions()));
+		// a rocket only flies in a loaded chunk: keep a far launch site loaded, as a player standing there would
+		int cz = (origin.getZ() - distance) >> 4;
+		if (distance > 100) level.setChunkForced(origin.getX() >> 4, cz, true);
 		FireworkRocketEntity entity = new FireworkRocketEntity(level, origin.getX() + 0.5, origin.getY() + 1, origin.getZ() - distance - 0.5, rocket);
 		level.addFreshEntity(entity);
 		shotPrefix = prefix;
@@ -418,7 +459,8 @@ public class SelfTest implements ClientModInitializer {
 			if (!Minecraft.getInstance().gui.hud.isHidden()) Minecraft.getInstance().gui.hud.toggle();
 		});
 		rocketTick = 0;
-		lastRocketPos = entity.position();
+		// a far rocket isn't sent to the client: look where it will burst
+		lastRocketPos = distance > 100 ? entity.position().add(0, 25, 0) : entity.position();
 		LOG.info("launched {} at {}", prefix, entity.position());
 	}
 
@@ -433,11 +475,12 @@ public class SelfTest implements ClientModInitializer {
 			lastRocketPos = rocket.position();
 		}
 		if (lastRocketPos != null) lookAt(mc, lastRocketPos);
-		if (rocketTick >= 30 && rocketTick <= 78 && rocketTick % 6 == 0) {
+		// every 6 ticks while the shape forms, then every 12 while it holds and thins out
+		if (rocketTick >= 30 && (rocketTick <= 78 ? rocketTick % 6 == 0 : rocketTick <= 138 && rocketTick % 12 == 6)) {
 			shot(mc, shotPrefix + "_" + rocketTick);
 			LOG.info("particles at {} tick {}: {} fps={}", shotPrefix, rocketTick, mc.particleEngine.countParticles(), mc.getFps());
 		}
-		if (rocketTick == 95) {
+		if (rocketTick == END_TICK) {
 			rocketTick = -1;
 			if (afterRocket.isEmpty()) {
 				phase = 4;

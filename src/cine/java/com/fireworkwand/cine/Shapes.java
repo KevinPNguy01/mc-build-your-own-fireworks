@@ -32,11 +32,48 @@ public final class Shapes {
 			case "redstone" -> Blocks.REDSTONE_BLOCK.defaultBlockState();
 			case "lapis" -> Blocks.LAPIS_BLOCK.defaultBlockState();
 			default -> {
+				if (n.startsWith("wool_")) {
+					DyeColor wool = DyeColor.byName(n.substring(5), null);
+					if (wool != null) yield Blocks.WOOL.pick(wool).defaultBlockState();
+				}
 				DyeColor dye = DyeColor.byName(n, null);
 				if (dye == null) throw new IllegalArgumentException("unknown firework colour " + name);
 				yield Blocks.CONCRETE.pick(dye).defaultBlockState();
 			}
 		};
+	}
+
+	/**
+	 * Rough average texture colours of the common coloured blocks (concrete, wool and a few bright ones). The mod
+	 * samples the real textures; these only choose the block a player would reach for.
+	 */
+	private static final Object[][] BLOCK_COLOURS = {
+			{"white", 0xCFD5D6}, {"orange", 0xE06101}, {"magenta", 0xA9309F}, {"light_blue", 0x2389C7}, {"yellow", 0xF1AF15},
+			{"lime", 0x5EA918}, {"pink", 0xD5658E}, {"gray", 0x373A3E}, {"light_gray", 0x7D7D73}, {"cyan", 0x157788},
+			{"purple", 0x64209C}, {"blue", 0x2C2E8F}, {"brown", 0x603C20}, {"green", 0x495B24}, {"red", 0x8E2121},
+			{"black", 0x080A0F},
+			{"wool_white", 0xE9ECEC}, {"wool_orange", 0xF07613}, {"wool_magenta", 0xBD44B3}, {"wool_light_blue", 0x3AAFD9},
+			{"wool_yellow", 0xF8C527}, {"wool_lime", 0x70B919}, {"wool_pink", 0xED8DAC}, {"wool_light_gray", 0x8E8E86},
+			{"wool_cyan", 0x158991}, {"wool_purple", 0x792AAC}, {"wool_blue", 0x35399D}, {"wool_red", 0xA02722},
+			{"gold", 0xF6D03D}, {"glow", 0xAB8354}, {"silver", 0xACC7BE}, {"ice", 0x8DB4FA}, {"amethyst", 0x8562BF},
+			{"emerald", 0x2ACB58}, {"diamond", 0x62EDE4}, {"redstone", 0xAF1805}, {"lapis", 0x1F438C}};
+
+	/** The coloured block nearest to an exact colour (red-mean distance, a cheap perceptual one). */
+	public static String nearestBlock(int rgb) {
+		int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+		String best = "white";
+		double bestD = Double.MAX_VALUE;
+		for (Object[] e : BLOCK_COLOURS) {
+			int c = (Integer) e[1];
+			int r2 = (c >> 16) & 255, g2 = (c >> 8) & 255, b2 = c & 255;
+			double rm = (r + r2) / 2.0, dr = r - r2, dg = g - g2, db = b - b2;
+			double d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
+			if (d < bestD) {
+				bestD = d;
+				best = (String) e[0];
+			}
+		}
+		return best;
 	}
 
 	/** Collects voxels, one colour each, then packs them into a BuildShape. */

@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
@@ -65,6 +66,8 @@ public class FireworkWand implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(FIREWORK_WAND));
+
+		PayloadTypeRegistry.clientboundPlay().registerLarge(BuildBurstPayload.TYPE, BuildBurstPayload.STREAM_CODEC, BuildBurstPayload.MAX_BYTES);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> FireworkStarCommand.register(dispatcher));
 

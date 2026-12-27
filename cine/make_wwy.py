@@ -38,8 +38,12 @@ SHELLS = {
     # small distant shells
     "small": {"shape": "peony", "stars": 120, "star": 0.4, "streak": 80, "streak_life": 12, "life": 3.6,
               "coast": 0.8, "coast_ticks": 26, "sink": 0.05, "sink_after": 0.6, "rise": 1.6, "climb": 140},
-    # a few big twinkling stars (strobe / crossette look)
-    "dots": {"shape": "peony", "stars": 36, "star": 0.9, "twinkle": True, "life": 2.6, "rise": 1.5, "climb": 120},
+    # twinkling (strobe) shells: they open with short streaks, then their stars blink out in the shell's colour
+    # (36 bare stars two pixels wide used to be all there was: the shell's own smoke outshone them)
+    "dots": {"shape": "peony", "stars": 150, "star": 1.1, "twinkle": True, "streak": 44, "streak_life": 10,
+             "life": 3.4, "coast": 0.8, "coast_ticks": 26, "sink": 0.05, "sink_after": 0.6, "rise": 1.5, "climb": 120},
+    # the same without streaks, big and few: the telephoto close-up
+    "beads": {"shape": "peony", "stars": 70, "star": 4.5, "twinkle": True, "life": 3.6, "rise": 1.5, "climb": 120},
     # a few fat comets with long tails (the close-up)
     "comet": {"shape": "peony", "stars": 16, "star": 7.0, "streak": 30, "streak_life": 26, "life": 4.0,
               "drag": 0.94, "rise": 1.0, "climb": 100},
@@ -330,6 +334,11 @@ def tower_points(tx, tz, base=-63, height=333, foot=45):
     return [([tx, base + h, tz], foot * (1 - h / height) ** 1.6 + 4) for h in range(0, height + 1, 12)]
 
 
+def building_points(x, z, half, top, base=-60):
+    """Points up a building's axis with its half-width: shapes must not sit on it, in it or half behind it."""
+    return [([x, y, z], half) for y in range(base, top + 1, 12)]
+
+
 def hits(keys, bx, avoid):
     """Share of frames in which the screen box covers any of the `avoid` points (world point, radius)."""
     hit = 0
@@ -512,7 +521,7 @@ K = C_KEYS
 C = [
     # Saturn in the middle, magenta dots scattered around it, fat orange comets off to the lower right
     Z_(K, 0.05, 1.0, 0.50, 0.42, 0.20, 262, "planet", yaw=20, pitch=10),
-    R_(K, -0.05, 1.0, 0.50, 0.42, 0.40, 262, "dots", [MAGENTA], stars=70, star=4.5, life=3.6),
+    R_(K, -0.05, 1.0, 0.50, 0.42, 0.40, 262, "beads", [MAGENTA]),
     R_(K, 0.3, 1.25, 0.84, 0.70, 0.17, 259, "comet", [AMBER]),
     R_(K, 0.6, 1.25, 0.18, 0.72, 0.09, 252, "comet", [PALE, MINT]),
     R_(K, 1.3, 2.0, 0.90, 0.10, 0.12, 273, "comet", [AMBER]),
@@ -582,6 +591,7 @@ def S_(keys, t, u, v, r, dist, name, **kw):
 # Every shaped shell takes the place of a burst, and no shape is used twice in the film.
 HC = [-3448, 166, 2309]  # the helipad on the Mori Tower roof (roof surface y = 166)
 TT = (-1969, 2510)
+DOCOMO = (-5798, -361, 32, 190)  # the Docomo tower at Yoyogi, ahead at the end of the aerial flight: x, z, half-width, top
 
 
 def drift(p0, p1, look0, look1, fov0, dur, fov1=None):
@@ -647,15 +657,16 @@ S05 = [
 # ---------------------------------------------------------------- 06: Mori Tower and Tokyo Tower from the air (6.50 s)
 K06 = move_cam([-4001, 177, 1611], [-3925, 162, 1666], 20, 6.5, FILM_MOTION["06"], 300)
 K = K06
+# (keep bursts off the Mori Tower at the right: it is Distant Horizons scenery, which does not hide the sparks behind it)
 S06 = [
     B_(K, 0.2, 0.45, 0.20, 0.05, 1600, "chrys", [GOLD, PALE]),
     S_(K, 0.7, 0.30, 0.18, 0.08, 1500, "earth", yaw=30),
-    B_(K, 1.5, 0.90, 0.14, 0.04, 1600, "small", [MINT]),
+    B_(K, 1.5, 0.73, 0.06, 0.04, 1600, "small", [MINT]),
     S_(K, 2.2, 0.62, 0.20, 0.08, 1400, "atom", pitch=15),
     B_(K, 3.0, 0.48, 0.12, 0.05, 1700, "dots", [PINK]),
     S_(K, 3.8, 0.42, 0.28, 0.07, 1500, "diamond", pitch=22),
     B_(K, 4.7, 0.22, 0.32, 0.05, 1600, "small", [ORANGE]),
-    B_(K, 5.4, 0.85, 0.12, 0.05, 1600, "chrys", [CYAN, WHITE]),
+    B_(K, 5.4, 0.85, 0.05, 0.05, 1600, "chrys", [CYAN, WHITE]),
 ]
 
 # ---------------------------------------------------------------- 07: the National Stadium from the air (6.51 s)
@@ -726,10 +737,10 @@ S14 = [
 K15 = drift([-1640, -25, 586], [-1668, -27, 586], [-1997, 0, 586], [-1997, -1, 586], 45, 8.01)
 K = K15
 S15 = [
-    B_(K, 0.2, 0.25, 0.22, 0.07, 900, "chrys", [AMBER, GOLD]),
+    B_(K, 0.2, 0.25, 0.17, 0.07, 900, "chrys", [AMBER, GOLD]),
     S_(K, 0.8, 0.62, 0.26, 0.10, 850, "rose", yaw=10),
     B_(K, 1.7, 0.85, 0.28, 0.05, 950, "small", [CYAN]),
-    B_(K, 2.4, 0.42, 0.12, 0.05, 950, "dots", [PINK]),
+    B_(K, 2.4, 0.57, 0.12, 0.05, 950, "dots", [PINK]),
     S_(K, 3.1, 0.40, 0.17, 0.10, 850, "lotus", pitch=25),  # clear of the glass tower on the left
     B_(K, 4.0, 0.75, 0.14, 0.07, 950, "chrys", [MINT, WHITE]),
     S_(K, 4.9, 0.68, 0.28, 0.11, 850, "sensu", pitch=-10),
@@ -786,15 +797,34 @@ S19 = [
     # through the tower and streaked across it)
     B_(K, 7.3, 0.50, 0.18, 0.30, 1000, "chrys", [PALE, GOLD], stars=900, star=1.2, streak=26, streak_life=10,
        life=5.0, drag=0.95, gravity=0.4, henka=HENKA_FIN),
-    B_(K, 8.4, 0.30, 0.30, 0.05, 496, "dots", [GOLD]),
-    B_(K, 8.6, 0.70, 0.30, 0.05, 496, "dots", [GOLD]),
+    B_(K, 8.4, 0.30, 0.20, 0.05, 496, "dots", [GOLD]),
+    B_(K, 8.6, 0.70, 0.20, 0.05, 496, "dots", [GOLD]),
 ]
 
 # helipad on the Mori Tower roof (roof surface y = 166), on the camera's line toward the fireworks
 HC = [-3448, 166, 2309]
 # The Mori Tower roof is hand-built now (tokyo-mc), with its own raised helipad deck (top y 172, centre -3431, 2309):
 # the old painted helipad and the clear box that went with it would cut into it.
-DRESS = []
+# Rainbow Bridge: only the hand-built part between the anchorages has lamps. The anchorages and the approaches beyond
+# (city data) get floodlights off their faces and a row of lamps along the deck edges. Paths run along the middle of the
+# deck (x, z); y is where the lights start (the sea is y -96).
+DRESS = [
+    # Daiba: the anchorage, then the curve over the water to the shore
+    {"op": "floodlight", "y": [-92, -28], "half": 34, "shots": ["10_odaiba", "14_bay"],
+     "path": [[8, 5103], [70, 5122], [130, 5145], [200, 5150], [260, 5145], [320, 5125], [400, 5090], [500, 5040]]},
+    {"op": "floodlight", "y": [-86, -28], "half": 48, "shots": ["10_odaiba", "14_bay"],
+     "path": [[500, 5040], [600, 5002], [700, 4992], [800, 5015], [880, 5080], [950, 5170]]},
+    # Shibaura: the anchorage, the loop and the expressway north
+    {"op": "floodlight", "y": [-82, -28], "half": 24, "shots": ["10_odaiba", "14_bay"],
+     "path": [[-728, 4813], [-800, 4785], [-880, 4755], [-980, 4735], [-1060, 4760], [-1110, 4820], [-1122, 4880],
+              [-1105, 4945], [-1060, 4990], [-985, 5012], [-910, 4990], [-860, 4940], [-845, 4880], [-845, 4800]]},
+    {"op": "floodlight", "y": [-82, -28], "half": 24, "shots": ["10_odaiba", "14_bay"],
+     "path": [[-728, 4813], [-780, 4775], [-820, 4720], [-845, 4660], [-848, 4560], [-848, 4420]]},
+    # the Azabudai Hills tower, left of Tokyo Tower: lights behind nearly every bay ran together into one glowing sheet.
+    # Keep a third of the bays, dimmer: scattered lit windows. Its crown and the strips up its faces are lamps, and stay
+    {"op": "dim", "a": [-2454, -90, 2200], "b": [-2338, 270, 2316], "keep": 0.35, "level": 8,
+     "shots": ["05_sunset", "06_towers", "15_diet", "16_tower", "18_skyline", "19_finale"]},
+]
 
 
 NIGHT = 14300  # just after dusk; the moon phase is set per shot below (day 4 of the cycle is a new moon)
@@ -854,7 +884,8 @@ for s_ in shots:
         fit_shapes(s_, sky=s_["name"] not in ("06_towers", "07_stadium", "18_skyline"),
                    min_y={"08_aerial": 60, "14_bay": 45}.get(s_["name"]),  # rooftops; Rainbow Bridge's towers
                    max_y=220 if s_["name"] == "08_aerial" else None,
-                   avoid=tower_points(*TT) if s_["name"] in ("06_towers", "16_tower", "19_finale") else (),
+                   avoid=(tower_points(*TT) if s_["name"] in ("06_towers", "16_tower", "19_finale")
+                          else building_points(*DOCOMO) if s_["name"] == "08_aerial" else ()),
                    # the pale tower left of Tokyo Tower in the finale (its top at v ~0.37 to 0.42 as the camera pulls back)
                    rects={"19_finale": [(0.23, 0.37, 0.33, 1.0)],
                           "09_crowd": [(0.82, 1.0, 0.25, 1.0)]}.get(s_["name"], ()))  # the hotel right of the stands

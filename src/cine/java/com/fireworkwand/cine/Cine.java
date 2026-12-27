@@ -131,6 +131,17 @@ public final class Cine implements ClientModInitializer {
 	private int tps = 4;
 	private int settleTicks = 20 * 25;
 	private int cap = 250_000;
+	private int peakParticles;
+
+	/** Particles alive now: the last number of the engine's debug count ("SQ n T n"). */
+	private static int particleTotal(Minecraft mc) {
+		String s = String.valueOf(mc.particleEngine.countParticles()).trim();
+		try {
+			return Integer.parseInt(s.substring(s.lastIndexOf(' ') + 1));
+		} catch (NumberFormatException ex) {
+			return 0;
+		}
+	}
 	private float minPx = 2.0F;
 	private Path out;
 
@@ -150,6 +161,7 @@ public final class Cine implements ClientModInitializer {
 			return true;
 		}
 	}
+
 	private int shotIndex = -1;
 	private Shot shot;
 	private boolean running;
@@ -876,7 +888,9 @@ public final class Cine implements ClientModInitializer {
 					stableChecks = (n == lastChunkCount && terrainComplete()) ? stableChecks + 1 : 0;
 					lastChunkCount = n;
 				}
-				boolean ready = ticks >= Math.max(400, settleTicks / 2 + 80) && stableChecks >= 3;
+				// (past 32 chunks for longer: a server busy placing set dressing stops sending chunks for several seconds)
+				int stable = Integer.getInteger("fwcine.rd", 32) > 32 ? 8 : 3;
+				boolean ready = ticks >= Math.max(400, settleTicks / 2 + 80) && stableChecks >= stable;
 				if (ready || ticks >= settleTicks) {
 					LOG.info("FW-CINE INFO settled after {} s{}", ticks / 20, ready ? " (everything loaded)" : "");
 					stableChecks = 0;
@@ -908,6 +922,7 @@ public final class Cine implements ClientModInitializer {
 					heldMs = 0;
 					holdFrames = 0;
 					holdGaveUp = false;
+					peakParticles = 0;
 					LOG.info("FW-CINE INFO shot {} rolling", shot.name);
 					phase = 5;
 				}
@@ -920,13 +935,14 @@ public final class Cine implements ClientModInitializer {
 				coast();
 				updateHenka();
 				holdTails();
+				peakParticles = Math.max(peakParticles, particleTotal(mc));
 				if (shotTicks % 2 == 0) moveServerPlayer(mc, poseAt(t));
 				boolean done = shot.stills.isEmpty() ? nextFrame >= Math.round(shot.duration * fps) : nextStill >= shot.stills.size();
 				if (done || t > shot.duration + 2) {
 					running = false;
 					command(mc, "tick rate 20");
-					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end, waited {} s over {} frames for the world to load",
-							shot.name, saved, skipped, mc.particleEngine.countParticles(), heldMs / 1000, holdFrames);
+					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end (peak {}), waited {} s over {} frames for the world to load",
+							shot.name, saved, skipped, mc.particleEngine.countParticles(), peakParticles, heldMs / 1000, holdFrames);
 					phase = 2;
 				}
 			}
@@ -1320,7 +1336,7 @@ public final class Cine implements ClientModInitializer {
 		});
 	}
 
-	/** Applies the set dressing, in order. Each op: "clear" (a..b to air), "box", "disc" or "ring" of a block. */
+	/** Applies the set dressing, in order. Each op: "clear" (a..b to air), "box", "disc" or "ring" of a block, "floodlight", "dim". */
 	private void dress(Minecraft mc) {
 		if (dress.isEmpty()) return;
 		onServer(mc, player -> {
@@ -1328,6 +1344,14 @@ public final class Cine implements ClientModInitializer {
 			int changed = 0;
 			for (JsonObject d : dress) {
 				String op = d.get("op").getAsString();
+				if (op.equals("floodlight")) {
+					if (filming(d)) changed += floodlight(level, d);
+					continue;
+				}
+				if (op.equals("dim")) {
+					if (filming(d)) changed += dim(level, d);
+					continue;
+				}
 				var state = d.has("block")
 						? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(d.get("block").getAsString())).defaultBlockState()
 						: net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
@@ -1357,6 +1381,125 @@ public final class Cine implements ClientModInitializer {
 			}
 			LOG.info("FW-CINE INFO set dressing changed {} blocks", changed);
 		});
+	}
+
+	/** True if this run films any of the shots a dressing op is for (all shots, if it names none). */
+	private boolean filming(JsonObject d) {
+		String only = System.getProperty("fwcine.only");
+		if (!d.has("shots") || only == null || only.isBlank()) return true;
+		List<String> names = List.of(only.split(","));
+		for (JsonElement e : d.getAsJsonArray("shots")) if (names.contains(e.getAsString())) return true;
+		return false;
+	}
+
+	/**
+	 * Lights a bridge approach: invisible lights just off its side faces, every 3 blocks up and along and dim enough that
+	 * they blend into an even wash (level 15 every 6 blocks made a grid of bright spots), and a row of lamps on the edges
+	 * of its deck every 12 blocks. "path": the middle of the deck (x, z), "half": how far either side to
+	 * look, "y": the heights to light. Only fills air (or resets a light already there), and running it again changes nothing.
+	 */
+	private static int floodlight(net.minecraft.server.level.ServerLevel level, JsonObject d) {
+		JsonArray path = d.getAsJsonArray("path");
+		double half = d.get("half").getAsDouble();
+		int y0 = d.getAsJsonArray("y").get(0).getAsInt(), y1 = d.getAsJsonArray("y").get(1).getAsInt();
+		var unlit = net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState();
+		var lamp = net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState();
+		var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		var registry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+		var dark = registry.getValue(net.minecraft.resources.Identifier.parse("minecraft:cyan_terracotta"));
+		var gray = registry.getValue(net.minecraft.resources.Identifier.parse("minecraft:light_gray_concrete"));
+		var brick = registry.getValue(net.minecraft.resources.Identifier.parse("minecraft:stone_bricks"));
+		var pale = registry.getValue(net.minecraft.resources.Identifier.parse("minecraft:white_concrete")).defaultBlockState();
+		java.util.Set<Long> seen = new java.util.HashSet<>();
+		int changed = 0, recolored = 0;
+		double along = 0;
+		for (int i = 0; i + 1 < path.size(); i++) {
+			double[] a = {path.get(i).getAsJsonArray().get(0).getAsDouble(), path.get(i).getAsJsonArray().get(1).getAsDouble()};
+			double[] b = {path.get(i + 1).getAsJsonArray().get(0).getAsDouble(), path.get(i + 1).getAsJsonArray().get(1).getAsDouble()};
+			double len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+			for (int x = (int) Math.floor(Math.min(a[0], b[0]) - half); x <= Math.max(a[0], b[0]) + half; x++) {
+				for (int z = (int) Math.floor(Math.min(a[1], b[1]) - half); z <= Math.max(a[1], b[1]) + half; z++) {
+					double s = (x - a[0]) * ux + (z - a[1]) * uz, off = Math.abs((x - a[0]) * uz - (z - a[1]) * ux);
+					if (s < (i == 0 ? 0 : -8) || s > len + 8 || off > half) continue;
+					if (!seen.add(net.minecraft.core.BlockPos.asLong(x, 0, z))) continue;
+					// the city data builds these in stone bricks and cyan terracotta, brown in lamplight (as light grey concrete
+					// does, less so) next to the pale bridge: use the white concrete of its towers
+					for (int y = y0; y <= y1; y++) {
+						var wall = level.getBlockState(pos.set(x, y, z));
+						if (!wall.is(dark) && !wall.is(gray) && !wall.is(brick)) continue;
+						level.setBlock(new net.minecraft.core.BlockPos(x, y, z), pale, 2 | 16);
+						recolored++;
+					}
+					boolean gx = Math.floorMod(x, 3) == 0, gz = Math.floorMod(z, 3) == 0;
+					if (gx || gz) {
+						for (int y = y0; y <= y1; y++) {
+							if (Math.floorMod(y, 3) != 0) continue;
+							// strongest at the water, fading upward: the real anchorages are lit from below
+							var light = unlit.setValue(net.minecraft.world.level.block.LightBlock.LEVEL, Math.max(8, 12 - (y - y0) / 14));
+							var here = level.getBlockState(pos.set(x, y, z));
+							if (here == light || !here.isAir() && !here.is(unlit.getBlock())) continue;
+							// a wall to the north or south is lit on every 3rd x, one to the east or west on every 3rd z
+							boolean wall = gx && (built(level, pos.set(x, y, z - 1)) || built(level, pos.set(x, y, z + 1)))
+									|| gz && (built(level, pos.set(x - 1, y, z)) || built(level, pos.set(x + 1, y, z)));
+							if (!wall) continue;
+							level.setBlock(new net.minecraft.core.BlockPos(x, y, z), light, 2 | 16);
+							changed++;
+						}
+					}
+					// lamps along the deck edges
+					if (Math.floorMod((long) Math.floor(along + s), 12L) != 0) continue;
+					int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+					if (top < y0 + 14 || top > y1 || level.getBlockState(pos.set(x, top, z)).is(lamp.getBlock()) || !built(level, pos)) continue;
+					boolean edge = false;
+					for (int[] n : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+						int h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x + n[0], z + n[1]) - 1;
+						edge |= h < top - 5;
+					}
+					if (!edge) continue;
+					level.setBlock(new net.minecraft.core.BlockPos(x, top + 1, z), lamp, 2 | 16);
+					changed++;
+				}
+			}
+			along += len;
+		}
+		LOG.info("FW-CINE INFO floodlight: {} columns, {} lights and lamps, {} walls repainted", seen.size(), changed, recolored);
+		return changed + recolored;
+	}
+
+	/**
+	 * Thins out a building's invisible lights in the box a..b: a share "keep" of its bays (6 blocks wide, 5 high) stay lit,
+	 * at "level"; the rest go dark. The same bays every time, so running it again changes nothing.
+	 */
+	private static int dim(net.minecraft.server.level.ServerLevel level, JsonObject d) {
+		double[] a = vec(d.getAsJsonArray("a")), b = vec(d.getAsJsonArray("b"));
+		double keep = d.get("keep").getAsDouble();
+		var lit = net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.LightBlock.LEVEL, d.get("level").getAsInt());
+		var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		int changed = 0, kept = 0;
+		for (int x = (int) a[0]; x <= b[0]; x++)
+			for (int z = (int) a[2]; z <= b[2]; z++)
+				for (int y = (int) a[1]; y <= b[1]; y++) {
+					var st = level.getBlockState(pos.set(x, y, z));
+					if (!st.is(net.minecraft.world.level.block.Blocks.LIGHT)) continue;
+					double u = frac(Math.sin(Math.floorDiv(x, 6) * 127.1 + Math.floorDiv(y, 5) * 311.7 + Math.floorDiv(z, 6) * 74.7) * 43758.5453);
+					var to = u < keep ? lit : air;
+					if (u < keep) kept++;
+					if (st == to) continue;
+					level.setBlock(new net.minecraft.core.BlockPos(x, y, z), to, 2 | 16);
+					changed++;
+				}
+		LOG.info("FW-CINE INFO dim: {} lights changed, {} kept", changed, kept);
+		return changed;
+	}
+
+	/** True for a block of a structure: not air, water, a light, a lamp or a tree. */
+	private static boolean built(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+		var st = level.getBlockState(pos);
+		return !st.isAir() && st.getFluidState().isEmpty() && !st.is(net.minecraft.world.level.block.Blocks.LIGHT)
+				&& !st.is(net.minecraft.world.level.block.Blocks.SEA_LANTERN)
+				&& !st.is(net.minecraft.tags.BlockTags.LEAVES) && !st.is(net.minecraft.tags.BlockTags.LOGS);
 	}
 
 	/** -Dfwcine.probe=x,z;x,z;... logs the top solid block of each column (for placing cameras and shells). */

@@ -251,6 +251,16 @@
   lit clouds 3-4x their size. The smoke floor of a third (7-15x their share) is gone (amount (width/225)^2, 0.01 to 3),
   and a cloud spreads at SMOKE_SPREAD x (width/225)^(4/3), 0.1 to 1.5 (Richardson: a small puff's eddies are small),
   the seeded earlier smoke too. Round shells about as before. test53, film24 = this: 19 shots, no repeated frames.
+- User notes on film24, fixed for film25: (1) 01's cyan burst read as a puff of smoke: "dots" template brighter.
+  (2) Only the hand-built middle of Rainbow Bridge was lit: `floodlight` dressing op lights the approaches and the
+  anchorages, and repaints their stone bricks, cyan terracotta and light grey concrete white (all brown in lamplight).
+  (3) 08's bull and koi moved clear of the Docomo tower, plus six shells in S06/S15/S19 clear of buildings.
+  (4) The Azabudai tower by Tokyo Tower was lit all over: `dim` dressing op.
+- Whole blocks of terrain missing past 32 chunks (most of the Skytree in 12, half the bridge in 10), different from
+  run to run, chunks loaded and world files intact. Longer settling and a full Sodium rebuild did not help. With
+  Sodium's per-frame buffer defragmentation off (SodiumArenaMixin, only past 32 chunks) both came out whole, first
+  try. Cause inferred from that, not traced. Costs graphics memory: 15.7 of 16.3 GB seen while filming 12.
+  film25 = this: all 19 shots, no repeated frames, sent.
 
 ## Status
 - [ ] RENDERING film8 since 07:44 (`sh cine/render_all.sh D:/tokyo-mc-data/cinegame/cine-out/film8 <gw.sh>`,

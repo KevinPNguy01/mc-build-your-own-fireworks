@@ -16,7 +16,8 @@
 		"DistanceManagerMixin",
 		"ChunkTaskPriorityQueueMixin",
 		"DeltaTrackerTimerMixin",
-		"IrisUniformsMixin"
+		"IrisUniformsMixin",
+		"SodiumArenaMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

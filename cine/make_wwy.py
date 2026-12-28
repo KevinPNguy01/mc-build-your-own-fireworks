@@ -824,6 +824,10 @@ DRESS = [
     # Keep a third of the bays, dimmer: scattered lit windows. Its crown and the strips up its faces are lamps, and stay
     {"op": "dim", "a": [-2454, -90, 2200], "b": [-2338, 270, 2316], "keep": 0.35, "level": 8,
      "shots": ["05_sunset", "06_towers", "15_diet", "16_tower", "18_skyline", "19_finale"]},
+    # the Diet: full-strength lights at odd spots by its walls made bright pools with dim wall between. An even wash
+    # instead: the wings and the front, then the tower, a little brighter
+    {"op": "wash", "a": [-2082, -70, 482], "b": [-1950, -51, 700], "level": [11, 10], "shots": ["15_diet"]},
+    {"op": "wash", "a": [-2022, -50, 562], "b": [-1974, -4, 610], "level": [12, 11], "shots": ["15_diet"]},
 ]
 
 

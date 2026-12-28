@@ -162,6 +162,78 @@ public final class Cine implements ClientModInitializer {
 		}
 	}
 
+	/**
+	 * Pieces of terrain Sodium is drawing. Once the chunks are in it finds and builds what can be seen a wave at a time,
+	 * for 10 s or more past 32 chunks, and calls itself complete between the waves: only when this has stopped growing is
+	 * it all there. (Filming on "complete" alone left out most of the Skytree, 1400 blocks away.)
+	 */
+	private static int drawnSections() {
+		try {
+			Class<?> c = Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+			Object r = c.getMethod("instanceNullable").invoke(null);
+			return r == null ? 0 : (int) c.getMethod("getVisibleChunkCount").invoke(r);
+		} catch (ReflectiveOperationException e) {
+			return 0;
+		}
+	}
+
+	private int mostDrawn;
+	/** Half-second checks in a row without anything new to draw. */
+	private int drawnChecks;
+
+	/** Blocks between the stops made along the camera path before filming, and the shortest settle, in ticks. */
+	private static final double TOUR_STEP = 64;
+	private static final int SETTLE_MIN = 160;
+	/** -Pfwcine.mode=load goes through the shots and loads each one, without filming: to time or test the loading. */
+	private static final boolean LOAD_ONLY = "load".equals(System.getProperty("fwcine.mode"));
+	/** Checks in a row that found nothing left to load; stops to make along this shot's path (1: only its start). */
+	private int calmChecks;
+	private int tourVisits = 1;
+
+	/** Stops along the camera path: one every TOUR_STEP blocks it travels over the ground, at most half the settle time. */
+	private int tourStops() {
+		double way = 0;
+		Pose last = poseAt(0);
+		for (int i = 1; i <= 64; i++) {
+			Pose p = poseAt(shot.duration * i / 64);
+			way += Math.hypot(p.x() - last.x(), p.z() - last.z());
+			last = p;
+		}
+		if (way < TOUR_STEP / 4) return 1; // less than a chunk
+		return Math.max(1, Math.min(settleTicks / 2 / 40, 1 + (int) Math.ceil(way / TOUR_STEP)));
+	}
+
+	/**
+	 * Work Distant Horizons still has queued or running that changes the picture: turning chunks into distant scenery and
+	 * loading it for drawing. 0 without the mod (it is not a compile dependency), -1 if it cannot be read.
+	 */
+	private static int distantTasks() {
+		int n = distantTasks("getRenderLoadingExecutor", "getChunkToLodBuilderExecutor"), reading = distantTasks("getFileHandlerExecutor");
+		// (one reading task runs all the time, whether there is anything to read or not)
+		return n < 0 || reading < 0 ? -1 : n + Math.max(0, reading - 1);
+	}
+
+	private static int distantTasks(String... queues) {
+		Class<?> pools;
+		try {
+			pools = Class.forName("com.seibel.distanthorizons.core.util.threading.ThreadPoolUtil");
+		} catch (ClassNotFoundException e) {
+			return 0;
+		}
+		try {
+			int n = 0;
+			for (String get : queues) {
+				Object pool = pools.getMethod(get).invoke(null);
+				if (pool == null) continue;
+				n += (int) pool.getClass().getMethod("getQueueSize").invoke(pool);
+				n += (int) pool.getClass().getMethod("getRunningTaskCount").invoke(pool);
+			}
+			return n;
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return -1;
+		}
+	}
+
 	private int shotIndex = -1;
 	private Shot shot;
 	private boolean running;
@@ -626,12 +698,14 @@ public final class Cine implements ClientModInitializer {
 					// two fixed numbers per star, from its aim (each star's own; the same in every render)
 					double u = frac(Math.sin(vx * 1291.3 + vy * 7823.7 + vz * 3771.9) * 43758.5453);
 					double r = 0.5 + frac(Math.sin(vx * 5309.1 + vy * 2113.3 + vz * 8017.7) * 24634.6345);
-					co.dissolveTick = (int) Math.round(look.life() * (look.dissolveAt() + 0.2 * u));
+					// (over a second, then 1.2 s more: a shape that hangs longer than the usual 4.8 s takes no longer to go)
+					double going = Math.min(look.life(), 96);
+					co.dissolveTick = (int) Math.round(look.life() * look.dissolveAt() + going * 0.2 * u);
 					co.onset = Integer.MAX_VALUE;  // it sinks once it comes apart
 					co.sinkMax *= r;
 					co.pullScale = r;
 					co.tail = look.dissolveTail();
-					spark.setLifetime(co.dissolveTick + (int) Math.round(look.life() * 0.25 * (0.9 + 0.2 * Math.random())));
+					spark.setLifetime(co.dissolveTick + (int) Math.round(going * 0.25 * (0.9 + 0.2 * Math.random())));
 				}
 				c.coasting.put(spark, co);
 			}
@@ -868,21 +942,33 @@ public final class Cine implements ClientModInitializer {
 			}
 			case 2 -> nextShot(mc);
 			case 3 -> {
-				// settle: chunks, Distant Horizons LODs, clouds and the shader's temporal smoothing. For the first half,
-				// visit the camera path (start, quarter points, end) so the chunks the camera will reach are loaded too;
-				// then wait at the start for the rest.
-				if (ticks % 200 == 0 && mc.level != null)
-					LOG.info("FW-CINE INFO settle {} s: {} chunks loaded, effective distance {}, heap {} MB", ticks / 20,
-							mc.level.getChunkSource().getLoadedChunksCount(), mc.options.getEffectiveRenderDistance(),
+				// settle: chunks, Distant Horizons LODs, clouds and the shader's temporal smoothing. First visit the camera
+				// path, a stop every TOUR_STEP blocks (a camera that hardly moves needs none), so the chunks the camera will
+				// reach are loaded too; then wait at the start for the rest.
+				if (ticks % (LOAD_ONLY ? 40 : 200) == 0 && mc.level != null)
+					LOG.info("FW-CINE INFO settle {} s: {} chunks loaded, effective distance {}, all in and built {}, distant scenery: {} drawing, {} building, {} reading; heap {} MB",
+							ticks / 20, mc.level.getChunkSource().getLoadedChunksCount(), mc.options.getEffectiveRenderDistance(), worldReady(),
+							distantTasks("getRenderLoadingExecutor"), distantTasks("getChunkToLodBuilderExecutor"), distantTasks("getFileHandlerExecutor"),
 							(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20);
+				int visits = tourVisits;
 				if (ticks % 40 == 0) {
-					int visits = Math.max(1, settleTicks / 2 / 40);
 					int k = ticks / 40;
 					double t = k < visits ? shot.duration * Math.min(1.0, k / (double) Math.max(1, visits - 1)) : 0;
 					moveServerPlayer(mc, poseAt(t));
 				}
-				// once the path visits are done, stop waiting as soon as nothing is left to load: the chunk count has not
-				// moved for three checks in a row and Sodium has built every visible section
+				// then stop waiting as soon as nothing is left to load, for 3 s in a row: every chunk around the camera is in
+				// and built, and Distant Horizons has nothing queued. SETTLE_MIN gives the shader time to smooth out.
+				if (ticks % 10 == 0) {
+					calmChecks = ticks > visits * 40 && distantTasks() == 0 && worldReady() ? calmChecks + 1 : 0;
+					int drawn = drawnSections();
+					if (calmChecks == 1 || ticks <= visits * 40) mostDrawn = 0; // (afresh at the start, and once the chunks are in)
+					drawnChecks = drawn > mostDrawn ? 0 : drawnChecks + 1;
+					mostDrawn = Math.max(mostDrawn, drawn);
+				}
+				boolean built = drawnChecks >= (Integer.getInteger("fwcine.rd", 32) > 32 ? 16 : 8); // 8 s, 4 s
+				boolean calm = calmChecks >= 6 && built && ticks >= SETTLE_MIN;
+				// if that never comes (a chunk past the world's edge, a queue that never empties), the older, slower rule:
+				// after half the settle time, the chunk count has not moved for several checks in a row and all is built
 				if (ticks % 40 == 0 && mc.level != null) {
 					int n = mc.level.getChunkSource().getLoadedChunksCount();
 					stableChecks = (n == lastChunkCount && terrainComplete()) ? stableChecks + 1 : 0;
@@ -890,11 +976,18 @@ public final class Cine implements ClientModInitializer {
 				}
 				// (past 32 chunks for longer: a server busy placing set dressing stops sending chunks for several seconds)
 				int stable = Integer.getInteger("fwcine.rd", 32) > 32 ? 8 : 3;
-				boolean ready = ticks >= Math.max(400, settleTicks / 2 + 80) && stableChecks >= stable;
-				if (ready || ticks >= settleTicks) {
-					LOG.info("FW-CINE INFO settled after {} s{}", ticks / 20, ready ? " (everything loaded)" : "");
+				boolean ready = ticks >= Math.max(400, settleTicks / 2 + 80) && stableChecks >= stable && built;
+				if (calm || ready || ticks >= settleTicks) {
+					LOG.info("FW-CINE INFO settled after {} s{} ({} path stops, distant scenery tasks {}, {} pieces of terrain drawn)", ticks / 20,
+							calm ? " (everything loaded)" : ready ? " (nothing more arriving)" : " (out of time)", visits, distantTasks(), drawnSections());
 					stableChecks = 0;
+					calmChecks = 0;
+					mostDrawn = drawnChecks = 0;
 					lastChunkCount = -1;
+					if (LOAD_ONLY) { // only timing the loading: on to the next shot, nothing is filmed
+						phase = 2;
+						return;
+					}
 					// frame-locked shots get their slow motion from the film clock, so the server keeps its full rate and
 					// streams chunks to the moving camera at full speed; unlocked shots slow the game itself
 					command(mc, "tick rate " + (LOCKED && shot.stills.isEmpty() ? 20 : tps));
@@ -910,10 +1003,7 @@ public final class Cine implements ClientModInitializer {
 					rollReset = LOCKED && shot.stills.isEmpty(); // stills are not frame-locked: nothing to reset
 					shotTicks = 0;
 					nextShell = 0;
-					glows.clear();
-					sparkGlow.clear();
 					mostLit = 0;
-					seedSmoke();
 					nextFrame = 0;
 					nextStill = 0;
 					saved = 0;
@@ -972,9 +1062,17 @@ public final class Cine implements ClientModInitializer {
 		tails.clear();
 		rising.clear();
 		rocketLast.clear();
+		// the last shot's lights go out and this one's old smoke is there while it settles, not when it starts filming: the
+		// shader smooths clouds over many frames, so its first ones showed the last shot's colours
+		glows.clear();
+		sparkGlow.clear();
+		seedSmoke();
 		command(mc, "time set " + shot.time);
 		Pose p = poseAt(0);
 		moveServerPlayer(mc, p);
+		pose = p;
+		calmChecks = 0;
+		tourVisits = tourStops();
 		LOG.info("FW-CINE INFO shot {} ({} s, time {}) settling", shot.name, shot.duration, shot.time);
 		phase = 3;
 		ticks = 0;
@@ -1336,7 +1434,7 @@ public final class Cine implements ClientModInitializer {
 		});
 	}
 
-	/** Applies the set dressing, in order. Each op: "clear" (a..b to air), "box", "disc" or "ring" of a block, "floodlight", "dim". */
+	/** Applies the set dressing, in order. Each op: "clear" (a..b to air), "box", "disc" or "ring" of a block, "floodlight", "dim", "wash". */
 	private void dress(Minecraft mc) {
 		if (dress.isEmpty()) return;
 		onServer(mc, player -> {
@@ -1346,6 +1444,10 @@ public final class Cine implements ClientModInitializer {
 				String op = d.get("op").getAsString();
 				if (op.equals("floodlight")) {
 					if (filming(d)) changed += floodlight(level, d);
+					continue;
+				}
+				if (op.equals("wash")) {
+					if (filming(d)) changed += wash(level, d);
 					continue;
 				}
 				if (op.equals("dim")) {
@@ -1492,6 +1594,54 @@ public final class Cine implements ClientModInitializer {
 				}
 		LOG.info("FW-CINE INFO dim: {} lights changed, {} kept", changed, kept);
 		return changed;
+	}
+
+	/**
+	 * Evens out a floodlit building in the box a..b: takes away its full-strength invisible lights and lights every open
+	 * cell against its outside walls instead, from "level"[0] at the bottom to "level"[1] at the top. Lights under a roof
+	 * are turned down to match; dimmer ones (lit windows) stay. Running it again changes nothing.
+	 */
+	private static int wash(net.minecraft.server.level.ServerLevel level, JsonObject d) {
+		double[] a = vec(d.getAsJsonArray("a")), b = vec(d.getAsJsonArray("b"));
+		double low = d.getAsJsonArray("level").get(0).getAsDouble(), high = d.getAsJsonArray("level").get(1).getAsDouble();
+		var strength = net.minecraft.world.level.block.LightBlock.LEVEL;
+		var unlit = net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState();
+		var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		int removed = 0, placed = 0;
+		for (int y = (int) a[1]; y <= b[1]; y++) {
+			var light = unlit.setValue(strength, (int) Math.round(low + (high - low) * (y - a[1]) / Math.max(1, b[1] - a[1])));
+			for (int x = (int) a[0]; x <= b[0]; x++)
+				for (int z = (int) a[2]; z <= b[2]; z++) {
+					var here = level.getBlockState(pos.set(x, y, z));
+					boolean old = here.is(unlit.getBlock());
+					if (!here.isAir() && !old) continue;
+					boolean wall = built(level, pos.set(x - 1, y, z)) || built(level, pos.set(x + 1, y, z))
+							|| built(level, pos.set(x, y, z - 1)) || built(level, pos.set(x, y, z + 1));
+					if (wall && outside(level, x, y, z)) {
+						if (here == light) continue;
+						level.setBlock(new net.minecraft.core.BlockPos(x, y, z), light, 2 | 16);
+						placed++;
+					} else if (old && here.getValue(strength) == 15) {
+						level.setBlock(new net.minecraft.core.BlockPos(x, y, z), outside(level, x, y, z) ? air : light, 2 | 16);
+						removed++;
+					}
+				}
+		}
+		LOG.info("FW-CINE INFO wash: {} lights placed, {} bright ones removed or turned down", placed, removed);
+		return placed + removed;
+	}
+
+	/** True for a cell open to the sky, or within 3 blocks of one that is (below a cornice, in a shallow porch). */
+	private static boolean outside(net.minecraft.server.level.ServerLevel level, int x, int y, int z) {
+		var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		for (int[] n : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+			for (int k = 0; k <= 3; k++) {
+				int xx = x + n[0] * k, zz = z + n[1] * k;
+				if (k > 0 && built(level, pos.set(xx, y, zz))) break;
+				if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, xx, zz) <= y) return true;
+			}
+		return false;
 	}
 
 	/** True for a block of a structure: not air, water, a light, a lamp or a tree. */

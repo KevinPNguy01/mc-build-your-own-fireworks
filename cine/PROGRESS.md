@@ -261,6 +261,10 @@
   Sodium's per-frame buffer defragmentation off (SodiumArenaMixin, only past 32 chunks) both came out whole, first
   try. Cause inferred from that, not traced. Costs graphics memory: 15.7 of 16.3 GB seen while filming 12.
   film25 = this: all 19 shots, no repeated frames, sent.
+- User notes on film25: (1) the Diet (15, at 1:27) unevenly lit: full-strength lights at random spots by its walls. The
+  `wash` dressing op takes them away and lights every cell along the outside walls instead, evenly. Its ground floor is
+  at y -69, not -60. (2) Sound: cine/sound.py, cut from two real display recordings (bigsoundbank.com 0831 and 2672, CC0, kept on D:, not in the repo); the game's own firework sounds, tried first, did not sound real. Also made on request: *_minecraft*.mp4, the game's sounds alone (`sound.py <frames> <wav> minecraft`, muxed by hand). Then: launches too loud (now 10 to 17 dB under their own explosion), and all too uniform: every shell now draws its own sound (KINDS in sound.py).
+  In time with the picture on purpose, not delayed by distance. assemble.py only re-encodes shots with new frames.
 
 ## Status
 - [ ] RENDERING film8 since 07:44 (`sh cine/render_all.sh D:/tokyo-mc-data/cinegame/cine-out/film8 <gw.sh>`,
@@ -274,3 +278,44 @@
       DELETE cine/_t_*.json when done.
 - [ ] fix cameras from the scout stills (02 wall, 04, 06, 07, 13, 15)
 - [ ] render all (cine/render_all.sh to cine-out/film8), check, send 720p video + side-by-side
+
+- Loading wait before each shot (user: shorten it): it was a fixed 34 s at 32 chunks and 79 s further out, then a check.
+  Now the path is toured only as far as the camera travels (a stop per 64 blocks) and filming starts once, for 3 s in
+  a row, every chunk is in and built and Distant Horizons has nothing left to draw or build (its thread pools, read by
+  reflection; its file pool always shows 1 task). The old rule still applies as the longest wait. Not filmed with yet.
+- cine/preview.py: quick test videos for the user to comment on (I place, they tell me what to change). Checked against
+  film25 frames of 16_tower: same framing; the star law as filmed is ln((n - 0.5 + 1/c) / (1.5 + 1/c)) / ln(1 + c ticks)
+  (Cine.coast slows a star twice before its first move), so shapes stay ~20-30% smaller than make_wwy.grow assumes.
+  Round shells burn out at 1.0 to 1.28 times their `life`.
+- cine/song_cut.py (user: 90 s to "Fireworks Festival" from 1:04, scenes 04 on, synced; 05 starts on the drop): 142 BPM, drop 6.522 s in, quiet
+  piano from 63.1 s. Song in D:/tokyo-mc-data/cinegame/music (not in the repo). Last scene: 2027 (shapes digit_*) round Tokyo Tower from
+  the north, a view of its own filed under 16_tower; 15_diet's
+  shells open the video in 04. Test video only: cine-out/tests/song_cut.mp4 (older tries: _v1 to _v4). Volley on the drop; coloured shells behind the 2027, all burnt out by 90 s.
+- Vertical test (user: "how about a vertical video version"): cine/vertical.py song_cut.json song_cut_vertical.json, reframed, not cropped.
+  Preview only so far: filming needs fwcine.width/height swapped, and render_all.sh / assemble.py still assume 1920x1080.
+- PLAN (user, 2026-12-27): two videos. Vertical 9:16 = the 90 s song cut, approved as previewed (cine/song_vertical.json; preview in
+  cine-out/tests/approved_vertical_90s.mp4). Wide 16:9 = the full 2:07 film on the beat too,
+  ending with the song on 2027 (cine/song_full.py; song from 53.621 s, its last chord 175.37 s, inaudible from ~180 s); approved,
+  saved as cine/song_wide.json; preview cine-out/tests/approved_wide_2m07.mp4), not to be rendered yet.
+- FILMING the vertical one (user: "render just the vertical one now"), resumable, to cine-out/vertical1:
+  SHOTS=cine/song_vertical.json SONG=D:/tokyo-mc-data/cinegame/music/fireworks_festival.mp3 SONG_FROM=64 sh cine/render_all.sh
+  D:/tokyo-mc-data/cinegame/cine-out/vertical1 <gw.sh>. render_all.sh takes SHOTS, SONG, SONG_FROM and ONLY; "aspect" < 1 films 1080x1920.
+- Found while filming it (user saw both): (1) 08's stadium seats popped in during its first 2 s, in film25 too: they are 490-580 blocks
+  off, past the 512 of 32 chunks, where Distant Horizons draws a stadium with nothing under its roof. 08 now films at 48 chunks
+  (rd_max, set in song_cut.py). Not the cause: Minecraft.smartCull and Sodium's ray test; with both off, Sodium's arena shuffling
+  (SodiumArenaMixin) lost half the stadium. (2) Clouds green from the last scene's firework: lights and old smoke are now
+  set at the start of the settle, not when filming starts. (3) A shape that hangs over 4.8 s now comes apart as fast as any
+  other, as in the previews (the year was still half lit at the end). (4) particle_cap 700,000 in the song lists: the year passed 250,000.
+- (5) 12's Skytree nearly all missing, traced this time (365 pieces with blocks, none built): its chunks were in, but Sodium builds what
+  can be seen in waves for 10 s or more past 32 chunks and calls itself complete in between, so the shortened wait began filming
+  too early. Filming now starts once the number of pieces drawn has not grown for 8 s (4 s at 32 chunks). Probably also what was
+  behind the missing pieces blamed on SodiumArenaMixin (kept: not tested without it). (6) 16 films at 40 chunks: Tokyo Tower is 505 to 600 blocks off and
+  swapped its distant model for the real one in mid-shot. The wide finale is set to 48 for the same reason, not filmed yet.
+- 2027 in Minecraft's font (user's pick out of eight; cine-out/tests/fonts_2027.*), for both videos. In the vertical one the first 2 now
+  bursts on the cut and the coloured shells wait (WAIT in song_cut.py) until the 7 has grown (user: they came too soon).
+- 11's dark stars (seen since the first films) traced: the clouds' base is sea level 63 + 1200 / CLOUDS_SCALE 10 = 183, the camera stands
+  at 182.5, so the top right shell burst behind a cloud about 190 blocks off and came out black. song_cut.py brings that scene's fireworks
+  to half the distance at half the size (0.72 was not enough). Both song versions; wwy.json (the film itself) still has it.
+- render_all.sh: a frame that Windows would not let go of (another program was reading it) stopped the 2x shrinking half way, and the
+  video was not put together although it said ALL DONE. It now tries again for a while, and stops with FAILED if assembling fails.
+- Vertical version filmed: cine-out/vertical1/video (12 scenes, 2160 frames, 90 s, no repeated frames). The wide one waits for the user.

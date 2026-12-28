@@ -12,8 +12,25 @@ real Minecraft client. They are not part of the mod jar.
 | `cine/sculpt.py` | A small signed-distance-field sculptor: blended ellipsoids, cones and tubes, sampled into a shell of stars. |
 | `cine/zodiac3d.py` | The twelve zodiac animals as 3D shells (`shapes/<animal>.json`) plus preview sheets. |
 | `cine/zodiac.py` | Flat shells: the zodiac kanji (`shapes/<animal>_kanji.json`) and flat emoji animals (`*_flat`). |
-| `cine/assemble.py` | Joins the saved frames into one video, and optionally a side-by-side with a reference clip. |
+| `cine/assemble.py` | Joins the saved frames into one video with sound, and optionally a side-by-side with a reference clip. |
+| `cine/sound.py` | Makes the soundtrack: a launch and an explosion per shell, timed to the picture, cut from two public-domain recordings of real displays (its docstring says which, and where they go), or with `minecraft` at the end, from the game's own sounds. |
+| `cine/preview.py` | Quick test videos of shots without the game: camera, firework placement and timing over a plain blocky city, each firework numbered. |
+| `cine/preview_tiles.py` | Turns the filming world into light 3D tiles for `preview.py` (once; again with `--redo` after the world changes). |
+| `cine/song_cut.py` | A 90-second cut of scenes 04 to 14 to a song, cuts and bursts on its beat, ending on 2027 round Tokyo Tower: writes its own shot list for `preview.py --shots … --music …`. |
+| `cine/song_full.py` | The whole film (19 scenes, 2:07) to the last 2:07 of the song, 2027 on its last notes: a shot list for `preview.py --shots … --music … --music-from 53.621`. |
+| `cine/vertical.py` | A 9:16 version of a shot list: every scene framed afresh for a tall picture, its fireworks laid out again up the sky at the same times. |
+| `cine/song_vertical.json` | The approved shot list of the vertical 90-second version (made by `song_cut.py`, then `vertical.py`). |
 | `cine/probe*.json` | Small shot lists used to find heights and test the time of day. |
+
+## Trying a shot
+
+```
+python cine/preview.py out.mp4 05_sunset 16_tower
+```
+
+takes seconds, with sound and no game. Stars move as filmed; light, smoke, clouds and fine detail are left out. Edit the
+shot in `make_wwy.py` (or a copy of `wwy.json`, given with `--shots`), look, repeat, then film it. The number on a
+firework is its place in the shot's list, from 1. Needs PyOpenGL, pygame, numpy, Pillow and ffmpeg on PATH.
 
 ## Running
 
@@ -22,11 +39,11 @@ real Minecraft client. They are not part of the mod jar.
 ```
 
 - `rundir` is a game folder that holds the world named in the shot list, plus Iris, Sodium and a shader pack.
-- `mode=stills` saves only the frames listed under each shot's `stills`. Otherwise every frame is saved at the shot list's
+- `mode=stills` saves only the frames listed under each shot's `stills`. `mode=load` only loads each shot and logs how long that took. Otherwise every frame is saved at the shot list's
   `fps`, while the game runs in slow motion (`tps`) so heavy shells keep up.
 - The run ends by itself after the last shot (`FW-CINE DONE` in the log).
 
-Then `python cine/assemble.py <out>/screenshots <video dir> [reference video]` (needs ffmpeg on PATH).
+Then `python cine/assemble.py <out>/screenshots <video dir> [reference video]` (needs ffmpeg on PATH and numpy).
 
 ## Shot list
 

@@ -1610,12 +1610,45 @@ def earth():
     return solid(m, pal, 12000)
 
 
+def digit(rows):
+    """A numeral as Minecraft's own font draws it, five square pixels wide and seven high (100 units): a pale core in a
+    gold body with an orange rim, flat, on two faces."""
+    on = np.array([[c == "#" for c in r] for r in rows.split()])
+    pal, side, fine = Pal(), 100 / 7, 19  # stars along a pixel's side
+    CORE, GOLD, RIM = pal("#FFF3CC"), pal("#FFC94A"), pal("#F8923A")
+    p = Points(side / fine)
+    m = np.pad(np.kron(on, np.ones((fine, fine), bool)), 8)
+    deep = np.zeros(m.shape, int)  # stars in from the numeral's edge, corners included
+    while m.any():
+        deep += m
+        m = np.logical_and.reduce([np.roll(m, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    for r, c in zip(*np.nonzero(deep)):
+        d = deep[r, c]
+        for z in (-5, 5):
+            p.put(((c - deep.shape[1] / 2) * p.step, (deep.shape[0] - r) * p.step, z), CORE if d > 6 else GOLD if d > 2 else RIM)
+    I, J, K, col, tone = p.arrays()
+    return pal.hex, I, J, K, col, tone
+
+
+def digit_2():
+    return digit(".###. #...# ....# ..##. .#... #...# #####")
+
+
+def digit_0():
+    return digit(".###. #...# #..## #.#.# ##..# #...# .###.")
+
+
+def digit_7():
+    return digit("##### #...# ....# ...#. ..#.. ..#.. ..#..")
+
+
 SHAPES = {f.__name__: f for f in (torii, tokyo_tower, crane, sun, rainbow, umbrella, storm, koi, butterfly, sakura,
                                   jellyfish, planet, helix, galaxy, wireframe, phoenix, whale, wave, maneki_neko,
                                   lanterns, ferris_wheel, knot, kiku, dragonfly, snowflake, sensu, heart,
                                   mt_fuji, pagoda, skytree, shinkansen, daruma, goldfish, uchiwa, owl, octopus,
                                   sea_turtle, seahorse, rose, lotus, star, crescent_moon, atom, music_notes,
-                                  hot_air_balloon, paper_plane, diamond, bonsai, swan, earth, peacock, sailboat, dolphins)}
+                                  hot_air_balloon, paper_plane, diamond, bonsai, swan, earth, peacock, sailboat, dolphins,
+                                  digit_2, digit_0, digit_7)}
 
 
 def main():

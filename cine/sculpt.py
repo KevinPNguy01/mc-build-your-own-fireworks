@@ -188,6 +188,8 @@ def shade(normals):
 
 def toned(hex_color, tone):
     r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
+    if max(r, g, b) < 40:  # black stays black
+        return hex_color
     f = TONES[tone]
     if f > 1:  # lighten toward white so bright colours keep their hue
         r, g, b = (int(c + (255 - c) * (f - 1) * 1.6) for c in (r, g, b))

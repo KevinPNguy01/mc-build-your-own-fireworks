@@ -31,6 +31,7 @@ run() {
   "$GW" runCine "-Pfwcine.shots=$(pwd -W)/$SHOTS" "-Pfwcine.rundir=D:/tokyo-mc-data/cinegame" \
     "-Pfwcine.mode=video" "-Pfwcine.settle=$settle" "-Pfwcine.rd=$2" "-Pfwcine.heap=${HEAP:-24G}" \
     $size "-Pfwcine.only=$4" "-Pfwcine.out=$OUT" > "$1" 2>&1
+  grep -a "FW-CINE WARN" "$1" | sed 's/.*FW-CINE WARN/WARNING:/'  # (a hole in the city, a world that did not finish loading)
   for s in $(echo "$4" | tr , ' '); do
     if grep -aq "FW-CINE INFO shot $s done" "$1"; then
       if [ "$ss" -gt 1 ]; then

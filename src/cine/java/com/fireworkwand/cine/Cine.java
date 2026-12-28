@@ -633,6 +633,47 @@ public final class Cine implements ClientModInitializer {
 		return terrainComplete();
 	}
 
+	/**
+	 * Chunks around the camera that are loaded but have not one block in them: a hole in the filming copy of the world,
+	 * which looks just like a chunk that never loaded. (Behind Tokyo Station a whole region was hollow, and "everything
+	 * loaded" was true.) Null if there are none.
+	 */
+	private String hollowChunks() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || pose == null) return null;
+		int r = Math.max(2, mc.options.getEffectiveRenderDistance() - 2), hollow = 0;
+		int cx = net.minecraft.util.Mth.floor(pose.x()) >> 4, cz = net.minecraft.util.Mth.floor(pose.z()) >> 4;
+		int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+		for (int x = cx - r; x <= cx + r; x++)
+			for (int z = cz - r; z <= cz + r; z++) {
+				if (!mc.level.getChunkSource().hasChunk(x, z)) continue;
+				boolean empty = true;
+				for (var section : mc.level.getChunk(x, z).getSections()) empty &= section.hasOnlyAir();
+				if (!empty || !inSight(x * 16 + 8, z * 16 + 8)) continue;
+				hollow++;
+				x0 = Math.min(x0, x);
+				x1 = Math.max(x1, x);
+				z0 = Math.min(z0, z);
+				z1 = Math.max(z1, z);
+			}
+		return hollow == 0 ? null : hollow + " chunks with no blocks in them, between blocks " + x0 * 16 + ", " + z0 * 16 + " and " + (x1 * 16 + 15) + ", " + (z1 * 16 + 15);
+	}
+
+	/** Whether the camera has this column in its picture (a little over its sides) at some point of the shot. */
+	private boolean inSight(double x, double z) {
+		var window = Minecraft.getInstance().getWindow();
+		for (int i = 0; i <= 8; i++) {
+			Pose p = poseAt(shot.duration * i / 8);
+			double dx = x - p.x(), dz = z - p.z();
+			if (Math.abs(p.pitch()) > 45 || dx * dx + dz * dz < 64 * 64) return true;
+			// a level column's edge angle widens as the camera tilts
+			double half = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(p.fov() / 2)) * window.getWidth() / window.getHeight()
+					/ Math.cos(Math.toRadians(Math.abs(p.pitch()) + p.fov() / 2)))) + 4;
+			if (Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - p.yaw())) < half) return true;
+		}
+		return false;
+	}
+
 	private static final boolean LOCKED = !"false".equals(System.getProperty("fwcine.lock"));
 
 	/** Called once per frame from the camera, before it is placed. Works out where the camera is this frame. */
@@ -980,6 +1021,8 @@ public final class Cine implements ClientModInitializer {
 				if (calm || ready || ticks >= settleTicks) {
 					LOG.info("FW-CINE INFO settled after {} s{} ({} path stops, distant scenery tasks {}, {} pieces of terrain drawn)", ticks / 20,
 							calm ? " (everything loaded)" : ready ? " (nothing more arriving)" : " (out of time)", visits, distantTasks(), drawnSections());
+					String hollow = hollowChunks();
+					if (hollow != null) LOG.warn("FW-CINE WARN shot {} has a hole in the city: {}", shot.name, hollow);
 					stableChecks = 0;
 					calmChecks = 0;
 					mostDrawn = drawnChecks = 0;

@@ -64,6 +64,72 @@ def rot_y(v, a):
     return np.array([v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c])
 
 
+INK = "#100C10"  # a mark that is black in the film: a gap shows the far side's stars glowing through it
+
+
+def sheet(m, at, along, across, inside, color, thick=0.7, bend=None, blend=1.0, reach=60):
+    """A thin fin or fluke: a flat piece through `at`, spanned by two directions. inside(a, b): how far a point (along,
+    across) lies outside its outline (below 0: in it); bend(a, b): how far the piece curves out of its plane there.
+    color: one, or fn(a, b) -> colours."""
+    at, u, v = np.array(at, float), np.array(along, float), np.array(across, float)
+    u /= np.linalg.norm(u)
+    v -= u * (v @ u)
+    v /= np.linalg.norm(v)
+    w = np.cross(u, v)
+
+    def local(X, Y, Z):
+        x, y, z = X - at[0], Y - at[1], Z - at[2]
+        return x * u[0] + y * u[1] + z * u[2], x * v[0] + y * v[1] + z * v[2], x * w[0] + y * w[1] + z * w[2]
+
+    def sdf(X, Y, Z):
+        a, b, c = local(X, Y, Z)
+        d = np.abs(c - (bend(a, b) if bend else 0)) - thick
+        near = d < 9
+        d[near] = np.maximum(d[near], inside(a[near], b[near]))
+        return d
+
+    def colours(X, Y, Z):  # (only near the piece: the rest of its box is thrown away)
+        a, b, c = local(X, Y, Z)
+        near, out = np.abs(c - (bend(a, b) if bend else 0)) < thick + 9, np.zeros(X.shape, np.int16)
+        out[near] = color(a[near], b[near])
+        return out
+
+    paint = colours if callable(color) else color
+    m.parts.append(sculpt.Part(at - reach, at + reach, sdf, paint, blend))
+
+
+def fan(length, half, notch=0.0, ripple=0.0, waves=6, root=0.0):
+    """Outline of a fan-shaped fin round the `along` direction: half its opening angle (radians), a notch in the middle of its
+    edge (part of the length) and a rippled edge."""
+    def inside(a, b):
+        r, th = np.hypot(a, b), np.arctan2(b, a)
+        edge = length * (1 - notch * np.exp(-(th / (0.35 * half)) ** 2) + ripple * np.cos(th / half * math.pi * waves))
+        return np.maximum(r - edge, (np.abs(th) - half) * np.maximum(r, 1)) - root
+    return inside
+
+
+def face_eye(m, x, y, r, z, iris, ink, white, pupil=0.55, rim=None, glint=(-0.32, 0.36), rim_wide=0.22):
+    """An eye on a face that looks at the viewer (toward -z): iris, black pupil and a glint, painted on what is there."""
+    ring = lambda k: (lambda X, Y, Z: ((X - x) ** 2 + (Y - y) ** 2 < (k * r) ** 2) & (Z < z))
+    if rim is not None:
+        m.paint(ring(1 + rim_wide), rim)
+    m.paint(ring(1.0), iris)
+    m.paint(ring(pupil), ink)
+    gx, gy = x + glint[0] * r * pupil * 1.3, y + glint[1] * r * pupil * 1.3
+    m.paint(lambda X, Y, Z: ((X - gx) ** 2 + (Y - gy) ** 2 < (0.24 * r) ** 2) & (Z < z), white)
+
+
+def side_eye(m, x, y, r, z, iris, ink, white, pupil=0.62, rim=None):
+    """The same on both sides of a head that looks along +x; z: where the head's side starts."""
+    for sd in (-1, 1):
+        ring = lambda k, cx=x, cy=y, sd=sd: (lambda X, Y, Z: ((X - cx) ** 2 + (Y - cy) ** 2 < (k * r) ** 2) & (Z * sd > z))
+        if rim is not None:
+            m.paint(ring(1.28), rim)
+        m.paint(ring(1.0), iris)
+        m.paint(ring(pupil, x + 0.12 * r), ink)
+        m.paint(ring(0.24, x + 0.32 * r, y + 0.30 * r), white)
+
+
 # ------------------------------------------------------------------------------------------------ Japan & Tokyo
 def torii():
     pal = Pal()
@@ -378,8 +444,8 @@ def jellyfish():
 # ------------------------------------------------------------------------------------------------ geometric
 def planet():
     def draw(p, pal):
-        bands = [pal(h) for h in ("#F8D890", "#E8A860", "#F4C888", "#D88850", "#FBE6C4")]
-        RING, RING2 = pal("#FBE6C4"), pal("#D8B880")
+        bands = [pal(h) for h in ("#D89830", "#B85810", "#E0A850", "#983C08", "#E8C888")]
+        RING, RING2 = pal("#E0B060"), pal("#A06C28")
         R = 22
         m = int(4 * math.pi * R * R / (p.step * p.step))
         g = math.pi * (3 - math.sqrt(5))
@@ -518,28 +584,48 @@ def phoenix():
 
 
 def whale():
-    """A humpback breaching upward with long white flippers, throat grooves and a spray of water from its blowhole."""
+    """A humpback in a high arc: broad head with a long mouth line, grooved white throat, wing-like flippers, the tail
+    curled up so that its flukes show, and a double spout."""
     pal = Pal()
-    BLUE, BELLY, FLIP, SPRAY, DEEP = pal("#3A62C8"), pal("#E8F0FF"), pal("#C8D8F8"), pal("#9FE0FF"), pal("#2A4090")
+    BLUE, BACK, BELLY, GROOVE, SPRAY, INK_ = pal("#2F62D8"), pal("#1E3FA0"), pal("#C2D2EE"), pal("#4C74C8"), pal("#8FDcFF"), pal(INK)
     m = Model("whale")
-    path = [(48, 0, 0), (34, 2, 0), (14, 3, 0), (-8, 1, 0), (-28, -2, 0), (-42, -1, 0)]
-    m.tube(path, [7, 11, 12, 9, 5, 2.4], BLUE, 3)
+    m.tube([(43, -1, 0), (33, 1, 0), (16, 3, 0), (-4, 3, 0), (-24, 3, 0), (-39, 9, 0), (-48, 19, 0)],
+           [7.5, 13, 15.5, 14, 9, 4.6, 2.6], BLUE, 3)
+    m.ell((40, -4, 0), (10, 7.5, 10), BLUE, 4)  # the jaw, fuller than the snout
+    m.cone((-14, 14, 0), (-22, 19.5, 0), 3.0, 0.7, BACK, 2)  # dorsal fin
+    d, e = np.array([-0.62, 0.78, 0]), np.array([0.78, 0.62, 0])  # the tail's end points up and back; its flukes, turned to be seen
     for sd in (-1, 1):
-        m.cone((26, -5, 9 * sd), (6, -16, 30 * sd), 3.5, 1.5, FLIP, 1.5)  # pectoral flippers
-        m.ell((-50, 0, 9 * sd), (8, 1.4, 8), BLUE, 2)  # flukes
-    m.cone((-6, 11, 0), (-12, 15, 0), 2.5, 0.6, BLUE, 1.2)  # dorsal hump
-    m.paint(lambda X, Y, Z: (Y < -3.5) & (X > 0) & (np.abs(Z) < 11), BELLY)
-    m.paint(lambda X, Y, Z: (Y < -4) & (X > 10) & (np.abs(Z) < 9) & (np.sin(Z * 1.6) > 0.55), DEEP)  # throat grooves
-    m.paint(lambda X, Y, Z: (Y > 6) & (np.sin(X * 0.45 + Z * 0.3) > 0.92), FLIP)  # barnacle flecks
-    m.paint(sculpt_mask((42, 1.5, -5.4), 1.0), GAP)
-    m.paint(sculpt_mask((42, 1.5, 5.4), 1.0), GAP)
-    rnd = random.Random(5)
-    for _ in range(40):  # spray: droplets rising and spreading from the blowhole
-        t = rnd.random()
-        a = rnd.uniform(0, 2 * math.pi)
-        c = (30 + math.cos(a) * 8 * t, 12 + 30 * t - 10 * t * t, math.sin(a) * 8 * t)
-        m.sphere(c, 1.3 - 0.6 * t, SPRAY if rnd.random() < 0.7 else BELLY, 0.2)
-    return solid(m, pal, 15000)
+        out = e * 0.86 * sd + np.array([0, 0, -0.5 * sd])
+
+        def fluke(a, b):  # a: out along the lobe, b: back from its leading edge
+            lead, back = 0.030 * a * a, 0.6 + 14.0 * np.clip(1 - a / 25, 0, 1) ** 0.7 + 0.030 * a * a
+            return np.maximum(np.maximum(lead - b, b - back) * 0.8, np.maximum(-1.5 - a, a - 25))
+        sheet(m, np.array([-47.5, 18, 0]), out, d, fluke, lambda a, b: np.where(b < 1.6 + 0.030 * a * a, BACK, BLUE), 1.25, blend=1.5, reach=34)
+    for sd in (-1, 1):  # long flippers, swept back and down, white below and along the edge
+        def wing(a, b):
+            wide = 5.2 * np.sqrt(np.clip(1 - (a / 33) ** 2, 0, 1)) + 0.4
+            return np.maximum(np.abs(b - 0.010 * a * a) - wide, np.maximum(-3 - a, a - 33))
+        sheet(m, (19, -6, 12 * sd), (-0.50, -0.62, 0.50 * sd), (-0.8, 0.5, 0), wing,
+              lambda a, b: np.where((b - 0.010 * a * a < -2.6) | (a > 27), BELLY, BLUE), 1.3, blend=1.5, reach=40)
+    mouth = lambda X: -2.6 - 0.010 * (X - 47) ** 2 + 0.055 * np.maximum(0, 30 - X) ** 1.6  # drops from the snout, up again at the corner
+    m.paint(lambda X, Y, Z: (Y > 11.5 + 0.02 * X) & (X > -30) & ((X < 14) | (Y < 14.8)), BACK)
+    m.paint(lambda X, Y, Z: (Y < mouth(np.maximum(X, 21)) - 0.09 * np.maximum(0, 21 - X)) & (X > -12) & (np.abs(Z) < 15.5), BELLY)
+    m.paint(lambda X, Y, Z: (Y < mouth(np.maximum(X, 21)) - 1.6 - 0.09 * np.maximum(0, 21 - X)) & (X > -10) & (np.abs(Z) < 15)
+            & (np.sin(np.arctan2(Z, -(Y - 3)) * 17) > 0.45), GROOVE)  # throat grooves, along the body
+    m.paint(lambda X, Y, Z: (np.abs(Y - mouth(X)) < 1.0) & (X > 21) & (np.abs(Z) < 16), INK_)
+    side_eye(m, 24.5, 3.2, 4.0, 6, BELLY, INK_, BELLY, pupil=0.76)
+    m.paint(lambda X, Y, Z: (Z > 2) & (X > 15) & (X < 34) & (Y > -4) & (Y < 11), GAP)  # nothing to glow through its pupil
+    for k, (x, y) in enumerate(((47, 4.2), (43.5, 6.6), (39.5, 8.6), (35, 10.2), (44, 2.6))):  # knobs on the snout
+        for sd in (-1, 1):
+            m.sphere((x, y, 3.4 * sd), 1.0, BLUE, 0.4)
+    for sd in (-1, 1):  # the spout: two plumes that curl over
+        for k in range(7):
+            f = k / 6
+            for a in np.linspace(0, 1, 9):
+                x = 27 + sd * (1.0 + (5 + 9 * f) * a ** 1.3)
+                y = 16.5 + (19 - 5 * f) * a * (1.75 - a) - 6 * f * a ** 3
+                m.sphere((x, y, (f - 0.5) * 9 * a), 0.95, SPRAY if k % 3 else BELLY, 0)
+    return solid(m, pal, 19000)
 
 
 def sailboat():
@@ -750,36 +836,51 @@ def wave():
 
 
 def maneki_neko():
-    """A beckoning lucky cat: one paw raised, a red collar with a gold bell, a gold koban coin, calico patches."""
+    """A beckoning lucky cat, facing the viewer: one paw up and folded over, round black eyes, a w-shaped mouth, a red collar
+    with a bell, a gold coin and calico patches."""
     pal = Pal()
-    WHITE, RED, GOLD, PINK, CAL, BLACK = (pal("#F6F2EA"), pal("#E03838"), pal("#F8C840"), pal("#F4A0B0"),
-                                          pal("#F08A30"), pal("#7A6A68"))
+    WHITE, RED, GOLD, PINK, CAL, INK_, GREY = (pal("#D4CCBE"), pal("#CC1C16"), pal("#F4B828"), pal("#F07890"),
+                                                 pal("#EC7A1C"), pal(INK), pal("#6A5450"))
     m = Model("maneki_neko")
-    m.ell((0, 16, 0), (15, 17, 13), WHITE, 3)  # body
-    m.sphere((0, 41, 0), 14, WHITE, 3)  # head
-    m.ell((0, 36.5, -9), (8, 5, 5), WHITE, 2)  # muzzle
+    m.ell((0, 15, 0), (16, 17, 13), WHITE, 3)  # body
+    m.ell((0, 43, 0), (18, 14.5, 14), WHITE, 2)  # head
+    m.ell((0, 38, -9.5), (8, 5, 5.5), WHITE, 2.5)  # muzzle
     for sd in (-1, 1):
-        m.cone((9 * sd, 50, 0), (12 * sd, 61, -1), 4.5, 0.8, WHITE, 1.5)  # ears
-        m.ell((11.5 * sd, 57, -2.5), (1.5, 3.5, 0.8), PINK, 0.3)
-        m.ell((9 * sd, 2, -6), (5.5, 3.5, 6), WHITE, 1.5)  # feet
-    m.tube([(-11, 24, -6), (-17, 34, -8), (-17, 46, -7)], [4.5, 4.0, 4.2], WHITE, 1.5)  # raised paw
-    m.sphere((-17, 48, -7), 5, WHITE, 1)
-    m.tube([(11, 24, -6), (12, 14, -12)], [4.5, 4.0], WHITE, 1.5)  # the paw holding the coin
-    m.ell((9, 12, -15), (6.5, 9, 1.5), GOLD, 0.6)  # koban
-    m.tube([(-12, 6, 8), (-20, 10, 10), (-22, 20, 6)], [3, 2], WHITE, 1)  # tail
-    ring = [(14 * math.cos(a), 29 + 1.5 * math.sin(a * 2), 12 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
-    m.tube(ring, [2, 2], RED, 0.5, steps=2)
-    m.sphere((0, 26, -12.5), 3.2, GOLD, 0.3)
-    m.paint(lambda X, Y, Z: ((X - 6) ** 2 + (Y - 46) ** 2 < 30) & (Z > -6), CAL)  # calico patches
-    m.paint(lambda X, Y, Z: ((X + 8) ** 2 + (Y - 14) ** 2 < 40) & (Z > 2), CAL)
-    m.paint(lambda X, Y, Z: ((X - 9) ** 2 + (Y - 52) ** 2 < 14), BLACK)
-    m.paint(lambda X, Y, Z: (np.abs(X + 17) < 4) & (Y > 50) & (Z < -9), PINK)  # paw pads
-    m.paint(sculpt_mask((0, 38.5, -13.5), 1.6), PINK)  # nose
-    for sd in (-1, 1):  # closed happy eyes: little arcs cut out
-        m.paint(lambda X, Y, Z, sd=sd: (np.abs(np.hypot(X - 5.5 * sd, Y - 41.5) - 2.6) < 0.6) & (Y > 41.5) & (Z < -8), GAP)
-        for dy in (-1, 1):
-            m.tube([(6 * sd, 37 + dy, -12), (13 * sd, 37.5 + dy * 2, -13), (19 * sd, 38 + dy * 3, -12)], [0.5, 0.35], BLACK, 0)
-    return solid(m, pal, 15000)
+        for k in np.linspace(0, 1, 7):  # ears: broad triangles
+            m.cone(((5.5 + 9.5 * k) * sd, 52 - 4.0 * k, -1), (12.8 * sd, 66, -1), 2.6, 1.0, WHITE, 0.8)
+        m.ell((9.5 * sd, 1.5, -8), (6.5, 4, 7), WHITE, 1.2)  # feet
+    m.tube([(-12, 22, -3), (-23, 25, -5), (-26.5, 36, -6), (-26, 47, -6)], [5.0, 5.0, 4.6, 4.8], WHITE, 1.2)  # the raised arm
+    m.ell((-26, 51.5, -8.5), (6.2, 5.6, 6.6), WHITE, 1.5)  # its paw, folded toward you
+    m.tube([(12, 23, -6), (17, 16, -11), (11, 11, -16)], [4.8, 4.6, 4.6], WHITE, 1.2)  # the arm that holds the coin
+    m.ell((1.5, 11, -15.5), (7.2, 10.5, 1.8), GOLD, 0)  # koban
+    m.tube([(13, 5, 9), (23, 7, 9), (27, 16, 7), (24, 24, 6)], [3.6, 3.2, 3.0, 2.6], WHITE, 1)  # tail
+    m.paint(lambda X, Y, Z: (X > 21) & (Y > 18) & (Y < 40), CAL)  # its tip
+    ring = [(14.6 * math.cos(a), 29.5, 11.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
+    m.tube(ring, [2.3, 2.3], RED, 0, steps=2)
+    m.sphere((0, 27, -13.6), 3.9, GOLD, 0)
+    m.paint(lambda X, Y, Z: (Z < -14) & (np.abs(X) < 3.4) & (np.abs(Y - 27.4) < 0.5), INK_)  # the bell's slit
+    m.paint(lambda X, Y, Z: (Z < -14) & (np.abs(X) < 0.6) & (Y < 27) & (Y > 23), INK_)
+    coin = lambda X, Y, Z: (Z < -15) & (((X - 1.5) / 7.4) ** 2 + ((Y - 11) / 10.7) ** 2 < 1)
+    m.paint(lambda X, Y, Z: coin(X, Y, Z) & (((X - 1.5) / 7.2) ** 2 + ((Y - 11) / 10.5) ** 2 > 0.70), CAL)  # its rim
+    m.paint(lambda X, Y, Z: coin(X, Y, Z) & (np.abs(X - 1.5) < 2.8) & (np.abs((Y - 11 + 6.6) % 4.4 - 2.2) < 0.7) & (np.abs(Y - 11) < 6.6), INK_)
+    head = lambda Y: Y > 32.5
+    m.paint(lambda X, Y, Z: head(Y) & (X > 5.5) & (Y > 47.5 - 0.35 * (X - 5.5)) & (Y < 70), CAL)  # calico: over one ear
+    m.paint(lambda X, Y, Z: head(Y) & (X < -7.5) & (X > -19.5) & (Y > 51 + 0.35 * (X + 7.5)) & (Y < 70), GREY)  # ... and the other
+    for sd in (-1, 1):
+        m.paint(lambda X, Y, Z, sd=sd: (Z < -1.5) & (Y > 53.0) & (np.abs(X - 11.7 * sd) < 0.36 * (63 - Y)), PINK)  # inside of the ears
+        face_eye(m, 7.4 * sd, 44.2, 3.5, -5, INK_, INK_, WHITE, pupil=0.9, glint=(-0.35, 0.42))
+        m.paint(lambda X, Y, Z, sd=sd: (Z < -5) & (((X - 12.4 * sd) / 2.6) ** 2 + ((Y - 38.4) / 1.6) ** 2 < 1), PINK)  # cheeks
+        m.paint(lambda X, Y, Z, sd=sd: (Z < -9) & (np.abs(np.hypot(X - 2.3 * sd, Y - 37.4) - 2.3) < 0.55) & (Y < 37.4), INK_)  # mouth
+        for dy in (0, 2.4):  # whiskers on the cheeks
+            m.paint(lambda X, Y, Z, sd=sd, dy=dy: (Z < 2) & (X * sd > 13.6) & (X * sd < 19) & (np.abs(Y - 41.4 + dy * 1.3 + 0.12 * (dy - 1.2) * (X * sd - 13)) < 0.45), INK_)
+        for dx in (-2.2, 2.2):  # toes
+            m.paint(lambda X, Y, Z, sd=sd, dx=dx: (Z < -12) & (np.abs(X - 9.5 * sd - dx) < 0.5) & (Y < 4) & (Y > -2), INK_)
+    m.paint(lambda X, Y, Z: (Z < -13) & (np.abs(X) < 1.9 - 0.75 * (41 - Y)) & (Y < 41.2) & (Y > 38.8), PINK)  # nose
+    m.paint(lambda X, Y, Z: (Z > 3) & (np.abs(X) < 15) & (Y > 35) & (Y < 53), GAP)  # nothing to glow through its eyes
+    m.paint(lambda X, Y, Z: (Z < -12) & (((X + 26) / 2.6) ** 2 + ((Y - 49.6) / 2.1) ** 2 < 1), PINK)  # pads
+    for dx in (-3.6, 0, 3.6):
+        m.paint(lambda X, Y, Z, dx=dx: (Z < -9) & ((X + 26 - dx) ** 2 + (Y - 53.6 + 0.10 * dx * dx) ** 2 < 1.5), PINK)
+    return solid(m, pal, 19000)
 
 
 def lanterns():
@@ -1100,45 +1201,96 @@ def shinkansen():
 
 
 def daruma():
-    """A daruma doll: round red body, a white face with one eye painted in, black brows and beard, gold belly."""
+    """A daruma doll: a round red body, a pale face with two like eyes, heavy brows and whiskers, gold trim and the sign for
+    good fortune on its belly."""
     pal = Pal()
-    RED, WHITE, GOLD, BLACK = pal("#E8322C"), pal("#F6F2EA"), pal("#F8C848"), pal("#585058")
+    RED, SKIN, WHITE, GOLD, INK_ = pal("#C81410"), pal("#E8B48A"), pal("#F2EEE6"), pal("#F4B828"), pal(INK)
     m = Model("daruma")
-    m.ell((0, 0, 0), (21, 23, 20), RED, 0)
-    m.paint(lambda X, Y, Z: ((X / 12) ** 2 + ((Y - 5) / 10) ** 2 < 1) & (Z < 0), WHITE)  # face
+    m.ell((0, 0, 0), (21.5, 22, 20), RED, 0)
+    m.ell((0, -8, 0), (22, 16, 20.5), RED, 4)  # heavier below
+    front = lambda Z: Z < -4
+    face = lambda X, Y: np.sqrt((X / 14.6) ** 2 + ((Y - 7.2) / 9.6) ** 2)
+    m.paint(lambda X, Y, Z: front(Z) & (face(X, Y) < 1.12), GOLD)  # the hood's edge
+    m.paint(lambda X, Y, Z: front(Z) & (face(X, Y) < 1.0), SKIN)
     for sd in (-1, 1):
-        m.paint(lambda X, Y, Z, sd=sd: ((X - 5 * sd) ** 2 + (Y - 7) ** 2 < 12) & (Z < 0), WHITE)
-        m.paint(lambda X, Y, Z, sd=sd: (np.abs(np.hypot(X - 5 * sd, Y - 7) - 3.6) < 0.7) & (Z < 0), BLACK)  # eye rims
-        m.paint(lambda X, Y, Z, sd=sd: (np.abs(Y - 12 - 0.15 * (X - 5 * sd) ** 2 * -1) < 1.0) & (np.abs(X - 5 * sd) < 5)
-                & (Z < 0), BLACK)  # brows
-    m.paint(lambda X, Y, Z: ((X + 5) ** 2 + (Y - 7) ** 2 < 4.5) & (Z < 0), GAP)  # the one painted-in eye
-    m.paint(lambda X, Y, Z: (np.abs(Y - 0.5 + 0.08 * X * X) < 1.0) & (np.abs(X) < 9) & (Z < 0), BLACK)  # beard
-    m.paint(lambda X, Y, Z: (Y < -9) & (Y > -15) & (Z < -6) & (np.abs(X) < 11), GOLD)  # belly writing band
-    m.paint(lambda X, Y, Z: (Y < -9) & (Y > -15) & (Z < -6) & (np.abs(X) < 9) & (np.sin(X * 1.3) > 0.4), RED)
-    return solid(m, pal, 12000)
+        face_eye(m, 5.7 * sd, 7.4, 3.9, -4, WHITE, INK_, WHITE, pupil=0.64, rim=INK_, rim_wide=0.20, glint=(-0.26, 0.30))
+        # brows: thick, from over the nose up and out, down at the ends
+        m.paint(lambda X, Y, Z, sd=sd: front(Z) & (X * sd > 1.2) & (X * sd < 11.6) & (np.abs(Y - (14.6 - 0.10 * (X * sd - 6.2) ** 2)) < 1.25 - 0.05 * np.abs(X * sd - 5)), INK_)
+        # whiskers: two strokes sweeping out from under the nose
+        for low, wide in ((0.0, 0.85), (2.3, 0.65)):
+            m.paint(lambda X, Y, Z, sd=sd, low=low, wide=wide: front(Z) & (X * sd > 1.6) & (X * sd < 11.0 - low)
+                    & (np.abs(Y - (1.4 - low - 0.045 * (X * sd - 3) ** 2 + 0.0045 * (X * sd) ** 3)) < wide), INK_)
+        # gold sweeps down its sides
+        for k in (0, 1):
+            m.paint(lambda X, Y, Z, sd=sd, k=k: (Z < 6) & (Y < -1) & (np.abs(np.hypot(X - 24 * sd, (Y + 3) * 0.9) - 9.6 + 3.2 * k) < 0.62), GOLD)
+    m.paint(lambda X, Y, Z: front(Z) & (X ** 2 + ((Y - 4.4) * 1.2) ** 2 < 2.0), RED)  # nose
+    m.paint(lambda X, Y, Z: front(Z) & ((X / 2.4) ** 2 + ((Y + 1.0) / 0.75) ** 2 < 1), RED)  # mouth
+    sign = lettering("\u798f", 64)
+
+    def written(X, Y, Z):
+        i, j = ((X + 8.2) / 16.4 * 64).astype(int), ((-4.4 - Y) / 15.6 * 64).astype(int)
+        ok = front(Z) & (i >= 0) & (i < 64) & (j >= 0) & (j < 64)
+        return ok & sign[np.clip(j, 0, 63), np.clip(i, 0, 63)]
+    m.paint(written, GOLD)
+    m.paint(lambda X, Y, Z: (Z > 4) & (np.abs(X) < 17) & (Y > -4) & (Y < 18), GAP)  # nothing to glow through the black of its face
+    return solid(m, pal, 27000)
+
+
+def lettering(text, size):
+    """A sign as a square of true and false, filled edge to edge, from Windows' own bold Japanese font."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype("YuGothB.ttc", size * 4)
+    im = Image.new("L", (size * 6, size * 6))
+    ImageDraw.Draw(im).text((size, size), text, font=font, fill=255)
+    return np.array(im.crop(im.getbbox()).resize((size, size), Image.LANCZOS)) > 110
 
 
 def goldfish():
-    """A summer-festival goldfish: round red-orange body, big eyes, and a long flowing double tail."""
+    """A summer-festival goldfish: a round scaled body, black-pupilled eyes, a tall dorsal fin and a wide veil of a tail,
+    its fins fading to white with fine rays."""
     pal = Pal()
-    RED, ORANGE, PALE, WHITE = pal("#F04A22"), pal("#F89038"), pal("#FCD8A0"), pal("#F6F2EA")
+    RED, DEEP, ORANGE, PALE, WHITE, INK_, GOLD = (pal("#D83010"), pal("#8E1604"), pal("#F07818"), pal("#F0B070"), pal("#E4D8C8"),
+                                                   pal(INK), pal("#FFB040"))
     m = Model("goldfish")
-    m.ell((0, 0, 0), (15, 11.5, 8), RED, 2)
-    m.paint(lambda X, Y, Z: Y < -4, ORANGE)
-    m.cone((2, 10, 0), (-10, 16, 0), 2.5, 0.8, ORANGE, 1.5)  # dorsal fin
+    m.ell((0, 0, 0), (17, 13, 9), RED, 2)
+    m.ell((9, 0.5, 0), (10.5, 9, 7.6), RED, 3)  # head
+    m.ell((18.3, 0.2, 0), (2.6, 2.4, 2.6), ORANGE, 1.6)  # mouth
+    m.cone((-11, 0.5, 0), (-20, 1.5, 0), 7.5, 3.4, RED, 3)  # toward the tail
+
+    def rays(length, n, half):  # a fin's colours: fading outward, with rays
+        def pick(a, b):
+            f, th = np.hypot(a, b) / length, np.arctan2(b, a) / half
+            base = np.where(f < 0.40, RED, np.where(f < 0.64, ORANGE, np.where(f < 0.84, PALE, WHITE)))
+            return np.where((np.abs(np.sin(th * n * math.pi / 2)) < 0.20) & (f > 0.22) & (f < 0.90), np.where(f < 0.5, DEEP, np.where(f < 0.72, RED, ORANGE)), base)
+        return pick
+    for sd, up, L in ((-1, 0.54, 37), (1, -0.50, 41)):  # the tail: a big upper and a bigger lower lobe, in folds
+        sheet(m, (-17, 1.5, 0), (-math.cos(up), math.sin(up), 0.16 * sd), (math.sin(up), math.cos(up), 0),
+              fan(L, 0.50, ripple=0.035, waves=5), rays(L, 7, 0.50), 1.0,
+              bend=lambda a, b: 1.6 * np.sin(b * 0.42) * np.clip(a / 30, 0, 1), blend=1.0, reach=50)
+    # dorsal fin: tall in front, falling back
+    sheet(m, (4, 9, 0), (-0.40, 0.92, 0), (-0.92, -0.40, 0), fan(17, 0.80, ripple=0.03, waves=6), rays(17, 9, 0.80), 0.75, reach=24)
     for sd in (-1, 1):
-        m.sphere((10, 3, 6.2 * sd), 2.6, WHITE, 0.4)  # eyes
-        m.ell((4, -6, 7 * sd), (4, 2.5, 1), PALE, 1)  # pectoral fins
-        # the tail: three flowing lobes each side, fanning out and drifting down
-        for k, (ang, L) in enumerate(((22, 30), (-6, 34), (-34, 28))):
-            a = math.radians(ang)
-            pts = [(-13, 0, 2 * sd), (-13 - L * 0.5 * math.cos(a), L * 0.5 * math.sin(a), 6 * sd),
-                   (-13 - L * math.cos(a), L * math.sin(a) - 6, 9 * sd)]
-            m.tube(pts, [2.5, 3.6, 1.0], ORANGE if k != 1 else PALE, 1.2)
-    m.paint(lambda X, Y, Z: (X < -30), WHITE)  # tail tips
+        sheet(m, (5.5, -4.5, 7.2 * sd), (-0.80, -0.42, 0.55 * sd), (0.4, -0.9, 0), fan(12, 0.55, ripple=0.03), rays(12, 5, 0.55), 0.7, reach=16)  # pectoral
+        sheet(m, (-1, -11, 2.8 * sd), (-0.62, -0.78, 0.2 * sd), (0.78, -0.62, 0), fan(12, 0.42, ripple=0.03), rays(12, 5, 0.42), 0.7, reach=16)  # belly fins
+    sheet(m, (-12, -7, 0), (-0.72, -0.70, 0), (0.70, -0.72, 0), fan(11, 0.42), rays(11, 5, 0.42), 0.7, reach=16)
+    body = lambda X, Y, Z: (X > -17) & ((X / 18.5) ** 2 + (Y / 13.6) ** 2 + (Z / 9.6) ** 2 < 1.12)
+    m.paint(lambda X, Y, Z: body(X, Y, Z) & (Y < -4.5 + 0.10 * X), ORANGE)
+    m.paint(lambda X, Y, Z: body(X, Y, Z) & (Y < -8.2 + 0.08 * X), PALE)
+
+    def scales(X, Y, Z):  # rows of overlapping arcs behind the gill
+        row = np.floor((X + 40) / 4.0)
+        yy = (Y + 40) / 4.0 + 0.5 * (row % 2)
+        fx, fy = (X + 40) / 4.0 - row, yy - np.floor(yy) - 0.5
+        return body(X, Y, Z) & (X < 3.0) & (np.abs(np.hypot(fx - 1.0, fy * 1.25) - 0.72) < 0.15)
+    m.paint(lambda X, Y, Z: scales(X, Y, Z) & (Y >= -4.5 + 0.10 * X), GOLD)
+    m.paint(lambda X, Y, Z: scales(X, Y, Z) & (Y < -4.5 + 0.10 * X) & (Y > -8.2 + 0.08 * X), RED)
+    m.paint(lambda X, Y, Z: (np.abs(np.hypot(X - 11.5, Y - 0.5) - 7.6) < 0.8) & (X < 9.5) & (np.abs(Z) > 3), DEEP)  # gill cover
+    m.paint(lambda X, Y, Z: (X > 17.5) & (np.abs(Y + 0.2) < 0.55), INK_)  # the mouth's opening
     for sd in (-1, 1):
-        m.paint(sculpt_mask((11.2, 3, 8.6 * sd), 1.2), GAP)
-    return solid(m, pal, 12000)
+        m.sphere((11.8, 3.2, 5.6 * sd), 3.1, WHITE, 0.4)
+    side_eye(m, 11.8, 3.2, 3.1, 5.5, WHITE, INK_, WHITE, pupil=0.74)
+    m.paint(lambda X, Y, Z: (Z > 1.5) & (X > 6) & (X < 17) & (Y > -2) & (Y < 9), GAP)  # nothing to glow through its pupil
+    return solid(m, pal, 18000)
 
 
 def uchiwa():
@@ -1168,27 +1320,42 @@ def uchiwa():
 
 
 def owl():
-    """An owl perched on a branch: round facial disc, huge yellow eyes, ear tufts, speckled wings, talons."""
+    """An owl perched on a branch, facing the viewer: a heart-shaped face, big amber eyes with black pupils, a slanting brow
+    up into the ear tufts, a speckled breast and barred wings."""
     pal = Pal()
-    BROWN, TAN, CREAM, YELLOW, DARK, BARK = (pal("#B87848"), pal("#D8A868"), pal("#F4E4C0"), pal("#F8D040"),
-                                             pal("#6A5040"), pal("#8A6040"))
+    BROWN, TAN, CREAM, AMBER, DARK, INK_ = pal("#A05C28"), pal("#CC8E48"), pal("#DCC08C"), pal("#FFB400"), pal("#5C3418"), pal(INK)
     m = Model("owl")
-    m.ell((0, 0, 0), (13, 18, 12), BROWN, 3)  # body
-    m.sphere((0, 21, 0), 12.5, BROWN, 3)  # head
-    m.paint(lambda X, Y, Z: (Z < -4) & (Y < 6) & (np.abs(X) < 8), CREAM)  # breast
-    m.paint(lambda X, Y, Z: (Z < -4) & (Y < 6) & (np.abs(X) < 8) & (np.sin(X * 1.4) * np.sin(Y * 1.2) > 0.6), TAN)
+    m.ell((0, 0, 0), (14, 19, 12), BROWN, 3)  # body
+    m.ell((0, 22, 0), (15.5, 13, 12.5), BROWN, 3)  # head
     for sd in (-1, 1):
-        m.paint(lambda X, Y, Z, sd=sd: ((X - 5.5 * sd) ** 2 + (Y - 21) ** 2 < 36) & (Z < -3), CREAM)  # facial disc
-        m.sphere((5.2 * sd, 21.5, -10), 3.8, YELLOW, 0.5)  # eyes
-        m.paint(sculpt_mask((5.2 * sd, 21.5, -13.6), 1.8), GAP)
-        m.cone((7 * sd, 30, -2), (11 * sd, 38, 0), 3, 0.6, BROWN, 1)  # ear tufts
-        m.ell((11.5 * sd, 1, 2), (4, 14, 8), TAN, 1.5)  # wings
+        m.cone((9 * sd, 31, -2), (14.5 * sd, 41, -1), 3.6, 0.7, BROWN, 1.5)  # ear tufts
+        m.ell((13 * sd, 0, 1), (4.4, 16, 9), DARK, 1.5)  # wings
         for k in range(3):
-            m.cone((3 * sd + k * sd, -17, -6), (3.5 * sd + k * 1.6 * sd, -21, -8), 0.9, 0.4, YELLOW, 0.2)  # talons
-    m.paint(lambda X, Y, Z: (np.abs(X) > 9) & (np.sin(Y * 1.3) > 0.7), CREAM)  # wing bars
-    m.cone((0, 18, -12), (0, 15, -13.5), 1.4, 0.3, YELLOW, 0.3)  # beak
-    m.tube([(-30, -21, -4), (0, -20, -6), (30, -22, -3)], [2.5, 2.5], BARK, 0.5)  # branch
-    return solid(m, pal, 13000)
+            m.cone(((3.0 + 2.4 * k) * sd, -17.5, -7), ((3.0 + 2.6 * k) * sd, -22, -9.5), 1.3, 0.8, AMBER, 0.2)  # talons
+    front = lambda Z: Z < -3
+    m.paint(lambda X, Y, Z: (Z < -4) & (Y < 9) & (Y > -19) & ((X / 9.8) ** 2 + ((Y + 4) / 15.5) ** 2 < 1), CREAM)  # breast
+
+    def flecks(X, Y, Z):  # rows of small v's
+        row = np.floor((Y + 40) / 4.0)
+        fx = ((X + 40) / 4.4 + 0.5 * (row % 2)) % 1 - 0.5
+        return (Z < -4) & (Y < 7) & ((X / 9.2) ** 2 + ((Y + 4) / 14.8) ** 2 < 1) & (np.abs((Y + 40) / 4.0 - row - 0.35 - 1.1 * np.abs(fx)) < 0.17) & (np.abs(fx) < 0.36)
+    m.paint(flecks, BROWN)
+    m.paint(lambda X, Y, Z: (np.abs(X) > 11.0) & (np.abs(X) < 18) & (Y < 13) & (Y > -17) & (np.sin(Y * 1.15 + np.abs(X) * 0.5) > 0.55), TAN)  # wing bars
+    disc = lambda X, Y: np.minimum(np.hypot(X - 6.6, Y - 21.5), np.hypot(X + 6.6, Y - 21.5))
+    m.paint(lambda X, Y, Z: front(Z) & (disc(X, Y) < 9.2), DARK)  # the face's dark edge
+    m.paint(lambda X, Y, Z: front(Z) & (disc(X, Y) < 8.1), CREAM)
+    for sd in (-1, 1):
+        m.sphere((6.6 * sd, 21.8, -8.2), 5.0, AMBER, 0.4)
+        face_eye(m, 6.6 * sd, 21.8, 4.9, -5, AMBER, INK_, pal("#FFF8E8"), pupil=0.60, rim=INK_, rim_wide=0.17)
+        # brow: a dark wedge from the beak up into the tuft
+        m.paint(lambda X, Y, Z, sd=sd: front(Z) & (X * sd > 0) & (X * sd < 15) & (np.abs(Y - (25.2 + 0.62 * X * sd)) < 0.6 + 0.10 * X * sd), DARK)
+    m.cone((0, 20.5, -11.5), (0, 14.8, -14.2), 2.3, 0.7, TAN, 0)  # beak
+    m.paint(lambda X, Y, Z: (Z > 3) & (np.abs(X) < 13) & (Y > 13) & (Y < 30), GAP)  # nothing to glow through its pupils
+    m.paint(lambda X, Y, Z: (Z < -10.5) & (np.abs(X) < 0.55 * (22.5 - Y)) & (np.abs(X) < 2.4) & (Y < 21) & (Y > 13), TAN)
+    m.tube([(-31, -23, -5), (-10, -22.5, -6), (12, -23.5, -6), (31, -21, -4)], [2.8, 2.4], DARK, 0.5)  # branch
+    m.cone((20, -22.5, -5), (28, -13, -6), 1.5, 0.8, DARK, 0.5)
+    m.ell((29.5, -10.5, -6), (2.4, 4.2, 1.2), pal("#5CB83C"), 0)  # a leaf
+    return solid(m, pal, 18000)
 
 
 def octopus():
@@ -1652,6 +1819,8 @@ SHAPES = {f.__name__: f for f in (torii, tokyo_tower, crane, sun, rainbow, umbre
 
 
 def main():
+    import figures  # (it takes its tools from here)
+    SHAPES.update(figures.FIGURES)
     names = sys.argv[1:] or list(SHAPES)
     tiles = []
     for name in names:
@@ -1673,4 +1842,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import shapes3d  # (once, under its own name, as cine/figures.py knows it)
+    shapes3d.main()

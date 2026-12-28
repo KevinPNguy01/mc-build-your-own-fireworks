@@ -189,7 +189,7 @@ def model(f):
 
 
 class Burst:
-    def __init__(self, f, shells, keys, seed):
+    def __init__(self, f, shells, keys, seed, beyond=800):
         d = {**shells[f["use"]], **f}
         self.d, self.t, self.at = d, d["t"], np.array(d["at"], float)
         self.rise = d.get("rise", 2.5)
@@ -206,6 +206,11 @@ class Burst:
                 m = max(12, n // 4)
                 off, col = np.r_[off, sphere(d["r"] * 0.42, m)], np.r_[col, np.tile(cols[1], (m, 1))]
             off = off * d["scale"]
+        # further off than `beyond` the game draws it as a smaller copy that near, on the line of sight as it bursts
+        eye = camera(keys, self.t)[0]
+        pull = min(1.0, beyond / max(1e-3, np.linalg.norm(self.at - eye)))
+        self.at, self.start, off = eye + (self.at - eye) * pull, eye + (self.start - eye) * pull, off * pull
+        d["star"] = d.get("star", 0.6) * pull
         # its front faces where the camera is as it bursts
         a = self.at - camera(keys, self.t)[0]
         a = np.array([a[0], a[2]]) / max(1e-3, math.hypot(a[0], a[2]))
@@ -282,8 +287,9 @@ void main() {
   colour = vec4(mix(col, tint.rgb, tint.a), a);
 }"""
 STAR_F = """#version 330 core
-in vec4 colour; out vec4 o;
+in vec4 colour; out vec4 o; uniform bool solid;
 void main() { float d = 2.0 * length(gl_PointCoord - 0.5); if (d > 1.0) discard;
+  if (solid) { if (colour.a < 0.12) discard; o = vec4(colour.rgb * mix(0.6, 1.0, colour.a), 1); return; }
   o = vec4(colour.rgb * colour.a * min(1.0, 1.6 * (1.0 - d * d)), 1); }"""
 
 
@@ -383,7 +389,7 @@ class Painter:
     def scene(self, shot, shells):
         faces = fetch(pick_tiles(shot, self.h))
         self.tiles = [(k, *self.load(d, ((0, 2, 0, True), 8))) for k, d in faces.items()]
-        self.bursts = [Burst(f, shells, shot["keys"], i) for i, f in enumerate(shot["fireworks"])]
+        self.bursts = [Burst(f, shells, shot["keys"], i, shot.get("proxy_beyond", 800)) for i, f in enumerate(shot["fireworks"])]
         stars = ((0, 3, 0, False), (1, 3, 12, False), (2, 2, 24, False), 32)
         self.fires = [(b, *self.load(b.stars.tobytes(), stars)) for b in self.bursts]
         head = np.zeros((1, 8), np.float32)
@@ -420,8 +426,14 @@ class Painter:
                          sinkMax=float(d.get("sink_max", 1)), sinkAfter=float(d.get("sink_after", 0)), dissolve=float(d.get("dissolve_at", 0)),
                          star=float(d.get("star", 0.6)), trail=trail, steps=12 if trail else 1, twinkle=bool(d.get("twinkle")),
                          tint=(*tint, 1) if tint else (0, 0, 0, 0))
+                solid = d["shape"] == "image" and not trail  # a shape's stars hide what is behind them: black ones are its pupils
+                self.use(self.star, solid=solid)
+                (GL.glDisable if solid else GL.glEnable)(GL.GL_BLEND)
+                GL.glDepthMask(solid)
                 GL.glBindVertexArray(vao)
                 GL.glDrawArraysInstanced(GL.GL_POINTS, 0, 12 if trail else 1, n)
+                GL.glEnable(GL.GL_BLEND)
+                GL.glDepthMask(False)
             elif -b.rise <= t - b.t < 0:
                 # the rocket: a bright head and what it left in the last few ticks, slowing down toward the burst
                 vao, n = self.dot
@@ -433,7 +445,7 @@ class Painter:
                         break
                     at = b.start + (b.at - b.start) * (1 - (1 - u) ** 2)
                     self.use(self.star, **shared, at=at - v.p, age=0.0, life=1e6, coast=0.0, drag=0.9, gravity=0.0, dissolve=0.0,
-                             star=float(d.get("rocket_size", 0.5)), trail=0.0, steps=1, twinkle=False,
+                             star=float(d.get("rocket_size", 0.5)), trail=0.0, steps=1, twinkle=False, solid=False,
                              tint=(*[c * (1 - i / (back * 2 + 1)) for c in b.rocket], 1))
                     GL.glDrawArraysInstanced(GL.GL_POINTS, 0, 1, n)
         GL.glBindFramebuffer(GL.GL_READ_FRAMEBUFFER, self.smooth)

@@ -319,3 +319,53 @@
 - render_all.sh: a frame that Windows would not let go of (another program was reading it) stopped the 2x shrinking half way, and the
   video was not put together although it said ALL DONE. It now tries again for a while, and stops with FAILED if assembling fails.
 - Vertical version filmed: cine-out/vertical1/video (12 scenes, 2160 frames, 90 s, no repeated frames). The wide one waits for the user.
+- User on the vertical video: fireworks hidden by clouds or cut off, and cameras that hardly move. Refilmed whole (cine-out/vertical2):
+  - Clouds: Photon draws them once more over anything see-through that is further off (c1_blend_layers.fsh), without the light the
+    fireworks give them, so sparks behind one went black (08's dragon, 11). Never over particles now (the one see-through layer without
+    refraction data; backup .before_sparks_over_clouds). The shader is not in this repo. Counts for the wide version too.
+  - Cut off: vertical.py follows each firework's own growth for as long as it burns. Shapes stay whole in the picture; round shells may
+    lose up to a third over the edge, and FILL adds big ones far behind that run well off it (with none past the edge the user found
+    the sky empty). The aerial flight may set its fireworks further off.
+  - The flight (08): shells beyond proxy_beyond (800) are drawn as nearer copies, which slid off the top as the camera flew; that shot
+    now has 2600, and preview.py draws such copies too. Its shapes are sized from their real sparks (tilt included) and laid out from
+    16 starting orders, so that they do not cover one another or the Docomo tower.
+  - Filmed 2026-12-28 to cine-out/vertical2: 12 scenes, 2160 frames, 90.0 s, all "everything loaded", song within 5 ms, -16.0 dB mean.
+  - Cameras: MOVES in vertical.py, gentle, only for the five that were next to still (04, 09, 10, 11, 13); 20 to 100 blocks, and on nine scenes,
+    was too strong for the user. The wide version still has the small ones.
+
+## Hole behind Tokyo Station, fireworks spread out, faster 2027 (2026-12-28)
+- "Missing chunk" in 04: region r.0.-1 was hollow in the filming copy (0-byte region files when it was copied, which
+  `cp -n` later skipped and the game filled with nothing). Copied it from the main save (old one and the Distant
+  Horizons data: cinegame/backup-before-station-fix), cleared its scenery cache, rebuilt its preview tiles. Two
+  skyscrapers stand there. About 650 more hollow regions are all on the outskirts; the nearest is 1.1 km from a camera
+  (10, behind it), none in any picture.
+- Cine now warns "shot X has a hole in the city" about loaded chunks without a block in them (render_all prints it):
+  "everything loaded" is true of those too.
+- vertical.py: fireworks that burn together push each other apart (PUSH, APART), the big edge shells (FILL) are placed
+  along the edges in the same search, shapes keep 5% off the picture's rim, always whole. Takes about a minute.
+- 2027 in the vertical: numerals 1.5 beats apart (2 before), coloured shells a beat sooner, spread over the whole sky and
+  down both sides of the tower (YEAR_BEHIND). The wide version keeps its own timing.
+- 04 filmed for real with this layout into cine-out/vertical3 (a full run into it films the rest). Preview of all of it:
+  cine-out/tests/vertical_spread.mp4.
+- User on that preview: from 0:40 on (08, second half) nothing in the middle of the sky. vertical.py now lays out what goes off after
+  LATE (13 s) in a second round, with the earlier ones held: bare sky costs too (SPOTS, BARE; the middle most), two animals may not
+  overlap even briefly, and seven more shells have their places round the middle (MORE). Preview: tests/vertical_center.mp4.
+
+## Shapes made anew (2026-12-28)
+- User: placement is good, dolphins a touch right, train a touch higher; owl, whale, goldfish, cat and daruma models should be better;
+  then "improve all the other fireworks if they look weak". Close-ups of the real film showed why they did: pale colours bleached by the
+  glow, holes for eyes that let the far side shine through, faces turned away, too coarse.
+- The five are in shapes3d.py; 25 more in cine/figures.py (jellyfish, tiger, rat, rabbit, ox, horse, goat, monkey, dragon, koi, butterfly, crane, swan,
+  dolphins, dragonfly, lotus, rose, galaxy, storm, diamond, earth, balloon, pagoda, Ferris wheel, shinkansen); planet has deeper colours.
+  `python cine/shapes3d.py <name>` writes any of them. The wide version uses the same files, so its sizes and angles need the same
+  fitting before it is filmed.
+- What works in the film: black marks are black stars (INK), never gaps; base colours deep; heads turned to the viewer; "cells" in the shot
+  list a little below the model's own grid (above it: gaps; far below: speckled, one star of many is kept per cell).
+- The approved layout is NOT laid out anew (vertical.py would move everything). TOUCH in vertical.py holds the nudges and each new
+  shape's size, spark and angles, applied once to the approved layout: `python cine/vertical.py --touch <in> <out>`. New shapes keep
+  the place, time and on-screen area of the old ones.
+- preview.py draws shapes' stars solid, as the game does. Cine's hole warning counts only chunks the camera can see (10_odaiba gave false alarms).
+- Eyes: black sparks leave gaps, so the far side behind an eye is cleared (Frame.eyes, clear), or pupils film grey. No dark rims round them: the user saw glasses. Whites and bright colours are drawn darker than they should film (the glow lifts them; figures.deep drops the lightened side). Wings and other big surfaces need relief (separate feathers): one sheet reads as a board. Sparks 0.58 of a cell.
+- Real test shots: cine-out/models2 (07, 10), models3 (13), models7 (05, 09), models4 (04, 08; before the smaller eyes, the new paws of mouse and rabbit, and the koi without black flecks). cine-out/vertical3's 04 is out of date: film into a new folder.
+- Filmed whole 2026-12-28 to cine-out/vertical4 (12 scenes, 2160 frames, 90.0 s, everything loaded, no holes, -16.0 dB mean). 06 and 08 were filmed twice
+  (first takes in vertical4/take1): faces of tiger, goat, horse and ox bleached, a hard tone line across the earth. The eyes of ox and horse still hardly show (about 210 px wide on screen).

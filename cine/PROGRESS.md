@@ -369,3 +369,90 @@
 - Real test shots: cine-out/models2 (07, 10), models3 (13), models7 (05, 09), models4 (04, 08; before the smaller eyes, the new paws of mouse and rabbit, and the koi without black flecks). cine-out/vertical3's 04 is out of date: film into a new folder.
 - Filmed whole 2026-12-28 to cine-out/vertical4 (12 scenes, 2160 frames, 90.0 s, everything loaded, no holes, -16.0 dB mean). 06 and 08 were filmed twice
   (first takes in vertical4/take1): faces of tiger, goat, horse and ox bleached, a hard tone line across the earth. The eyes of ox and horse still hardly show (about 210 px wide on screen).
+
+## The wide version brought up to the vertical (2026-12-28)
+- The 17 shapes only it has made anew in cine/figures_wide.py: star, heart, music notes, polyhedron (wireframe), paper plane, Mount Fuji, wave,
+  bonsai, Skytree, snake, pig, rooster, dog, octopus, sea turtle, phoenix, peacock. `python cine/shapes3d.py <name>` writes them as the others.
+- cine/wide.py lays its fireworks out: SHAPES has each shape's place, size, turn and cells (the flight's are found by search), FILL the big
+  shells that run off the edges, SKY the towers. Cameras, timing and the ending from the finale's big burst on are untouched. Its input is
+  the list from song_full.py (song_wide.json as of commit 44d9275), never its own output. It takes about 4 min, one scene by name less.
+- Checked: every shape whole in the picture, none over another, by their sparks. Preview: cine-out/tests/wide_new_shapes_2m07.mp4.
+- Not filmed: the 17 new models have only been seen in previews, not under the film's glow. Film a few of them first (18, 19).
+- User on that preview: the finale's biggest burst changes colour very quickly and vanishes (all its sparks turned pink at once 1.6 s on, its
+  trails ended 0.2 s later): gold to the end now, trails as long as it burns (BIG_BURST in wide.py). And a realistic peacock: its train is
+  painted feather by feather (figures_wide.train) and drawn on its own grid (no "cells", no turn, no twinkle: each of them leaves
+  fine detail ragged).
+- 17, 18 and 19 filmed as a test and refilmed (cine-out/wide1, 2026-12-28; frames kept, so a full run with SHOTS=cine/song_wide.json skips them
+  unless their .done files are removed). Changed after the first film: a dark edge round the peacock and behind its crown (it was lost in
+  the fan's glow), its far shells kept to the sides (NOT_HERE), the pig's eyes, a deeper green snake, and the finale's five shells at
+  5.04 s in the gaps between the shapes and behind them (FIVE; they burst on the turtle's face and the octopus's head).
+- 19 crashed three times (VK semaphore timeout, VK_ERROR_DEVICE_LOST; 5 s a frame before that). Measured with Windows' "GPU Process Memory"
+  counters, as nvidia-smi only ever shows the card full: the game asked for 17.1 GB of 16, 1.3 GB of it in main memory. Not the cause:
+  the big burst's tails, or another game running beside it (it crashed without one). The distant city was: Distant Horizons'
+  increaseQualityWhenZoomedIn 1.7 GB, horizontalQuality EXTREME instead of HIGH another 1.7. render_all.sh now sets both lower for
+  supersampled shots and puts them back: 13.7 GB, 14.2 at most, the whole scene in 1.5 min. Also 43 chunks, 1.5 times the size instead of 2,
+  "streak_gap" 1.7 (new, Cine.java). The scenes at 96 and 112 chunks may be over the card's memory too: measure if they crawl.
+- After two such crashes Iris asks "Keep Vulkan / Switch to OpenGL" in a message box as the game starts, and the run hangs there without a
+  window. Deleting iris_vkcrash in the run directory is the same as "Keep Vulkan".
+- The finale's four shapes go out in launch order, a beat apart (FADE_FROM, FADE_OVER in wide.py). They were timed to start together, and
+  Cine.java comes apart faster for a short life, so the last one up was the first gone. New key "dissolve_over" (seconds, 4.8 unless given)
+  sets how long that takes; preview.py follows the same rule now. Previewed only: 19 in wide1 is filmed with the old fade, and its .done file
+  is renamed, so the next run films it again.
+- Filmed for real (2026-12-28): all 19 scenes, cine-out/wide2 (3042 frames, 1080p, none repeated, 27 min in all; the half-size pass before it,
+  wide_draft, 34 min). Video with song and sounds, without the opening: cine-out/wide2/video/tokyo_fireworks.mp4. Known: the monkey in 08 is partly
+  covered by two bursts at 17 s, and the camera flies through sparks at 13 s. The opening goes in front of it once the user has approved it.
+
+## Wide version: the demo opening (2026-12-28, filmed for real)
+
+- `showcase.py <out.bin>` turns all 66 shapes into builds (nearest block colour, any over 256 blocks shrunk to fit) on eight terraces in the bay,
+  the fox alone in front; `showcase.json` says where each stands. Every empty cell touching a build holds a `light:11` block (GLOW), so the light is even.
+  Only in the world copy `tokyo23-demo`; Cine's "blocks" dressing places the file once and leaves a note in the world folder.
+- `song_demo.py <out.bin>` writes `song_demo.json` (00_demo as it is played, 34.8 s, filmed at 72 frames a second) and `song_demo_cut.json` (00_demo
+  as cut, 13.96 s, and 00_fox, 9.7 s, aerial: film that one from here). The player clicks the front lower corner, flies past the fox and up
+  to the back upper one, back to the pad, crafts and launches.
+- Speed: real until 0.5 s after the first corner is broken, then bit by bit up to about 7 times as fast; real again from the moment the crafting table closes (`speed` in `play()`).
+  `retime.py song_demo.json song_demo_cut.json <screenshots> <out>` makes the cut's frames with motion blur, 24 a second;
+  `assemble.py --shots cine/song_demo_cut.json --music-from <s>` adds sound and song. The cut starts on a bar line (29.954 s of the song), the area
+  is selected at 5.4 s, the rocket goes down at 42.90 s, the cut to the air is at 43.913 s, up to the first wide scene at 53.621 s.
+  The launch pad, the camera of 00_fox and its fireworks are on the middle line of the fox and the stage (x 100.5). Every firework is clear of the builds.
+- The first wide scene (01_asakusa) is filmed at half size only, to see the join: cine-out/wide_first; the join: cine-out/tests/wide_demo_test_v9.mp4 (the dark cut into it is approved).
+- Sixth test: first corner clicked at 1.35 s while still gliding in, second flight close along the fox, 80 and 96 chunks of render distance (the back
+  rows are up to about 1350 blocks away). `lights_test.json` = three short shots to compare the lighting of the builds: as is (14), none, dim (7), in between (11),
+  white (Photon BLOCKLIGHT_G and _B = 1.00). Other lamps go in under the same name, showcase.bin, or the world is not put back. Result: tests/lighting_test.mp4; the user picks.
+- Seventh test: lamps 11 and 6 with white light, at the user's wish. For this BLOCKLIGHT_B=1.00 and BLOCKLIGHT_G=1.00 must stand in shaderpacks/photon_v1.4_fw.txt while
+  00_demo and 00_fox are filmed, and be taken out again after (the 19 wide scenes were filmed without). The whole city's lamps turn white with it.
+- Dog and tiger: the cream belly was painted as a box that caught the legs; it is now the body's own colour. wide2 (08 tiger, 18 dog) and vertical4 (08 tiger) still show the old ones.
+- Eighth test: the fox's cream is quartz and bone block (OWN in showcase.py; the nearest colour, birch planks, looked khaki in white light); no lamps round the two gold
+  blocks, at the user's wish (they are nearly black then).
+- Ninth test: the corners are ochre froglights now, put there by Demo.java only (showcase.bin keeps the two cells empty, so 00_fox shows none: film 00_demo first);
+  0.8 s from the crafting table closing to the rocket going down.
+- Filmed for real on the user's yes (2026-12-28): cine-out/opening (00_demo), openinga (00_fox), and 08 and 18 again with the new tiger and dog in cine-out/wide3.
+  `whole.sh` puts the opening in front of the 19 scenes: cine-out/wide3/video, 2:30, from 29.954 s of the song (also _share and _phone). wide2 is the version without the opening.
+- Old test runs deleted on the user's yes (2026-12-28), so paths to them in these notes lead nowhere. Left in cine-out: wide3, wide2, vertical4, opening, openinga,
+  film25, modonly3, showcase.bin (00_demo and 00_fox need it).
+- Vertical finale 2 s longer (2026-12-29): song_vertical.json's 16_tower runs 11.125 s, the camera going on at the same speed, fireworks as they were (gone 9.6 s in).
+  cine-out/vertical5 = the whole video, 1:32, from 64 s of the song; tokyo_fireworks_nosong.mp4 there has the firework sounds only (2 dB up). vertical4 = the 90 s one.
+- A shot list's "music_fade": [start, seconds] says when the song fades out (else its last 1.5 s). song_vertical.json: [89.1, 1.8], silent before the note at 90.99 s.
+- Thumbnails: `thumbs.py` writes thumb_vertical.json and thumb_wide.json (2027 held at full size and brightness, bursts about 2 s old behind it); filmed in
+  cine-out/thumb_vertical_f2 and thumb_wide_f2, frame 126 of each is cine-out/thumbnails/*.jpg and .png.
+  With shaped fireworks beside the tower: thumb_vertical_shapes.json and thumb_wide_shapes.json, filmed in cine-out/thumb_*_shapes_f5 (frame 126 again). Shapes held
+  this long and close add up to white, so `DIM` in thumbs.py turns the fox, koi, phoenix and dragon down. Shapes are see-through shells: `facing` leaves out
+  the stars on the far side of those four (written to D:/tokyo-mc-data/cinegame/thumb_shapes), and paints over the koi's far eye, which looked round its head. The _small lists (smaller numbers, no shapes) were not wanted.
+  If Gradle cannot find the Loom plugin (seen 12/29 with the network up), `./gradlew --offline` works from the cached copy.
+- `player.py` plays the player: keys and mouse strokes like a person's, moved by creative mode's own flying and walking physics. `Demo.java`
+  presses the same keys in the game, which moves the player itself (it stays within about 0.1 blocks of the plan, 0.7 at the start).
+  Forward is steered with the mouse alone; the eyes stay on the way.
+  A click out of arm's reach stops the script. Keys go by what they are bound to in options.txt (sneak is F there). Client and server wait for each other every tick, or crafting and the
+  rocket show up seconds late.
+- The two gold corner blocks are broken after they are selected, so the star is the fox alone (26,887 blocks); they are put back before each take.
+- The rocket leaves the film's trail instead of the game's white stars (`RocketTrailMixin`, `Cine.demoTrail`).
+- `sound.py`: `launches` (a rocket set off by hand) and `sounds` (game sounds, here the block breaks) in a shot.
+- Not in the repo (.git/info/exclude): the skin (`textures/entity/player.png`) and the Windows arrow (`textures/gui/cursor_*.png`).
+- Mod pages (2026-12-29), all private drafts: modrinth.com/mod/build-your-own-fireworks, CurseForge project 1918829 (no file yet: uploading one sends it to review),
+  planetminecraft.com/mod/firework-wand. Texts, pictures and the jar are in release/ (built with the MIT license). Planet Minecraft takes ten pictures: no balloon
+  and no film skyline there. `mod_only.json` with `-Pfwcine.modonly=true` and "sparks": "festival" films the mod-only pictures (cine-out/modonly4).
+- Trail stars (diamond) now streak until they go out, like the film's shells (BuildSparkParticle). Filmed mod-only on default settings: two scattered balls peak at 13,233
+  particles, the big pig at 13,867 (limit 16,384). Self test passed. The jar with it is on the Modrinth and Planet Minecraft drafts. Modrinth can't swap a version's main
+  file: it takes a new version, and the old one is deleted. The note about the video's extra effects is out of the descriptions (user).
+- The mod is called Build Your Own Fireworks (user, 2026-12-30): name in fabric.mod.json, docs, jar build-your-own-fireworks-1.0.0.jar and the three drafts. The id
+  `fireworkwand`, the commands and the Firework Wand item keep their names. 2_select.jpg is now raw frame 1928 of cine-out/opening (the old one had motion blur).

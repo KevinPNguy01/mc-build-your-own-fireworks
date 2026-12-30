@@ -1,4 +1,4 @@
-# Firework Wand: data format
+# Build Your Own Fireworks: data format
 
 Everything the mod stores lives in three item data components. They are saved with the item (in inventories, chests, entities) and sent to clients with it.
 

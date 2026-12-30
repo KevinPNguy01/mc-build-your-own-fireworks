@@ -283,11 +283,13 @@ def camera(shot, t):
     return get(0, "p"), get(0, "look") - get(0, "p")
 
 
-def join(silent, wav, out, music=None, music_from=0, length=0, rate="192k"):
-    """Puts the fireworks' sound to a silent video, alone or under a song from that second of it."""
+def join(silent, wav, out, music=None, music_from=0, length=0, rate="192k", fade=None):
+    """Puts the fireworks' sound to a silent video, alone or under a song from that second of it. fade: [when the song starts to
+    fade, how long that takes], or it is the last 1.5 s."""
+    start, long = fade or (length - 1.5, 1.5)
     song = ["-ss", str(music_from), "-t", f"{length:.3f}", "-i", music] if music else []
     mix = ["-filter_complex", f"[1:a]volume=0.4,aresample=48000[f];[2:a]volume=0.85,aresample=48000,afade=t=in:d=0.05,"
-           f"afade=t=out:st={length - 1.5:.3f}:d=1.5[m];[m][f]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.8:level=0[a]",
+           f"afade=t=out:st={start:.3f}:d={long:.3f}[m];[m][f]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.8:level=0[a]",
            "-map", "0:v", "-map", "[a]", "-b:a", rate] if music else ["-map", "0:v", "-map", "1:a", "-b:a", "128k"]
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", wav, *song, *mix, "-c:v", "copy", "-c:a", "aac",
                     "-movflags", "+faststart", out], check=True)
@@ -430,6 +432,19 @@ def main(frames, out, minecraft=False, only=None):
                 put(shaped(bang, lowpass(rng.uniform(500, 1600))), at + rng.uniform(0.18, 0.75), loud * 10 ** (rng.uniform(-14, -7) / 20),
                     float(np.clip(-pan + rng.uniform(-0.4, 0.4), -0.8, 0.8)), 0)
             blasts += 1
+        # in a played shot: a rocket let off by hand, three steps away; and the game's own sounds at their times
+        for t in shot.get("launches", ()):
+            up = tilted(dying(pitched(draw("launch", launch), 1.15), 0.9), 2)
+            put(up / level(up), start + t, 0.1 * 10 ** (-5 / 20), 0, 0.3 if whistles else 0)
+            launches += 1
+            if whistles:
+                w = pitched(draw("whistle", whistles), 1.0)[:, :int((dur - t + 0.9) * RATE)]
+                n = w.shape[1]
+                w = w * np.minimum(1, np.minimum(np.arange(n) / (0.12 * RATE), (n - np.arange(n)) / (0.5 * RATE)))
+                put(w / level(w), start + t + 0.1, 0.1 * 10 ** (-13 / 20), 0, 0.5)
+        for t, name, pitch, db in shot.get("sounds", ()):
+            s = pitched(game_sounds(name)[0], pitch)
+            put(s / level(s), start + t, 0.1 * 10 ** (db / 20), 0, 0)
         start += dur
 
     mix = dry

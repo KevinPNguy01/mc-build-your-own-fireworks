@@ -1,0 +1,2580 @@
+{
+ "world": "tokyo23-cine",
+ "fps": 24,
+ "tps": 1,
+ "settle": 22,
+ "min_px": 2.2,
+ "max_px": 8,
+ "proxy_beyond": 800,
+ "clear_trees": [
+  [
+   -4600,
+   -66,
+   670,
+   -4455,
+   -35,
+   815
+  ]
+ ],
+ "dress": [
+  {
+   "op": "floodlight",
+   "y": [
+    -92,
+    -28
+   ],
+   "half": 34,
+   "shots": [
+    "10_odaiba",
+    "14_bay"
+   ],
+   "path": [
+    [
+     8,
+     5103
+    ],
+    [
+     70,
+     5122
+    ],
+    [
+     130,
+     5145
+    ],
+    [
+     200,
+     5150
+    ],
+    [
+     260,
+     5145
+    ],
+    [
+     320,
+     5125
+    ],
+    [
+     400,
+     5090
+    ],
+    [
+     500,
+     5040
+    ]
+   ]
+  },
+  {
+   "op": "floodlight",
+   "y": [
+    -86,
+    -28
+   ],
+   "half": 48,
+   "shots": [
+    "10_odaiba",
+    "14_bay"
+   ],
+   "path": [
+    [
+     500,
+     5040
+    ],
+    [
+     600,
+     5002
+    ],
+    [
+     700,
+     4992
+    ],
+    [
+     800,
+     5015
+    ],
+    [
+     880,
+     5080
+    ],
+    [
+     950,
+     5170
+    ]
+   ]
+  },
+  {
+   "op": "floodlight",
+   "y": [
+    -82,
+    -28
+   ],
+   "half": 24,
+   "shots": [
+    "10_odaiba",
+    "14_bay"
+   ],
+   "path": [
+    [
+     -728,
+     4813
+    ],
+    [
+     -800,
+     4785
+    ],
+    [
+     -880,
+     4755
+    ],
+    [
+     -980,
+     4735
+    ],
+    [
+     -1060,
+     4760
+    ],
+    [
+     -1110,
+     4820
+    ],
+    [
+     -1122,
+     4880
+    ],
+    [
+     -1105,
+     4945
+    ],
+    [
+     -1060,
+     4990
+    ],
+    [
+     -985,
+     5012
+    ],
+    [
+     -910,
+     4990
+    ],
+    [
+     -860,
+     4940
+    ],
+    [
+     -845,
+     4880
+    ],
+    [
+     -845,
+     4800
+    ]
+   ]
+  },
+  {
+   "op": "floodlight",
+   "y": [
+    -82,
+    -28
+   ],
+   "half": 24,
+   "shots": [
+    "10_odaiba",
+    "14_bay"
+   ],
+   "path": [
+    [
+     -728,
+     4813
+    ],
+    [
+     -780,
+     4775
+    ],
+    [
+     -820,
+     4720
+    ],
+    [
+     -845,
+     4660
+    ],
+    [
+     -848,
+     4560
+    ],
+    [
+     -848,
+     4420
+    ]
+   ]
+  },
+  {
+   "op": "dim",
+   "a": [
+    -2454,
+    -90,
+    2200
+   ],
+   "b": [
+    -2338,
+    270,
+    2316
+   ],
+   "keep": 0.35,
+   "level": 8,
+   "shots": [
+    "05_sunset",
+    "06_towers",
+    "15_diet",
+    "16_tower",
+    "18_skyline",
+    "19_finale"
+   ]
+  },
+  {
+   "op": "wash",
+   "a": [
+    -2082,
+    -70,
+    482
+   ],
+   "b": [
+    -1950,
+    -51,
+    700
+   ],
+   "level": [
+    11,
+    10
+   ],
+   "shots": [
+    "15_diet"
+   ]
+  },
+  {
+   "op": "wash",
+   "a": [
+    -2022,
+    -50,
+    562
+   ],
+   "b": [
+    -1974,
+    -4,
+    610
+   ],
+   "level": [
+    12,
+    11
+   ],
+   "shots": [
+    "15_diet"
+   ]
+  }
+ ],
+ "shells": {
+  "chrys": {
+   "shape": "peony",
+   "stars": 260,
+   "star": 0.4,
+   "streak": 100,
+   "streak_life": 14,
+   "life": 4.4,
+   "coast": 0.8,
+   "coast_ticks": 30,
+   "sink": 0.05,
+   "sink_after": 0.6,
+   "rise": 1.6,
+   "climb": 140
+  },
+  "pass": {
+   "shape": "peony",
+   "stars": 260,
+   "star": 0.3,
+   "streak": 60,
+   "streak_life": 12,
+   "life": 4.2,
+   "coast": 0.8,
+   "coast_ticks": 26,
+   "sink": 0.04,
+   "sink_after": 0.6,
+   "rise": 1.2,
+   "climb": 90
+  },
+  "small": {
+   "shape": "peony",
+   "stars": 120,
+   "star": 0.4,
+   "streak": 80,
+   "streak_life": 12,
+   "life": 3.6,
+   "coast": 0.8,
+   "coast_ticks": 26,
+   "sink": 0.05,
+   "sink_after": 0.6,
+   "rise": 1.6,
+   "climb": 140
+  },
+  "dots": {
+   "shape": "peony",
+   "stars": 150,
+   "star": 1.1,
+   "twinkle": true,
+   "streak": 44,
+   "streak_life": 10,
+   "life": 3.4,
+   "coast": 0.8,
+   "coast_ticks": 26,
+   "sink": 0.05,
+   "sink_after": 0.6,
+   "rise": 1.5,
+   "climb": 120
+  },
+  "beads": {
+   "shape": "peony",
+   "stars": 70,
+   "star": 4.5,
+   "twinkle": true,
+   "life": 3.6,
+   "rise": 1.5,
+   "climb": 120
+  },
+  "comet": {
+   "shape": "peony",
+   "stars": 16,
+   "star": 7.0,
+   "streak": 30,
+   "streak_life": 26,
+   "life": 4.0,
+   "drag": 0.94,
+   "rise": 1.0,
+   "climb": 100
+  },
+  "embers": {
+   "shape": "peony",
+   "stars": 90,
+   "star": 0.45,
+   "streak": 3,
+   "streak_life": 4,
+   "life": 5.0,
+   "drag": 0.93,
+   "gravity": 0.6,
+   "rise": 1.2,
+   "climb": 100
+  },
+  "figure": {
+   "star": 0.4,
+   "life": 4.8,
+   "rise": 1.6,
+   "climb": 140,
+   "coast": 3.0,
+   "coast_ticks": 30,
+   "dissolve_at": 0.7,
+   "dissolve_tail": 6,
+   "gravity": 0,
+   "sink_max": 0
+  }
+ },
+ "shots": [
+  {
+   "name": "01_asakusa",
+   "duration": 3.375,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      2520,
+      -50,
+      -3680
+     ],
+     "look": [
+      2700,
+      -30,
+      -3610
+     ],
+     "fov": 50
+    },
+    {
+     "t": 3.375,
+     "p": [
+      2524,
+      -49.6,
+      -3678
+     ],
+     "look": [
+      2702,
+      -29,
+      -3609
+     ],
+     "fov": 50
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.795,
+     "at": [
+      3378.0,
+      207.5,
+      -3730.4
+     ],
+     "shape": "image",
+     "file": "shapes/star.json",
+     "scale": 2.2743,
+     "yaw": 0,
+     "cells": 130,
+     "star": 1.4307,
+     "pitch": 0,
+     "roll": -10
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "02_shibuya",
+   "duration": 5.916666666666667,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -6066,
+      -60.5,
+      2404
+     ],
+     "look": [
+      -5860,
+      40,
+      2530
+     ],
+     "fov": 58
+    },
+    {
+     "t": 5.9167,
+     "p": [
+      -6061,
+      -60.2,
+      2408
+     ],
+     "look": [
+      -5860,
+      50,
+      2530
+     ],
+     "fov": 58
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 1.223,
+     "at": [
+      -5912.0,
+      295.9,
+      2859.8
+     ],
+     "shape": "image",
+     "file": "shapes/music_notes.json",
+     "scale": 1.0702,
+     "yaw": -8,
+     "cells": 130,
+     "star": 0.7878,
+     "pitch": 0,
+     "roll": -20
+    },
+    {
+     "use": "figure",
+     "t": 2.913,
+     "at": [
+      -5613.3,
+      282.3,
+      2339.6
+     ],
+     "shape": "image",
+     "file": "shapes/heart.json",
+     "scale": 1.0789,
+     "yaw": 10,
+     "cells": 130,
+     "star": 0.8328,
+     "pitch": 0,
+     "roll": -20
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "03_shinjuku",
+   "duration": 4.25,
+   "time": 110300,
+   "min_px": 2.5,
+   "max_px": 6,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -3419.99,
+      189.99,
+      2261.99
+     ],
+     "look": [
+      -6600.0,
+      30.0,
+      -700.0
+     ],
+     "fov": 20
+    },
+    {
+     "t": 1.0625,
+     "p": [
+      -3419.96,
+      196.24,
+      2261.95
+     ],
+     "look": [
+      -6600.3,
+      58.8,
+      -700.7
+     ],
+     "fov": 20
+    },
+    {
+     "t": 2.125,
+     "p": [
+      -3424.36,
+      202.62,
+      2257.97
+     ],
+     "look": [
+      -6605.3,
+      89.1,
+      -704.8
+     ],
+     "fov": 20
+    },
+    {
+     "t": 3.1875,
+     "p": [
+      -3424.44,
+      209.29,
+      2258.06
+     ],
+     "look": [
+      -6605.9,
+      119.9,
+      -704.6
+     ],
+     "fov": 20
+    },
+    {
+     "t": 4.25,
+     "p": [
+      -3424.5,
+      216.26,
+      2258.12
+     ],
+     "look": [
+      -6606.1,
+      152.1,
+      -704.2
+     ],
+     "fov": 20
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.799,
+     "at": [
+      -5596.8,
+      393.8,
+      353.9
+     ],
+     "shape": "image",
+     "file": "shapes/mt_fuji.json",
+     "scale": 3.7735,
+     "yaw": 0,
+     "cells": 128,
+     "star": 2.428,
+     "pitch": 0,
+     "roll": 6
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "04_station",
+   "duration": 3.375,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -221,
+      -58,
+      -54
+     ],
+     "look": [
+      -106,
+      -38,
+      -19
+     ],
+     "fov": 55
+    },
+    {
+     "t": 3.375,
+     "p": [
+      -216,
+      -57.7,
+      -52.5
+     ],
+     "look": [
+      -106,
+      -37,
+      -19
+     ],
+     "fov": 55
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.775,
+     "at": [
+      153.7,
+      169.1,
+      70.7
+     ],
+     "shape": "image",
+     "file": "shapes/shinkansen.json",
+     "scale": 1.0391,
+     "yaw": 15,
+     "cells": 180,
+     "star": 0.6931,
+     "pitch": 4,
+     "roll": -25
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "05_sunset",
+   "duration": 6.75,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -3394.98,
+      200.0,
+      2344.98
+     ],
+     "look": [
+      -4400.0,
+      100.0,
+      1300.0
+     ],
+     "fov": 42
+    },
+    {
+     "t": 1.6869,
+     "p": [
+      -3376.61,
+      212.14,
+      2363.74
+     ],
+     "look": [
+      -4381.9,
+      127.1,
+      1317.8
+     ],
+     "fov": 42
+    },
+    {
+     "t": 3.375,
+     "p": [
+      -3360.34,
+      222.54,
+      2380.11
+     ],
+     "look": [
+      -4365.6,
+      150.3,
+      1333.5
+     ],
+     "fov": 42
+    },
+    {
+     "t": 5.0631,
+     "p": [
+      -3342.79,
+      231.6,
+      2398.2
+     ],
+     "look": [
+      -4348.1,
+      170.0,
+      1351.3
+     ],
+     "fov": 42
+    },
+    {
+     "t": 6.75,
+     "p": [
+      -3323.64,
+      239.52,
+      2418.12
+     ],
+     "look": [
+      -4329.0,
+      186.6,
+      1371.1
+     ],
+     "fov": 42
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.78,
+     "at": [
+      -4196.5,
+      511.3,
+      255.4
+     ],
+     "shape": "image",
+     "file": "shapes/crescent_moon.json",
+     "scale": 4.4283,
+     "yaw": -10,
+     "cells": 109,
+     "star": 2.6391,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.47,
+     "at": [
+      -4276.9,
+      352.0,
+      1983.6
+     ],
+     "shape": "image",
+     "file": "shapes/hot_air_balloon.json",
+     "scale": 2.1496,
+     "yaw": 10,
+     "cells": 130,
+     "star": 1.5153,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 3.315,
+     "at": [
+      -4014.9,
+      361.1,
+      1696.8
+     ],
+     "shape": "image",
+     "file": "shapes/swan.json",
+     "scale": 1.9135,
+     "yaw": -15,
+     "cells": 130,
+     "star": 1.1952,
+     "pitch": 0,
+     "roll": -10
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "06_towers",
+   "duration": 6.75,
+   "time": 110300,
+   "min_px": 2.5,
+   "max_px": 6,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -4000.99,
+      177.0,
+      1610.99
+     ],
+     "look": [
+      -3925.0,
+      162.0,
+      1666.0
+     ],
+     "fov": 20
+    },
+    {
+     "t": 1.6875,
+     "p": [
+      -4019.44,
+      182.15,
+      1604.22
+     ],
+     "look": [
+      -3943.9,
+      167.5,
+      1659.9
+     ],
+     "fov": 20
+    },
+    {
+     "t": 3.375,
+     "p": [
+      -4039.8,
+      187.61,
+      1595.71
+     ],
+     "look": [
+      -3964.7,
+      173.3,
+      1652.0
+     ],
+     "fov": 20
+    },
+    {
+     "t": 5.0625,
+     "p": [
+      -4055.42,
+      192.05,
+      1589.95
+     ],
+     "look": [
+      -3980.7,
+      178.0,
+      1646.9
+     ],
+     "fov": 20
+    },
+    {
+     "t": 6.75,
+     "p": [
+      -4072.18,
+      196.54,
+      1583.04
+     ],
+     "look": [
+      -3997.8,
+      182.7,
+      1640.5
+     ],
+     "fov": 20
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.79,
+     "at": [
+      -2727.0,
+      91.2,
+      2357.0
+     ],
+     "shape": "image",
+     "file": "shapes/earth.json",
+     "scale": 1.8898,
+     "yaw": 0,
+     "cells": 92,
+     "star": 1.1199,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.269,
+     "at": [
+      -2934.9,
+      14.0,
+      2428.7
+     ],
+     "shape": "image",
+     "file": "shapes/atom.json",
+     "scale": 1.0528,
+     "yaw": 0,
+     "cells": 87,
+     "star": 1.2423,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 3.326,
+     "at": [
+      -2954.0,
+      111.8,
+      2626.4
+     ],
+     "shape": "image",
+     "file": "shapes/diamond.json",
+     "scale": 1.8151,
+     "yaw": 10,
+     "cells": 94,
+     "star": 1.1311,
+     "pitch": 10,
+     "roll": 0
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "07_stadium",
+   "duration": 5.083333333333333,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -4590.2,
+      200,
+      949.5
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 0.8472,
+     "p": [
+      -4645.4,
+      200,
+      957.9
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 1.6944,
+     "p": [
+      -4701.2,
+      200,
+      959.9
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 2.5417,
+     "p": [
+      -4756.8,
+      200,
+      955.3
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 3.3889,
+     "p": [
+      -4811.5,
+      200,
+      944.4
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 4.2361,
+     "p": [
+      -4864.6,
+      200,
+      927.1
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    },
+    {
+     "t": 5.0833,
+     "p": [
+      -4915.3,
+      200,
+      903.8
+     ],
+     "look": [
+      -4690,
+      -63,
+      480
+     ],
+     "fov": 50
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.378,
+     "at": [
+      -4482.1,
+      62.5,
+      555.0
+     ],
+     "shape": "image",
+     "file": "shapes/maneki_neko.json",
+     "scale": 1.4073,
+     "yaw": 10,
+     "cells": 98,
+     "star": 0.8912,
+     "pitch": 0,
+     "roll": -4
+    },
+    {
+     "use": "figure",
+     "t": 1.646,
+     "at": [
+      -4891.5,
+      66.0,
+      576.0
+     ],
+     "shape": "image",
+     "file": "shapes/daruma.json",
+     "scale": 1.1508,
+     "yaw": 13,
+     "cells": 98,
+     "star": 0.7696,
+     "pitch": 0,
+     "roll": 4
+    },
+    {
+     "use": "figure",
+     "t": 2.491,
+     "at": [
+      -4701.4,
+      66.7,
+      530.8
+     ],
+     "shape": "image",
+     "file": "shapes/owl.json",
+     "scale": 1.2725,
+     "yaw": 13,
+     "cells": 98,
+     "star": 0.9715,
+     "pitch": 0,
+     "roll": -4
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "08_aerial",
+   "duration": 21.958333333333332,
+   "time": 13800,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -4590,
+      105,
+      796
+     ],
+     "look": [
+      -5219,
+      -79,
+      19
+     ],
+     "fov": 44
+    },
+    {
+     "t": 2.7448,
+     "p": [
+      -4640,
+      95,
+      720
+     ],
+     "look": [
+      -5230,
+      -60,
+      -40
+     ],
+     "fov": 46
+    },
+    {
+     "t": 5.4896,
+     "p": [
+      -4720,
+      82,
+      610
+     ],
+     "look": [
+      -5260,
+      -30,
+      -90
+     ],
+     "fov": 50
+    },
+    {
+     "t": 9.1493,
+     "p": [
+      -4880,
+      62,
+      470
+     ],
+     "look": [
+      -5420,
+      10,
+      -160
+     ],
+     "fov": 52
+    },
+    {
+     "t": 12.809,
+     "p": [
+      -5080,
+      40,
+      300
+     ],
+     "look": [
+      -5640,
+      40,
+      -260
+     ],
+     "fov": 52
+    },
+    {
+     "t": 16.4688,
+     "p": [
+      -5300,
+      22,
+      130
+     ],
+     "look": [
+      -5800,
+      80,
+      -300
+     ],
+     "fov": 54
+    },
+    {
+     "t": 21.9583,
+     "p": [
+      -5600,
+      8,
+      -90
+     ],
+     "look": [
+      -5900,
+      150,
+      -330
+     ],
+     "fov": 56
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 4.168,
+     "at": [
+      -5764.2,
+      288.6,
+      152.5
+     ],
+     "shape": "image",
+     "file": "shapes/sun.json",
+     "scale": 2.0244,
+     "yaw": 0,
+     "cells": 87,
+     "star": 1.5521,
+     "pitch": 14,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 6.704,
+     "at": [
+      -5543.8,
+      500.6,
+      -1013.8
+     ],
+     "shape": "image",
+     "file": "shapes/torii.json",
+     "scale": 3.3146,
+     "yaw": -28,
+     "cells": 49,
+     "star": 6.4733,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 6.915,
+     "at": [
+      -5241.4,
+      598.5,
+      -1726.6
+     ],
+     "shape": "image",
+     "file": "shapes/rabbit.json",
+     "scale": 4.7176,
+     "yaw": 0,
+     "cells": 90,
+     "star": 2.8273,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 7.126,
+     "at": [
+      -6750.5,
+      347.0,
+      32.7
+     ],
+     "shape": "image",
+     "file": "shapes/goat.json",
+     "scale": 3.7052,
+     "yaw": 10,
+     "cells": 86,
+     "star": 2.2989,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 7.549,
+     "at": [
+      -6615.9,
+      659.5,
+      -599.3
+     ],
+     "shape": "image",
+     "file": "shapes/dragon.json",
+     "scale": 2.911,
+     "yaw": 0,
+     "cells": 240,
+     "star": 1.9274,
+     "pitch": 8,
+     "life": 4.0,
+     "roll": -10
+    },
+    {
+     "use": "figure",
+     "t": 7.971,
+     "at": [
+      -5310.1,
+      118.7,
+      -91.5
+     ],
+     "shape": "image",
+     "file": "shapes/rat.json",
+     "scale": 2.1231,
+     "yaw": -10,
+     "cells": 96,
+     "star": 1.2827,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -12
+    },
+    {
+     "use": "figure",
+     "t": 9.239,
+     "at": [
+      -5431.6,
+      507.4,
+      -1611.8
+     ],
+     "shape": "image",
+     "file": "shapes/tokyo_tower.json",
+     "scale": 2.966,
+     "yaw": 20,
+     "cells": 104,
+     "star": 3.1429,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 13.042,
+     "at": [
+      -7274.1,
+      709.3,
+      -23.5
+     ],
+     "shape": "image",
+     "file": "shapes/monkey.json",
+     "scale": 6.599,
+     "yaw": 0,
+     "cells": 82,
+     "star": 4.0608,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": -10
+    },
+    {
+     "use": "figure",
+     "t": 13.464,
+     "at": [
+      -5726.3,
+      629.1,
+      -1324.8
+     ],
+     "shape": "image",
+     "file": "shapes/tiger.json",
+     "scale": 4.3405,
+     "yaw": -10,
+     "cells": 114,
+     "star": 2.6721,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 15.577,
+     "at": [
+      -6168.0,
+      482.1,
+      -749.3
+     ],
+     "shape": "image",
+     "file": "shapes/horse.json",
+     "scale": 3.0461,
+     "yaw": 10,
+     "cells": 126,
+     "star": 1.8929,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -15
+    },
+    {
+     "use": "figure",
+     "t": 15.577,
+     "at": [
+      -6416.3,
+      577.5,
+      -237.4
+     ],
+     "shape": "image",
+     "file": "shapes/butterfly.json",
+     "scale": 2.2072,
+     "yaw": 15,
+     "cells": 130,
+     "star": 1.4082,
+     "pitch": -8,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 17.267,
+     "at": [
+      -6572.0,
+      831.9,
+      -586.8
+     ],
+     "shape": "image",
+     "file": "shapes/crane.json",
+     "scale": 2.0984,
+     "yaw": 10,
+     "cells": 150,
+     "star": 1.6715,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -25
+    },
+    {
+     "use": "figure",
+     "t": 17.689,
+     "at": [
+      -5877.0,
+      918.8,
+      -1596.3
+     ],
+     "shape": "image",
+     "file": "shapes/koi.json",
+     "scale": 2.6644,
+     "yaw": 0,
+     "cells": 150,
+     "star": 2.0091,
+     "pitch": 20,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 18.535,
+     "at": [
+      -6819.9,
+      717.5,
+      11.6
+     ],
+     "shape": "image",
+     "file": "shapes/galaxy.json",
+     "scale": 2.2001,
+     "yaw": 25,
+     "cells": 106,
+     "star": 1.4807,
+     "pitch": -20,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 18.535,
+     "at": [
+      -5949.6,
+      527.6,
+      -597.1
+     ],
+     "shape": "image",
+     "file": "shapes/ox.json",
+     "scale": 3.0259,
+     "yaw": -10,
+     "cells": 102,
+     "star": 1.8582,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": -8
+    }
+   ],
+   "rd_max": 48,
+   "proxy_beyond": 2600
+  },
+  {
+   "name": "09_crowd",
+   "duration": 5.083333333333333,
+   "time": 14000,
+   "max_px": 6,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -4515,
+      -63.3,
+      700
+     ],
+     "look": [
+      -4560,
+      -36,
+      830
+     ],
+     "fov": 55
+    },
+    {
+     "t": 5.0833,
+     "p": [
+      -4515.5,
+      -63.3,
+      700.5
+     ],
+     "look": [
+      -4560,
+      -35,
+      830
+     ],
+     "fov": 55
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.379,
+     "at": [
+      -4401.7,
+      91.3,
+      1035.5
+     ],
+     "shape": "image",
+     "file": "shapes/storm.json",
+     "scale": 0.8153,
+     "yaw": 10,
+     "cells": 106,
+     "star": 0.5041,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 0.802,
+     "at": [
+      -4508.6,
+      87.3,
+      1012.3
+     ],
+     "shape": "image",
+     "file": "shapes/jellyfish.json",
+     "scale": 1.3385,
+     "yaw": 0,
+     "cells": 92,
+     "star": 0.8016,
+     "pitch": -10,
+     "roll": -30
+    },
+    {
+     "use": "figure",
+     "t": 1.013,
+     "at": [
+      -4732.3,
+      87.9,
+      930.1
+     ],
+     "shape": "image",
+     "file": "shapes/umbrella.json",
+     "scale": 1.0785,
+     "yaw": 0,
+     "cells": 60,
+     "star": 1.0738,
+     "pitch": 0,
+     "roll": -20
+    },
+    {
+     "use": "figure",
+     "t": 1.224,
+     "at": [
+      -4619.7,
+      108.7,
+      951.8
+     ],
+     "shape": "image",
+     "file": "shapes/rainbow.json",
+     "scale": 0.8267,
+     "yaw": 0,
+     "cells": 54,
+     "star": 1.1809,
+     "pitch": 0,
+     "roll": 0
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "10_odaiba",
+   "duration": 3.375,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      960,
+      -40,
+      6120
+     ],
+     "look": [
+      400,
+      170,
+      5600
+     ],
+     "fov": 50
+    },
+    {
+     "t": 3.375,
+     "p": [
+      954,
+      -39.5,
+      6114
+     ],
+     "look": [
+      398,
+      171,
+      5600
+     ],
+     "fov": 50
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.366,
+     "at": [
+      77.0,
+      460.7,
+      5920.0
+     ],
+     "shape": "image",
+     "file": "shapes/goldfish.json",
+     "scale": 1.7899,
+     "yaw": 20,
+     "cells": 109,
+     "star": 1.3239,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 0.789,
+     "at": [
+      319.5,
+      425.1,
+      5547.5
+     ],
+     "shape": "image",
+     "file": "shapes/whale.json",
+     "scale": 1.8773,
+     "yaw": -15,
+     "cells": 109,
+     "star": 1.878,
+     "pitch": 15,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 1.422,
+     "at": [
+      685.5,
+      454.5,
+      5269.6
+     ],
+     "shape": "image",
+     "file": "shapes/uchiwa.json",
+     "scale": 2.5282,
+     "yaw": -15,
+     "cells": 98,
+     "star": 1.6459,
+     "pitch": 0,
+     "roll": 0
+    }
+   ],
+   "rd_max": 112
+  },
+  {
+   "name": "11_reach",
+   "duration": 3.375,
+   "time": 14300,
+   "min_px": 4,
+   "max_px": 34,
+   "proxy_beyond": 350,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -3440,
+      182.5,
+      2290
+     ],
+     "look": [
+      -4480,
+      520,
+      760
+     ],
+     "fov": 12
+    },
+    {
+     "t": 3.375,
+     "p": [
+      -3440,
+      182.5,
+      2290
+     ],
+     "look": [
+      -4482,
+      518,
+      758
+     ],
+     "fov": 12
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": -0.051,
+     "at": [
+      -3512.2,
+      208.1,
+      2183.8
+     ],
+     "shape": "image",
+     "file": "shapes/planet.json",
+     "scale": 0.1475,
+     "yaw": 20,
+     "cells": 112,
+     "star": 0.0859,
+     "pitch": 10
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "12_sumida",
+   "duration": 4.25,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      2600,
+      -45,
+      -2800
+     ],
+     "look": [
+      3500,
+      60,
+      -3500
+     ],
+     "fov": 55
+    },
+    {
+     "t": 4.25,
+     "p": [
+      2626,
+      -44,
+      -2843
+     ],
+     "look": [
+      3515,
+      63,
+      -3528
+     ],
+     "fov": 55
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.588,
+     "at": [
+      3080.0,
+      179.7,
+      -3346.9
+     ],
+     "shape": "image",
+     "file": "shapes/pagoda.json",
+     "scale": 2.6734,
+     "yaw": 25,
+     "cells": 118,
+     "star": 1.7346,
+     "pitch": 0,
+     "roll": -8
+    },
+    {
+     "use": "figure",
+     "t": 1.644,
+     "at": [
+      2864.3,
+      224.3,
+      -3542.5
+     ],
+     "shape": "image",
+     "file": "shapes/lanterns.json",
+     "scale": 1.7084,
+     "yaw": 10,
+     "cells": 120,
+     "star": 1.6102,
+     "pitch": 0,
+     "roll": 0
+    }
+   ],
+   "rd_max": 96
+  },
+  {
+   "name": "13_nijubashi",
+   "duration": 3.375,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -1050,
+      -77,
+      222
+     ],
+     "look": [
+      -1200,
+      -60,
+      100
+     ],
+     "fov": 45
+    },
+    {
+     "t": 3.375,
+     "p": [
+      -1053,
+      -76.8,
+      219.5
+     ],
+     "look": [
+      -1202,
+      -59.5,
+      99
+     ],
+     "fov": 45
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.563,
+     "at": [
+      -1498.4,
+      163.1,
+      -483.4
+     ],
+     "shape": "image",
+     "file": "shapes/dragonfly.json",
+     "scale": 1.2875,
+     "yaw": 0,
+     "cells": 150,
+     "star": 1.0703,
+     "pitch": 50,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 1.62,
+     "at": [
+      -1841.8,
+      163.0,
+      -65.4
+     ],
+     "shape": "image",
+     "file": "shapes/snowflake.json",
+     "scale": 1.7165,
+     "yaw": 0,
+     "cells": 120,
+     "star": 1.2528,
+     "pitch": 0,
+     "roll": -10
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "14_bay",
+   "duration": 5.041666666666667,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      263.8,
+      -51,
+      5621.2
+     ],
+     "look": [
+      -520,
+      20,
+      4790
+     ],
+     "fov": 45
+    },
+    {
+     "t": 5.0417,
+     "p": [
+      283.6,
+      -49,
+      5562.1
+     ],
+     "look": [
+      -520,
+      23,
+      4790
+     ],
+     "fov": 45
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.569,
+     "at": [
+      -359.2,
+      205.1,
+      5095.8
+     ],
+     "shape": "image",
+     "file": "shapes/sailboat.json",
+     "scale": 1.6458,
+     "yaw": -20,
+     "cells": 142,
+     "star": 1.0218,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.047,
+     "at": [
+      -422.9,
+      115.1,
+      5368.6
+     ],
+     "shape": "image",
+     "file": "shapes/ferris_wheel.json",
+     "scale": 1.1401,
+     "yaw": 15,
+     "cells": 140,
+     "star": 0.8549,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.47,
+     "at": [
+      45.8,
+      113.0,
+      4902.5
+     ],
+     "shape": "image",
+     "file": "shapes/dolphins.json",
+     "scale": 1.1453,
+     "yaw": 10,
+     "cells": 153,
+     "star": 0.9986,
+     "pitch": 0,
+     "roll": 0
+    }
+   ],
+   "rd_max": 112
+  },
+  {
+   "name": "15_diet",
+   "duration": 6.791666666666667,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -1640,
+      -25,
+      586
+     ],
+     "look": [
+      -1997,
+      0,
+      586
+     ],
+     "fov": 45
+    },
+    {
+     "t": 6.7917,
+     "p": [
+      -1668,
+      -27,
+      586
+     ],
+     "look": [
+      -1997,
+      -1,
+      586
+     ],
+     "fov": 45
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.809,
+     "at": [
+      -3017.4,
+      343.2,
+      -97.8
+     ],
+     "shape": "image",
+     "file": "shapes/rose.json",
+     "scale": 4.546,
+     "yaw": 10,
+     "cells": 108,
+     "star": 2.9785,
+     "pitch": 0,
+     "roll": -65
+    },
+    {
+     "use": "figure",
+     "t": 2.499,
+     "at": [
+      -2447.0,
+      240.8,
+      584.7
+     ],
+     "shape": "image",
+     "file": "shapes/lotus.json",
+     "scale": 3.1203,
+     "yaw": 0,
+     "cells": 80,
+     "star": 2.0134,
+     "pitch": 0,
+     "roll": -30
+    },
+    {
+     "use": "figure",
+     "t": 3.344,
+     "at": [
+      -2449.3,
+      269.7,
+      975.4
+     ],
+     "shape": "image",
+     "file": "shapes/sensu.json",
+     "scale": 1.7108,
+     "yaw": 0,
+     "cells": 120,
+     "star": 1.1411,
+     "pitch": -10,
+     "roll": 0
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "16_tower",
+   "duration": 5.916666666666667,
+   "time": 110300,
+   "max_px": 7,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -2299.9,
+      55,
+      2190.5
+     ],
+     "look": [
+      -1969,
+      70,
+      2510
+     ],
+     "fov": 45
+    },
+    {
+     "t": 5.9167,
+     "p": [
+      -2241.7,
+      60.5,
+      2153.3
+     ],
+     "look": [
+      -1969,
+      81,
+      2510
+     ],
+     "fov": 45
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 1.411,
+     "at": [
+      -2065.9,
+      208.5,
+      2920.5
+     ],
+     "shape": "image",
+     "file": "shapes/wave.json",
+     "scale": 1.7205,
+     "yaw": 0,
+     "cells": 140,
+     "star": 1.1048,
+     "life": 3.4,
+     "pitch": 0,
+     "roll": -8
+    },
+    {
+     "use": "figure",
+     "t": 1.623,
+     "at": [
+      -1584.8,
+      220.3,
+      2467.2
+     ],
+     "shape": "image",
+     "file": "shapes/bonsai.json",
+     "scale": 1.8685,
+     "yaw": -10,
+     "cells": 112,
+     "star": 1.1805,
+     "pitch": 0,
+     "life": 3.6,
+     "roll": -6
+    },
+    {
+     "use": "figure",
+     "t": 2.89,
+     "at": [
+      -1934.2,
+      310.3,
+      2800.7
+     ],
+     "shape": "image",
+     "file": "shapes/paper_plane.json",
+     "scale": 0.9871,
+     "yaw": 0,
+     "cells": 150,
+     "star": 0.7252,
+     "pitch": 0,
+     "roll": -12
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "17_helipad",
+   "duration": 6.75,
+   "time": 14300,
+   "min_px": 4.5,
+   "max_px": 10,
+   "proxy_beyond": 180,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -3426,
+      171.5,
+      2331
+     ],
+     "look": [
+      -4440,
+      230,
+      860
+     ],
+     "fov": 30
+    },
+    {
+     "t": 6.75,
+     "p": [
+      -3426,
+      171.5,
+      2331
+     ],
+     "look": [
+      -4440,
+      229,
+      860
+     ],
+     "fov": 30
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": -0.069,
+     "at": [
+      -4269.0,
+      384.0,
+      1108.0
+     ],
+     "shape": "image",
+     "file": "shapes/peacock.json",
+     "scale": 2.5775,
+     "yaw": 0,
+     "star": 1.4949,
+     "life": 6.8,
+     "rise": 0.6,
+     "climb": 60,
+     "twinkle": false,
+     "pitch": 0,
+     "roll": 0
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "18_skyline",
+   "duration": 5.041666666666667,
+   "time": 14300,
+   "min_px": 2.5,
+   "max_px": 6,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -3088.01,
+      149.99,
+      2593.0
+     ],
+     "look": [
+      -4744.0,
+      60.0,
+      373.0
+     ],
+     "fov": 24
+    },
+    {
+     "t": 1.2604,
+     "p": [
+      -3080.12,
+      149.26,
+      2597.3
+     ],
+     "look": [
+      -4725.6,
+      55.8,
+      369.7
+     ],
+     "fov": 24
+    },
+    {
+     "t": 2.5208,
+     "p": [
+      -3072.27,
+      148.73,
+      2602.05
+     ],
+     "look": [
+      -4708.1,
+      52.5,
+      367.5
+     ],
+     "fov": 24
+    },
+    {
+     "t": 3.7812,
+     "p": [
+      -3067.02,
+      147.95,
+      2603.6
+     ],
+     "look": [
+      -4693.5,
+      48.5,
+      362.6
+     ],
+     "fov": 24
+    },
+    {
+     "t": 5.0417,
+     "p": [
+      -3058.84,
+      147.29,
+      2608.79
+     ],
+     "look": [
+      -4675.4,
+      44.5,
+      361.0
+     ],
+     "fov": 24
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": -0.058,
+     "at": [
+      -4894.8,
+      387.4,
+      581.0
+     ],
+     "shape": "image",
+     "file": "shapes/snake.json",
+     "scale": 3.3008,
+     "yaw": 0,
+     "cells": 88,
+     "star": 2.0885,
+     "pitch": 0,
+     "roll": -4
+    },
+    {
+     "use": "figure",
+     "t": -0.058,
+     "at": [
+      -4030.2,
+      392.2,
+      -54.1
+     ],
+     "shape": "image",
+     "file": "shapes/pig.json",
+     "scale": 3.4992,
+     "yaw": 0,
+     "cells": 100,
+     "star": 2.1716,
+     "pitch": 0,
+     "roll": -4
+    },
+    {
+     "use": "figure",
+     "t": 1.421,
+     "at": [
+      -4525.1,
+      498.1,
+      296.5
+     ],
+     "shape": "image",
+     "file": "shapes/wireframe.json",
+     "scale": 3.1423,
+     "yaw": 0,
+     "cells": 58,
+     "star": 2.1368,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.054,
+     "at": [
+      -4590.9,
+      226.6,
+      371.2
+     ],
+     "shape": "image",
+     "file": "shapes/rooster.json",
+     "scale": 2.5933,
+     "yaw": 0,
+     "cells": 110,
+     "star": 1.5862,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "figure",
+     "t": 2.477,
+     "at": [
+      -4317.8,
+      316.2,
+      186.0
+     ],
+     "shape": "image",
+     "file": "shapes/dog.json",
+     "scale": 3.2281,
+     "yaw": 0,
+     "cells": 94,
+     "star": 2.0117,
+     "pitch": 0,
+     "roll": -2
+    }
+   ],
+   "rd_max": 32
+  },
+  {
+   "name": "19_finale",
+   "duration": 20.291666666666668,
+   "time": 110300,
+   "max_px": 5.25,
+   "proxy_beyond": 1100,
+   "supersample": 1.5,
+   "stills": [],
+   "keys": [
+    {
+     "t": 0.0,
+     "p": [
+      -1969,
+      50,
+      1890
+     ],
+     "look": [
+      -1969,
+      104,
+      2510
+     ],
+     "fov": 47
+    },
+    {
+     "t": 20.2917,
+     "p": [
+      -1969,
+      74,
+      2005
+     ],
+     "look": [
+      -1969,
+      112,
+      2510
+     ],
+     "fov": 47
+    }
+   ],
+   "fireworks": [
+    {
+     "use": "figure",
+     "t": 0.816,
+     "at": [
+      -1866.7,
+      197.2,
+      2333.9
+     ],
+     "shape": "image",
+     "file": "shapes/octopus.json",
+     "scale": 1.1717,
+     "yaw": 0,
+     "cells": 100,
+     "star": 0.7068,
+     "pitch": 0,
+     "dissolve_at": 0.7,
+     "life": 7.386,
+     "roll": -12,
+     "dissolve_over": 2.5
+    },
+    {
+     "use": "figure",
+     "t": 2.083,
+     "at": [
+      -1736.8,
+      172.3,
+      2303.7
+     ],
+     "shape": "image",
+     "file": "shapes/sea_turtle.json",
+     "scale": 0.8672,
+     "yaw": 0,
+     "cells": 128,
+     "star": 0.5541,
+     "pitch": -20,
+     "dissolve_at": 0.7,
+     "life": 6.179,
+     "roll": -10,
+     "dissolve_over": 2.5
+    },
+    {
+     "use": "figure",
+     "t": 3.351,
+     "at": [
+      -2220.6,
+      173.3,
+      2307.8
+     ],
+     "shape": "image",
+     "file": "shapes/skytree.json",
+     "scale": 0.8046,
+     "yaw": 0,
+     "cells": 180,
+     "star": 0.5133,
+     "dissolve_at": 0.7,
+     "life": 4.972,
+     "pitch": 0,
+     "roll": -8,
+     "dissolve_over": 2.5
+    },
+    {
+     "use": "figure",
+     "t": 3.773,
+     "at": [
+      -2117.5,
+      195.2,
+      2355.1
+     ],
+     "shape": "image",
+     "file": "shapes/phoenix.json",
+     "scale": 0.7204,
+     "yaw": 0,
+     "cells": 200,
+     "star": 0.4513,
+     "dissolve_at": 0.7,
+     "life": 4.972,
+     "pitch": 0,
+     "roll": -8,
+     "dissolve_over": 2.5
+    },
+    {
+     "use": "figure",
+     "t": 8.421,
+     "shape": "image",
+     "file": "shapes/digit_2.json",
+     "at": [
+      -1517.6,
+      290.1,
+      2791.0
+     ],
+     "scale": 1.8633,
+     "yaw": 29.44,
+     "cells": 62,
+     "star": 1.454,
+     "life": 12.515,
+     "dissolve_at": 0.7
+    },
+    {
+     "use": "figure",
+     "t": 10.111,
+     "shape": "image",
+     "file": "shapes/digit_0.json",
+     "at": [
+      -1752.6,
+      290.1,
+      2791.0
+     ],
+     "scale": 1.9553,
+     "yaw": 15.14,
+     "cells": 62,
+     "star": 1.454,
+     "life": 10.101,
+     "dissolve_at": 0.7
+    },
+    {
+     "use": "figure",
+     "t": 11.802,
+     "shape": "image",
+     "file": "shapes/digit_2.json",
+     "at": [
+      -2185.4,
+      290.1,
+      2791.0
+     ],
+     "scale": 2.0867,
+     "yaw": -15.14,
+     "cells": 62,
+     "star": 1.454,
+     "life": 7.686,
+     "dissolve_at": 0.7
+    },
+    {
+     "use": "figure",
+     "t": 13.492,
+     "shape": "image",
+     "file": "shapes/digit_7.json",
+     "at": [
+      -2420.4,
+      290.1,
+      2791.0
+     ],
+     "scale": 2.3001,
+     "yaw": -29.44,
+     "cells": 62,
+     "star": 1.454,
+     "life": 5.272,
+     "dissolve_at": 0.7
+    }
+   ],
+   "rd_max": 43,
+   "min_px": 1.65
+  }
+ ],
+ "particle_cap": 700000
+}

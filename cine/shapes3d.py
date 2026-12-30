@@ -1821,6 +1821,8 @@ SHAPES = {f.__name__: f for f in (torii, tokyo_tower, crane, sun, rainbow, umbre
 def main():
     import figures  # (it takes its tools from here)
     SHAPES.update(figures.FIGURES)
+    import figures_wide
+    SHAPES.update(figures_wide.FIGURES)
     names = sys.argv[1:] or list(SHAPES)
     tiles = []
     for name in names:

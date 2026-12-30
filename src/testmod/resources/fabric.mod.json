@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "fireworkwand_selftest",
 	"version": "1.0.0",
-	"name": "Firework Wand self test (dev only)",
+	"name": "Build Your Own Fireworks self test (dev only)",
 	"environment": "client",
 	"entrypoints": {
 		"client": ["com.fireworkwand.test.SelfTest"]

@@ -1,6 +1,6 @@
-# Firework Wand: user guide
+# Build Your Own Fireworks: user guide
 
-Firework Wand turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks coast out into the shape of your build, in its colours, hold it for a few seconds, then thin out like a display shell.
+Build Your Own Fireworks turns anything you build into a firework. You select a build with the wand, run one command to pack it into a firework star, and craft the star into a rocket. When the rocket goes off, the sparks coast out into the shape of your build, in its colours, hold it for a few seconds, then thin out like a display shell.
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -22,7 +22,7 @@ Firework Wand turns anything you build into a firework. You select a build with 
 | Fabric API | 0.169.3+26.4 or newer for 26.4 |
 | Java | 25 |
 
-Put `fireworkwand-1.0.0.jar` and Fabric API in the `mods` folder. In multiplayer, the **server and every player** need the mod (see [Multiplayer](#multiplayer)).
+Put `build-your-own-fireworks-1.0.0.jar` and Fabric API in the `mods` folder. In multiplayer, the **server and every player** need the mod (see [Multiplayer](#multiplayer)).
 
 To build the jar yourself, run `./gradlew build` in the project folder; the jar ends up in `build/libs/`.
 
@@ -159,7 +159,7 @@ The **classic** style moves the sparks exactly like vanilla firework sparks, jus
 - **Facing each viewer:** the shape turns around the vertical axis so every player sees its front, wherever they stand. Each player's game works this out from where their camera is when the rocket explodes.
 - **Colours:** each block becomes a spark in the average colour of its textures, as **your** resource pack draws them. Grass, leaves and other tinted blocks use their tint, and the tinted faces count extra, so a grass block reads as green rather than dirt brown.
 - **Dark blocks:** fireworks glow, and pure black would be invisible against the night sky. Very dark colours (black wool, coal, deepslate) are lifted to a visible dark grey; bright and mid colours stay as they are.
-- **Trail:** in the show style, stars streak as they fly out. In the classic style, sparks leave short glowing trails during the first half of their life, as in vanilla. Very large builds get fewer trails per block, so the total stays reasonable.
+- **Trail:** in the show style, stars streak until they go out. In the classic style, sparks leave short glowing trails during the first half of their life, as in vanilla. Very large builds get fewer trails per block, so the total stays reasonable.
 - **Twinkle:** after the first third of their life, sparks blink on and off, and the rocket plays the twinkle sound, as in vanilla.
 - **Sound:** build stars use the large-blast sound.
 

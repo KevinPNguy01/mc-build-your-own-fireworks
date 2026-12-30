@@ -1,4 +1,4 @@
-# Firework Wand: architecture
+# Build Your Own Fireworks: architecture
 
 How the mod is put together, for anyone changing or porting it. For the stored data, see [DATA_FORMAT.md](DATA_FORMAT.md); for the test harness, see [TESTING.md](TESTING.md).
 

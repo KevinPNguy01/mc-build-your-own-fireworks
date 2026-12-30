@@ -1,4 +1,4 @@
-# MODLOG: Firework Wand (Fabric)
+# MODLOG: Build Your Own Fireworks (Fabric)
 
 ## Versions
 - Minecraft 26.4 (unobfuscated, Mojang names), Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Loom 1.19-SNAPSHOT, Gradle 9.8.2, JDK 25.

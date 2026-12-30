@@ -86,13 +86,18 @@ public final class Cine implements ClientModInitializer {
 	 *                   second burst), grows a tail dissolveTail ticks long, only then may sink (if sinkMax > 0), at its own speed
 	 *                   (half to one and a half times sinkMax), and burns out a quarter of the life later, so the
 	 *                   shape thins and droops away over a second or two (0: off)
+	 * @param streakGap  how far apart a streaking star's tail sparks are, in tail spark sizes (they touch at 2): a huge
+	 *                   burst has half a million of them otherwise
+	 * @param dissolveOver ticks that set how long a shaped shell takes to come apart: its stars let go over a fifth of
+	 *                   it and burn for a quarter of it more (never more than the shell's own life)
 	 */
 	private record Look(int life, float drag, float grav, int[] hex, int[][][] henka, int tail, float rocketSize, float coast,
-			int coastTicks, float sinkAfter, float sinkMax, float dissolveAt, int dissolveTail) {
+			int coastTicks, float sinkAfter, float sinkMax, float dissolveAt, int dissolveTail, float streakGap,
+			int dissolveOver) {
 		/** The same look for a copy of the shell drawn f times as big (nearer): it falls f times as fast. */
 		Look scaled(float f) {
 			return new Look(life, drag, grav * f, hex, henka, tail, rocketSize, coast, coastTicks, sinkAfter, sinkMax * f,
-					dissolveAt, dissolveTail);
+					dissolveAt, dissolveTail, streakGap, dissolveOver);
 		}
 	}
 
@@ -101,12 +106,14 @@ public final class Cine implements ClientModInitializer {
 		final com.fireworkwand.client.BuildSparkParticle spark;
 		final int rgb;
 		final int life;
+		final float gap;
 		int ticksLeft;
 		double lx, ly, lz;
 		boolean started;
 
-		Streak(com.fireworkwand.client.BuildSparkParticle spark, int rgb, int ticks, int life) {
+		Streak(com.fireworkwand.client.BuildSparkParticle spark, int rgb, int ticks, int life, float gap) {
 			this.spark = spark;
+			this.gap = gap;
 			this.rgb = rgb;
 			this.ticksLeft = ticks;
 			this.life = life;
@@ -114,7 +121,7 @@ public final class Cine implements ClientModInitializer {
 	}
 
 	private record Shot(String name, double duration, int time, List<Key> keys, List<Shell> shells, List<Double> stills, float minPx,
-			double proxyBeyond, float maxPx) {
+			double proxyBeyond, float maxPx, Demo demo) {
 	}
 
 	private final List<Shot> shots = new ArrayList<>();
@@ -419,6 +426,12 @@ public final class Cine implements ClientModInitializer {
 			return;
 		}
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
+			if (demoTicks >= 0 && e instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity r) Demo.rocket(r);
+		});
+		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+			if (demo() != null && phase >= 4) demo().keys(mc, running, running ? shotTicks : 0);
+		});
 	}
 
 	// ---------------------------------------------------------------- shot file
@@ -470,7 +483,8 @@ public final class Cine implements ClientModInitializer {
 			shots.add(new Shot(name, s.get("duration").getAsDouble(), s.has("time") ? s.get("time").getAsInt() : 13000, keys, shells, stills,
 					s.has("min_px") ? s.get("min_px").getAsFloat() : minPx,
 					s.has("proxy_beyond") ? s.get("proxy_beyond").getAsDouble() : proxyBeyond,
-					s.has("max_px") ? s.get("max_px").getAsFloat() : maxPx));
+					s.has("max_px") ? s.get("max_px").getAsFloat() : maxPx,
+					s.has("demo") ? new Demo(s.getAsJsonObject("demo")) : null));
 		}
 		LOG.info("FW-CINE INFO {} shots, world {}, {} fps, slow motion {} tps, out {}", shots.size(), world, fps, tps, out.toAbsolutePath());
 	}
@@ -536,7 +550,9 @@ public final class Cine implements ClientModInitializer {
 				o.has("coast_ticks") ? o.get("coast_ticks").getAsInt() : 30,
 				o.has("sink_after") ? o.get("sink_after").getAsFloat() : 0, o.has("sink_max") ? o.get("sink_max").getAsFloat() : 1,
 				o.has("dissolve_at") ? o.get("dissolve_at").getAsFloat() : 0,
-				o.has("dissolve_tail") ? o.get("dissolve_tail").getAsInt() : 0);
+				o.has("dissolve_tail") ? o.get("dissolve_tail").getAsInt() : 0,
+				o.has("streak_gap") ? o.get("streak_gap").getAsFloat() : 1,
+				o.has("dissolve_over") ? (int) Math.round(o.get("dissolve_over").getAsDouble() * 20) : 96);
 		float scale = o.has("scale") ? o.get("scale").getAsFloat() : 4F;
 		BuildShape shape = o.get("shape").getAsString().equals("image")
 				? Shapes.image(base.resolve(o.get("file").getAsString()), scale, colors, o.has("yaw") ? o.get("yaw").getAsDouble() : 0,
@@ -602,7 +618,7 @@ public final class Cine implements ClientModInitializer {
 			long now = System.currentTimeMillis();
 			if (c.holdSince == 0) c.holdSince = now;
 			if (now - c.holdSince < 30_000) {
-				if (c.holdFrames++ % 20 == 0 && c.pose != null) c.moveServerPlayer(Minecraft.getInstance(), c.pose);
+				if (c.holdFrames++ % 20 == 0 && c.pose != null && c.demo() == null) c.moveServerPlayer(Minecraft.getInstance(), c.pose);
 				return -3;
 			}
 			// something never arrives (a chunk past the world's edge, say): stop waiting for the rest of the shot
@@ -615,7 +631,7 @@ public final class Cine implements ClientModInitializer {
 		return 20f / c.fps;
 	}
 
-	private long holdSince;
+	private volatile long holdSince;
 	private boolean holdGaveUp;
 	private long heldMs;
 	private int holdFrames;
@@ -684,6 +700,15 @@ public final class Cine implements ClientModInitializer {
 		double t = c.running && !c.rollReset ? (c.shotTicks + partialTicks) / 20.0 : 0;
 		c.frameTime = t;
 		c.pose = c.poseAt(t);
+		Minecraft mc = Minecraft.getInstance();
+		if (c.demo() != null && c.phase >= 4 && mc.player != null) { // the player's own eyes
+			c.demo().look(mc, t);
+			if (c.running) c.demo().frame(mc, t);
+			var eye = mc.player.getEyePosition(partialTicks);
+			c.pose = new Pose(eye.x, eye.y, eye.z, mc.player.getYRot(), mc.player.getXRot(), 70);
+			c.updateLights(t);
+			return null;
+		}
 		c.updateLights(t);
 		return c.pose;
 	}
@@ -691,6 +716,41 @@ public final class Cine implements ClientModInitializer {
 	public static Pose currentPose() {
 		Cine c = instance;
 		return c == null || c.shot == null ? null : c.pose;
+	}
+
+	private Demo demo() {
+		return shot == null ? null : shot.demo;
+	}
+
+	/** The skin of the player whose hands are filmed, or null. */
+	public static net.minecraft.world.entity.player.PlayerSkin demoSkin() {
+		return instance == null || instance.demo() == null ? null : Demo.skin();
+	}
+
+	public static void demoPointer(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+		if (instance != null && instance.demo() != null) Demo.pointer(graphics);
+	}
+
+	private volatile int demoTicks = -1;
+	private volatile int serverTicks;
+
+	/** On the server's thread, before a tick: in a demo, waits until the client's clock has caught up (never while the world loads). */
+	public static void demoServerWait() {
+		Cine c = instance;
+		if (c == null || c.demoTicks < 0) {
+			if (c != null) c.serverTicks = 0;
+			return;
+		}
+		if (c.holdSince != 0) return;
+		c.serverTicks++;
+		long since = System.currentTimeMillis();
+		while (c.serverTicks > c.demoTicks + 1 && c.demoTicks >= 0 && c.holdSince == 0 && System.currentTimeMillis() - since < 2000) {
+			try {
+				Thread.sleep(1);
+			} catch (InterruptedException e) {
+				return;
+			}
+		}
 	}
 
 	/** True while a film is being rendered. */
@@ -740,7 +800,7 @@ public final class Cine implements ClientModInitializer {
 					double u = frac(Math.sin(vx * 1291.3 + vy * 7823.7 + vz * 3771.9) * 43758.5453);
 					double r = 0.5 + frac(Math.sin(vx * 5309.1 + vy * 2113.3 + vz * 8017.7) * 24634.6345);
 					// (over a second, then 1.2 s more: a shape that hangs longer than the usual 4.8 s takes no longer to go)
-					double going = Math.min(look.life(), 96);
+					double going = Math.min(look.life(), look.dissolveOver());
 					co.dissolveTick = (int) Math.round(look.life() * look.dissolveAt() + going * 0.2 * u);
 					co.onset = Integer.MAX_VALUE;  // it sinks once it comes apart
 					co.sinkMax *= r;
@@ -766,7 +826,8 @@ public final class Cine implements ClientModInitializer {
 			p.fwcine$setGravity(0);
 		}
 		if (look.henka() != null) c.henka.put(spark, look.henka()[c.palette % look.henka().length]);
-		if (c.exploding.streak > 0) c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife));
+		if (c.exploding.streak > 0) c.streaks.add(new Streak(spark, rgb, c.exploding.streak, c.exploding.streakLife,
+				c.exploding.look.streakGap()));
 	}
 
 	/** A build spark starts or ends its tick (null): sparks made meanwhile are its trail. */
@@ -1033,7 +1094,8 @@ public final class Cine implements ClientModInitializer {
 					}
 					// frame-locked shots get their slow motion from the film clock, so the server keeps its full rate and
 					// streams chunks to the moving camera at full speed; unlocked shots slow the game itself
-					command(mc, "tick rate " + (LOCKED && shot.stills.isEmpty() ? 20 : tps));
+					command(mc, "tick rate " + (demo() != null ? 200 : LOCKED && shot.stills.isEmpty() ? 20 : tps));
+					if (demo() != null) onServer(mc, demo()::dress);
 					phase = 4;
 					ticks = 0;
 				}
@@ -1041,7 +1103,7 @@ public final class Cine implements ClientModInitializer {
 			case 4 -> {
 				// give the client a moment to receive the new tick rate; past 32 chunks the first seconds after the switch
 				// stall (frames would repeat), so wait them out first (-Pfwcine.preroll, in ticks at the slow rate)
-				if (ticks >= 3 + Integer.getInteger("fwcine.preroll", !LOCKED && Integer.getInteger("fwcine.rd", 32) > 32 ? 20 : 0)) {
+				if (ticks >= (demo() != null ? 60 : 3) + Integer.getInteger("fwcine.preroll", !LOCKED && Integer.getInteger("fwcine.rd", 32) > 32 ? 20 : 0)) {
 					running = true;
 					rollReset = LOCKED && shot.stills.isEmpty(); // stills are not frame-locked: nothing to reset
 					shotTicks = 0;
@@ -1056,6 +1118,10 @@ public final class Cine implements ClientModInitializer {
 					holdFrames = 0;
 					holdGaveUp = false;
 					peakParticles = 0;
+					if (demo() != null) {
+						demo().begin(mc);
+						demoTicks = 0;
+					}
 					LOG.info("FW-CINE INFO shot {} rolling", shot.name);
 					phase = 5;
 				}
@@ -1069,10 +1135,23 @@ public final class Cine implements ClientModInitializer {
 				updateHenka();
 				holdTails();
 				peakParticles = Math.max(peakParticles, particleTotal(mc));
-				if (shotTicks % 2 == 0) moveServerPlayer(mc, poseAt(t));
+				if (demo() != null) {
+					demoTicks = shotTicks;
+					long since = System.currentTimeMillis(); // (and the client waits for the server, or what it does shows up late)
+					while (serverTicks < shotTicks && holdSince == 0 && System.currentTimeMillis() - since < 3000) Thread.onSpinWait();
+					if (System.currentTimeMillis() - since >= 3000) LOG.warn("FW-CINE WARN demo: the server is {} ticks behind", shotTicks - serverTicks);
+					demo().check(mc, shotTicks);
+					demo().tick(mc, t);
+					demoTrail(mc);
+				} else if (shotTicks % 2 == 0) moveServerPlayer(mc, poseAt(t));
 				boolean done = shot.stills.isEmpty() ? nextFrame >= Math.round(shot.duration * fps) : nextStill >= shot.stills.size();
 				if (done || t > shot.duration + 2) {
 					running = false;
+					demoTicks = -1;
+					if (demo() != null) {
+						demo().end(mc);
+						command(mc, "gamemode spectator");
+					}
 					command(mc, "tick rate 20");
 					LOG.info("FW-CINE INFO shot {} done: {} frames saved, {} repeated, {} particles at end (peak {}), waited {} s over {} frames for the world to load",
 							shot.name, saved, skipped, mc.particleEngine.countParticles(), peakParticles, heldMs / 1000, holdFrames);
@@ -1142,6 +1221,16 @@ public final class Cine implements ClientModInitializer {
 	}
 
 	/** The rising shell: a bright head and a glittering tail, decelerating toward the burst point. */
+	/** The film's golden trail behind the real rocket of a demo. */
+	private void demoTrail(Minecraft mc) {
+		for (var e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity)) continue;
+			// (riseSparks' colours for a shell with nothing said; small, since it is only steps away)
+			CineSparks.spark(e.getX(), e.getY(), e.getZ(), 0.2F, 0xFFC060, 2);
+			trail(e.xo, e.yo, e.zo, e.getX(), e.getY(), e.getZ(), 0.12F, dim(0xFFC060, 0.8), 4, 0.8, null, 0.12F);
+		}
+	}
+
 	private void riseSparks(Shell s, double t) {
 		double u = Math.max(0, Math.min(1, (t - (s.t - s.rise)) / s.rise));
 		double e = 1 - (1 - u) * (1 - u);
@@ -1153,17 +1242,17 @@ public final class Cine implements ClientModInitializer {
 		}
 		CineSparks.spark(x, y, z, s.look.rocketSize(), s.rocketColor, 2);
 		double[] last = rocketLast.put(s, new double[]{x, y, z});
-		if (last != null) trail(last[0], last[1], last[2], x, y, z, s.look.rocketSize() * 0.6F, dim(s.rocketColor, 0.8), s.look.tail(), 0.8, null);
+		if (last != null) trail(last[0], last[1], last[2], x, y, z, s.look.rocketSize() * 0.6F, dim(s.rocketColor, 0.8), s.look.tail(), 0.8, null, 1);
 	}
 
 	/** Sparks every so often from (ax, ay, az) to (bx, by, bz): the tail a fast star leaves in one tick. */
 	private void trail(double ax, double ay, double az, double bx, double by, double bz, float size, int rgb, int life, double jitterLife,
-			Glow glow) {
+			Glow glow, float gap) {
 		double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
 		if (len < 1e-3) return;
 		double mx = (ax + bx) / 2 - pose.x(), my = (ay + by) / 2 - pose.y(), mz = (az + bz) / 2 - pose.z();
 		double dist = Math.sqrt(mx * mx + my * my + mz * mz);
-		double step = Math.max(size, pixelsToBlocks(dist, shot.minPx() * 0.8));
+		double step = Math.max(size * gap, pixelsToBlocks(dist, shot.minPx() * 0.8));
 		int n = (int) Math.min(48, Math.ceil(len / step));
 		for (int i = 1; i <= n; i++) {
 			double f = i / (double) n;
@@ -1384,7 +1473,7 @@ public final class Cine implements ClientModInitializer {
 			co.oz *= f;
 			if (co.dissolveTick >= 0 && p.fwcine$age() >= co.dissolveTick) {
 				co.onset = p.fwcine$age();
-				if (co.tail > 0) streaks.add(new Streak(e.getKey(), 0, 1000, co.tail));
+				if (co.tail > 0) streaks.add(new Streak(e.getKey(), 0, 1000, co.tail, 1));
 				co.dissolveTick = -1;
 			}
 			if (p.fwcine$age() >= co.onset) co.sink = Math.min(co.sinkMax, co.sink + co.pull);
@@ -1401,7 +1490,7 @@ public final class Cine implements ClientModInitializer {
 			ParticleAccessor p = (ParticleAccessor) st.spark;
 			double x = p.fwcine$x(), y = p.fwcine$y(), z = p.fwcine$z();
 			if (st.started) trail(st.lx, st.ly, st.lz, x, y, z, st.spark.getQuadSize(0) * 0.6F, dim(currentColor(st.spark), 0.55), st.life, 0.5,
-					sparkGlow.get(st.spark));
+					sparkGlow.get(st.spark), st.gap);
 			st.started = true;
 			st.lx = x; st.ly = y; st.lz = z;
 			if (--st.ticksLeft <= 0 || !st.spark.isAlive()) streaks.remove(i);
@@ -1485,6 +1574,10 @@ public final class Cine implements ClientModInitializer {
 			int changed = 0;
 			for (JsonObject d : dress) {
 				String op = d.get("op").getAsString();
+				if (op.equals("blocks")) {
+					changed += blocks(level, Path.of(d.get("file").getAsString()));
+					continue;
+				}
 				if (op.equals("floodlight")) {
 					if (filming(d)) changed += floodlight(level, d);
 					continue;
@@ -1637,6 +1730,40 @@ public final class Cine implements ClientModInitializer {
 				}
 		LOG.info("FW-CINE INFO dim: {} lights changed, {} kept", changed, kept);
 		return changed;
+	}
+
+	/**
+	 * Places the blocks listed in a file (cine/showcase.py): the length of the table of block names, the number of blocks, the
+	 * names, one a line, and x, y, z and place in the table for each. Once per world and file: a note in the world's folder says so.
+	 */
+	private static int blocks(net.minecraft.server.level.ServerLevel level, Path file) {
+		try {
+			Path note = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("fwcine_" + file.getFileName() + ".txt");
+			byte[] all = Files.readAllBytes(file);
+			String sum = String.valueOf(java.util.Arrays.hashCode(all));
+			if (Files.exists(note) && Files.readString(note).equals(sum)) return 0;
+			var in = java.nio.ByteBuffer.wrap(all).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+			byte[] text = new byte[in.getInt()];
+			int n = in.getInt(), changed = 0;
+			in.get(text);
+			var states = java.util.Arrays.stream(new String(text, java.nio.charset.StandardCharsets.UTF_8).split("\n"))
+					.map(s -> { // ("light:8" is a light block of that level)
+						String[] p = s.split(":");
+						var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:" + p[0])).defaultBlockState();
+						return p.length == 1 ? b : b.setValue(net.minecraft.world.level.block.LightBlock.LEVEL, Integer.parseInt(p[1]));
+					})
+					.toArray(net.minecraft.world.level.block.state.BlockState[]::new);
+			for (int i = 0; i < n; i++) {
+				var pos = new net.minecraft.core.BlockPos(in.getInt(), in.getInt(), in.getInt());
+				if (level.setBlock(pos, states[in.getInt()], 2 | 16)) changed++;
+				if (i % 400_000 == 0) LOG.info("FW-CINE INFO placing {}: {} of {}", file.getFileName(), i, n);
+			}
+			Files.writeString(note, sum);
+			return changed;
+		} catch (IOException e) {
+			LOG.error("FW-CINE ERROR cannot place {}: {}", file, e.toString());
+			return 0;
+		}
 	}
 
 	/**

@@ -1,4 +1,4 @@
-# Firework Wand: testing
+# Build Your Own Fireworks: testing
 
 The mod is tested end to end inside a real Minecraft client by a small dev-only test mod in `src/testmod`. It doesn't touch your mouse or keyboard: it drives the game from code, checks results, and saves screenshots.
 

@@ -195,7 +195,8 @@ class Burst:
         self.rise = d.get("rise", 2.5)
         self.start = np.array(d["from"], float) if "from" in d else self.at - [0, d.get("climb", 180), 0]
         self.life = d.get("life", 2.5) * 20
-        self.ends = d["dissolve_at"] * self.life + 46 if d.get("dissolve_at") else self.life * 1.28
+        self.going = min(self.life, d.get("dissolve_over", 4.8) * 20)  # as in Cine.java: how long a shape takes to come apart
+        self.ends = d["dissolve_at"] * self.life + 0.48 * self.going if d.get("dissolve_at") else self.life * 1.28
         if d["shape"] == "image":
             off, col = model(d)
         else:
@@ -259,12 +260,12 @@ in vec3 colour; out vec4 o; void main() { o = vec4(colour, 1); }"""
 
 STAR_V = """#version 330 core
 layout(location=0) in vec3 way; layout(location=1) in vec3 col; layout(location=2) in vec2 rnd;
-uniform mat4 view; uniform vec3 at; uniform float age, life, coast, coastTicks, drag, gravity, sinkMax, sinkAfter, dissolve, star,
+uniform mat4 view; uniform vec3 at; uniform float age, life, coast, coastTicks, drag, gravity, sinkMax, sinkAfter, dissolve, going, star,
   pxPerBlock, minPx, maxPx, trail; uniform int steps; uniform bool twinkle; uniform vec4 tint;
 out vec4 colour;
 void main() {
-  // a shape comes apart from `dissolve` of its life: over a second its stars let go, each burning 1.2 s more
-  float mine = dissolve > 0.0 ? dissolve * life + 20.0 * rnd.y + 24.0 : life * (1.0 + 0.28 * rnd.x); // (as measured in the film)
+  // a shape comes apart from `dissolve` of its life: its stars let go over a fifth of `going`, each burning a quarter of it more
+  float mine = dissolve > 0.0 ? dissolve * life + going * (0.2 * rnd.y + 0.25) : life * (1.0 + 0.28 * rnd.x); // (as measured in the film)
   float k = float(gl_VertexID) / float(steps), n = age - k * trail;
   if (n < 0.0 || age > mine) { gl_Position = vec4(2, 2, 2, 1); gl_PointSize = 1.0; return; }
   float g, drop = 0.0, pull = 0.04 * gravity;
@@ -423,7 +424,7 @@ class Painter:
                 tint = b.tint(t - b.t)
                 self.use(self.star, **shared, at=b.at - v.p, age=float(age), life=float(b.life), coast=float(d.get("coast", 0)),
                          coastTicks=float(d.get("coast_ticks", 30)), drag=float(d.get("drag") or 0.91), gravity=float(d.get("gravity", 1)),
-                         sinkMax=float(d.get("sink_max", 1)), sinkAfter=float(d.get("sink_after", 0)), dissolve=float(d.get("dissolve_at", 0)),
+                         sinkMax=float(d.get("sink_max", 1)), sinkAfter=float(d.get("sink_after", 0)), dissolve=float(d.get("dissolve_at", 0)), going=float(b.going),
                          star=float(d.get("star", 0.6)), trail=trail, steps=12 if trail else 1, twinkle=bool(d.get("twinkle")),
                          tint=(*tint, 1) if tint else (0, 0, 0, 0))
                 solid = d["shape"] == "image" and not trail  # a shape's stars hide what is behind them: black ones are its pupils
@@ -444,7 +445,7 @@ class Painter:
                     if u < 0:
                         break
                     at = b.start + (b.at - b.start) * (1 - (1 - u) ** 2)
-                    self.use(self.star, **shared, at=at - v.p, age=0.0, life=1e6, coast=0.0, drag=0.9, gravity=0.0, dissolve=0.0,
+                    self.use(self.star, **shared, at=at - v.p, age=0.0, life=1e6, coast=0.0, drag=0.9, gravity=0.0, dissolve=0.0, going=0.0,
                              star=float(d.get("rocket_size", 0.5)), trail=0.0, steps=1, twinkle=False, solid=False,
                              tint=(*[c * (1 - i / (back * 2 + 1)) for c in b.rocket], 1))
                     GL.glDrawArraysInstanced(GL.GL_POINTS, 0, 1, n)

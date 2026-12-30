@@ -2,10 +2,13 @@
 	"schemaVersion": 1,
 	"id": "fireworkwand",
 	"version": "${version}",
-	"name": "Firework Wand",
+	"name": "Build Your Own Fireworks",
 	"description": "Select a build with the Firework Wand and turn it into a firework star that explodes in that shape.",
-	"authors": [],
-	"license": "CC0-1.0",
+	"authors": ["KNKevin"],
+	"contact": {
+		"homepage": "https://www.planetminecraft.com/member/knkevin/"
+	},
+	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"main": [

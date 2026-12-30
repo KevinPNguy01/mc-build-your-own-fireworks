@@ -56,7 +56,8 @@ if opts:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import sound  # noqa: E402
     with open(opts["--shots"], encoding="utf-8") as fh:
-        plan = json.load(fh)["shots"]
+        plan = json.load(fh)
+    plan, fade = plan["shots"], plan.get("music_fade")
     count = {s: sum(e.name.startswith("f_") for e in os.scandir(os.path.join(frames, s))) for s in shots}
     want = {s["name"]: round(s["duration"] * FPS) for s in plan}
     if list(want.items()) != list(count.items()):  # (one frame out and every cut after it would be off the beat)
@@ -64,7 +65,7 @@ if opts:
     silent = os.path.join(out, "silent.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", listing, "-c", "copy", silent], check=True)
     sound.main(None, wav, only=plan)
-    sound.join(silent, wav, final, opts["--music"], opts["--music-from"], sum(count.values()) / FPS, "256k")
+    sound.join(silent, wav, final, opts["--music"], opts["--music-from"], sum(count.values()) / FPS, "256k", fade)
     os.remove(silent)
     print("video", final)
     sys.exit()

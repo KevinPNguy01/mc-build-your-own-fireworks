@@ -19,7 +19,7 @@ import com.fireworkwand.FireworkWand;
  *
  * <p>Show style ({@link #show}): the star coasts out to its spot (air drag on a fast star goes with its speed squared,
  * so it slows hard at first and then drifts), holds the shape for a few seconds, then comes apart: each star leaves a
- * short tail and goes out at its own moment, so the shape thins out in place. Trail stars streak while they fly.
+ * short tail and goes out at its own moment, so the shape thins out in place. Trail stars streak until they go out.
  *
  * <p>It is vanilla-sized unless the player switched to scaled sparks ({@link ClientConfig}); in the show style a far
  * spark is never drawn smaller than {@link #MIN_PIXELS} pixels across.
@@ -37,10 +37,10 @@ public class BuildSparkParticle extends SimpleAnimatedParticle {
 	static final int COAST_TICKS = 30;
 	/** Show style: stars start coming apart from this share of their life, over the next fifth of it. */
 	static final double DISSOLVE_AT = 0.7;
-	/** Show style: ticks of tail as a star comes apart, and ticks a streaking trail star leaves one for. */
-	static final int DISSOLVE_TAIL = 6, STREAK_TICKS = 30;
+	/** Show style: ticks of tail as a star comes apart (a trail star streaks for as long as it burns). */
+	static final int DISSOLVE_TAIL = 6;
 	/** Show style: how long a piece of tail glows, in ticks. */
-	static final int DISSOLVE_TAIL_LIFE = 6, STREAK_LIFE = 10;
+	static final int DISSOLVE_TAIL_LIFE = 6, STREAK_LIFE = 14;
 	/** Show style: far sparks are drawn at least this many pixels across. */
 	static final float MIN_PIXELS = 2.0F;
 
@@ -55,6 +55,9 @@ public class BuildSparkParticle extends SimpleAnimatedParticle {
 	private int dissolveTick = -1;
 	/** Ticks left to leave a tail, and how long each piece of it glows. */
 	private int tailTicks, tailLife;
+	/** A trail star, and where it left its last piece of tail. */
+	private boolean streak;
+	private double tailX, tailY, tailZ;
 	/** A piece of tail: still, holding its brightest sprite, fading out over {@link #tailLife} ticks. */
 	private boolean isTail;
 
@@ -93,7 +96,7 @@ public class BuildSparkParticle extends SimpleAnimatedParticle {
 	}
 
 	/**
-	 * Switches a configured spark to the show style. {@code streak}: it leaves a streak while it flies out (a trail
+	 * Switches a configured spark to the show style. {@code streak}: it leaves a streak until it goes out (a trail
 	 * star); {@code tail}: it leaves a short tail as it comes apart. Both are rationed per shape by the caller.
 	 */
 	void show(boolean streak, boolean tail) {
@@ -116,8 +119,13 @@ public class BuildSparkParticle extends SimpleAnimatedParticle {
 		this.lifetime = dissolveTick + (int) Math.round(life * 0.25 * (0.9 + 0.2 * random.nextDouble()));
 		if (!tail) this.dissolveTick = -1;
 		if (streak) {
-			this.tailTicks = STREAK_TICKS;
+			this.streak = true;
+			this.dissolveTick = -1;
+			this.tailTicks = lifetime;
 			this.tailLife = STREAK_LIFE;
+			this.tailX = x;
+			this.tailY = y;
+			this.tailZ = z;
 		}
 	}
 
@@ -169,18 +177,25 @@ public class BuildSparkParticle extends SimpleAnimatedParticle {
 		}
 	}
 
-	/** Dim, still copies along the way this star moved in the last tick. */
+	/** Dim, still copies along the way this star moved in the last tick (a trail star: since its last piece of tail). */
 	private void leaveTail() {
-		double dx = x - xo, dy = y - yo, dz = z - zo;
+		double fromX = streak ? tailX : xo, fromY = streak ? tailY : yo, fromZ = streak ? tailZ : zo;
+		double dx = x - fromX, dy = y - fromY, dz = z - fromZ;
 		double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		if (len < 1.0E-3) return;
 		float size = quadSize * 0.6F;
 		double step = Math.max(size * 2, minHalfSize(x, y, z) * 1.6);
+		// A streak goes on long after its star has slowed down: wait until there is room for the next piece, so thousands
+		// of pieces don't pile up on each other and use up the particle limit.
+		if (streak && len < step) return;
+		tailX = x;
+		tailY = y;
+		tailZ = z;
 		int n = (int) Math.min(6, Math.ceil(len / step));
 		for (int i = 1; i <= n; i++) {
 			double f = i / (double) n;
 			Particle p = Minecraft.getInstance().particleEngine.createParticle(FireworkWand.BUILD_SPARK,
-					xo + dx * f, yo + dy * f, zo + dz * f, 0, 0, 0);
+					fromX + dx * f, fromY + dy * f, fromZ + dz * f, 0, 0, 0);
 			if (!(p instanceof BuildSparkParticle copy)) return; // no room
 			copy.isTail = true;
 			copy.age = 0;

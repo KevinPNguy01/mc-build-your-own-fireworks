@@ -17,7 +17,11 @@
 		"ChunkTaskPriorityQueueMixin",
 		"DeltaTrackerTimerMixin",
 		"IrisUniformsMixin",
-		"SodiumArenaMixin"
+		"SodiumArenaMixin",
+		"PlayerSkinMixin",
+		"ContainerScreenMixin",
+		"ServerTickMixin",
+		"RocketTrailMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

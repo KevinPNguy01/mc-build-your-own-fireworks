@@ -83,6 +83,6 @@ public class FireworkWand implements ModInitializer {
 			return InteractionResult.SUCCESS;
 		});
 
-		LOGGER.info("Firework Wand loaded");
+		LOGGER.info("Build Your Own Fireworks loaded");
 	}
 }

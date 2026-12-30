@@ -418,65 +418,86 @@
      "use": "chrys",
      "t": -0.05,
      "at": [
-      3167.7,
-      191.0,
-      -3102.3
+      3204.6,
+      326.1,
+      -3236.0
      ],
      "r": 120,
-     "scale": 1.187,
+     "scale": 1.3057,
      "colors": [
       "#F6C86E",
       "#FBE3A8"
      ],
-     "sink_max": 0.356,
-     "gravity": 4.45
+     "sink_max": 0.3916,
+     "gravity": 4.895
     },
     {
      "use": "figure",
      "t": 0.795,
      "at": [
-      3315.4,
-      212.7,
-      -3570.8
+      3378.0,
+      207.5,
+      -3730.4
      ],
      "shape": "image",
      "file": "shapes/star.json",
-     "scale": 2.185,
+     "scale": 2.2743,
      "yaw": 0,
-     "cells": 109,
-     "star": 1.422
+     "cells": 130,
+     "star": 1.4307,
+     "pitch": 0,
+     "roll": -10
+    },
+    {
+     "use": "chrys",
+     "t": 1.006,
+     "at": [
+      3232.8,
+      499.7,
+      -2336.4
+     ],
+     "r": 120,
+     "scale": 4.143,
+     "colors": [
+      "#9A7BFF",
+      "#6AD6F2"
+     ],
+     "life": 4.4,
+     "sink_max": 1.243,
+     "gravity": 15.537,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.64,
      "at": [
-      3069.8,
-      270.7,
-      -2971.1
+      3149.8,
+      89.9,
+      -3124.1
      ],
      "r": 103,
-     "scale": 0.998,
+     "scale": 1.0978,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.257,
-     "gravity": 3.213
+     "sink_max": 0.2827,
+     "gravity": 3.5343
     },
     {
      "use": "dots",
      "t": 2.274,
      "at": [
-      3273.3,
-      358.4,
-      -3261.1
+      3557.2,
+      395.4,
+      -4004.2
      ],
      "r": 120,
-     "scale": 1.028,
+     "scale": 1.1308,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.3084,
-     "gravity": 3.855
+     "sink_max": 0.3392,
+     "gravity": 4.2405
     }
    ],
    "rd_max": 32
@@ -522,114 +543,155 @@
      "use": "small",
      "t": -0.045,
      "at": [
-      -5724.4,
-      350.8,
-      2677.4
+      -5592.8,
+      384.3,
+      2435.1
      ],
      "r": 93,
-     "scale": 0.996,
+     "scale": 1.0956,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.2316,
-     "gravity": 2.894
+     "sink_max": 0.2548,
+     "gravity": 3.1834
     },
     {
      "use": "chrys",
      "t": 0.589,
      "at": [
-      -5586.4,
-      378.0,
-      2437.1
+      -5437.2,
+      317.3,
+      2242.2
      ],
      "r": 120,
-     "scale": 1.456,
+     "scale": 1.1789,
      "colors": [
       "#F6C86E",
       "#FBE3A8"
      ],
-     "sink_max": 0.4367,
-     "gravity": 5.458
+     "sink_max": 0.3536,
+     "gravity": 4.4191
+    },
+    {
+     "use": "chrys",
+     "t": 0.8,
+     "at": [
+      -5172.9,
+      623.5,
+      2034.9
+     ],
+     "r": 120,
+     "scale": 2.957,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 0.8871,
+     "gravity": 11.088,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 1.223,
      "at": [
-      -5814.9,
-      255.4,
-      2734.2
+      -5912.0,
+      295.9,
+      2859.8
      ],
      "shape": "image",
      "file": "shapes/music_notes.json",
-     "scale": 1.599,
-     "yaw": -15,
-     "cells": 120,
-     "star": 1.033
+     "scale": 1.0702,
+     "yaw": -8,
+     "cells": 130,
+     "star": 0.7878,
+     "pitch": 0,
+     "roll": -20
     },
     {
      "use": "small",
      "t": 2.068,
      "at": [
-      -5895.5,
-      354.7,
-      2943.9
+      -5833.5,
+      402.0,
+      2802.3
      ],
      "r": 90,
-     "scale": 1.001,
+     "scale": 0.9359,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.2251,
-     "gravity": 2.814
+     "sink_max": 0.2105,
+     "gravity": 2.6311
+    },
+    {
+     "use": "chrys",
+     "t": 2.49,
+     "at": [
+      -5992.4,
+      632.2,
+      3363.3
+     ],
+     "r": 120,
+     "scale": 2.957,
+     "colors": [
+      "#F6C86E",
+      "#F2505A"
+     ],
+     "life": 4.4,
+     "sink_max": 0.8871,
+     "gravity": 11.088,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 2.913,
      "at": [
-      -5651.6,
-      257.4,
-      2423.9
+      -5613.3,
+      282.3,
+      2339.6
      ],
      "shape": "image",
      "file": "shapes/heart.json",
-     "scale": 1.219,
-     "yaw": 15,
-     "cells": 120,
-     "star": 1.033,
-     "pitch": 8
+     "scale": 1.0789,
+     "yaw": 10,
+     "cells": 130,
+     "star": 0.8328,
+     "pitch": 0,
+     "roll": -20
     },
     {
      "use": "chrys",
      "t": 3.758,
      "at": [
-      -5733.4,
-      432.8,
-      2674.6
+      -5572.6,
+      405.5,
+      2434.1
      ],
      "r": 120,
-     "scale": 1.31,
+     "scale": 1.2248,
      "colors": [
       "#F28A3A",
       "#F6C86E"
      ],
-     "sink_max": 0.393,
-     "gravity": 4.912
+     "sink_max": 0.3675,
+     "gravity": 4.5927
     },
     {
      "use": "dots",
      "t": 4.603,
      "at": [
-      -5874.0,
-      273.7,
-      2869.7
+      -5968.3,
+      303.7,
+      2998.2
      ],
      "r": 77,
-     "scale": 1.002,
+     "scale": 1.1022,
      "colors": [
       "#E060D0"
      ],
-     "sink_max": 0.193,
-     "gravity": 2.412
+     "sink_max": 0.2123,
+     "gravity": 2.6532
     }
    ],
    "rd_max": 32
@@ -718,65 +780,105 @@
      "use": "small",
      "t": -0.046,
      "at": [
-      -5897.8,
-      410.1,
-      585.1
+      -5960.6,
+      404.1,
+      652.9
      ],
      "r": 120,
-     "scale": 1.023,
+     "scale": 1.3089,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.3069,
-     "gravity": 3.836
+     "sink_max": 0.3927,
+     "gravity": 4.9079
+    },
+    {
+     "use": "chrys",
+     "t": 0.588,
+     "at": [
+      -5576.2,
+      692.1,
+      -1518.1
+     ],
+     "r": 120,
+     "scale": 5.401,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.6204,
+     "gravity": 20.255,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 0.799,
      "at": [
-      -5438.1,
-      377.6,
-      184.3
+      -5596.8,
+      393.8,
+      353.9
      ],
      "shape": "image",
      "file": "shapes/mt_fuji.json",
-     "scale": 2.779,
+     "scale": 3.7735,
      "yaw": 0,
-     "cells": 131,
-     "star": 1.832
+     "cells": 128,
+     "star": 2.428,
+     "pitch": 0,
+     "roll": 6
     },
     {
      "use": "chrys",
      "t": 1.644,
      "at": [
-      -5127.4,
-      418.3,
-      -202.8
+      -5288.8,
+      386.1,
+      -28.3
      ],
      "r": 120,
-     "scale": 1.068,
+     "scale": 1.2953,
      "colors": [
       "#F07FB8",
       "#FBE3A8"
      ],
-     "sink_max": 0.3205,
-     "gravity": 4.007
+     "sink_max": 0.3887,
+     "gravity": 4.8596
+    },
+    {
+     "use": "chrys",
+     "t": 1.855,
+     "at": [
+      -7344.5,
+      785.6,
+      378.7
+     ],
+     "r": 120,
+     "scale": 4.91,
+     "colors": [
+      "#6AD6F2",
+      "#5FE3A1"
+     ],
+     "life": 4.4,
+     "sink_max": 1.4731,
+     "gravity": 18.413,
+     "climb": 270
     },
     {
      "use": "dots",
      "t": 2.489,
      "at": [
-      -5829.3,
-      562.1,
-      333.7
+      -5489.5,
+      603.1,
+      -32.4
      ],
      "r": 101,
-     "scale": 1.005,
+     "scale": 1.6162,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.2537,
-     "gravity": 3.171
+     "sink_max": 0.408,
+     "gravity": 5.0995
     }
    ],
    "rd_max": 32
@@ -822,50 +924,89 @@
      "use": "chrys",
      "t": -0.071,
      "at": [
-      225.2,
-      157.1,
-      -128.3
+      242.4,
+      181.4,
+      -198.8
      ],
      "r": 88,
-     "scale": 1.004,
+     "scale": 1.1044,
      "colors": [
       "#F4A848",
       "#F6C86E"
      ],
-     "sink_max": 0.2208,
-     "gravity": 2.76
+     "sink_max": 0.2429,
+     "gravity": 3.036
+    },
+    {
+     "use": "chrys",
+     "t": 0.563,
+     "at": [
+      446.8,
+      318.7,
+      -418.3
+     ],
+     "r": 120,
+     "scale": 2.262,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 0.6787,
+     "gravity": 8.484,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 0.775,
      "at": [
-      139.1,
-      136.4,
-      137.9
+      153.7,
+      169.1,
+      70.7
      ],
      "shape": "image",
      "file": "shapes/shinkansen.json",
-     "scale": 1.07,
-     "yaw": -12,
-     "cells": 153,
-     "star": 0.838,
-     "pitch": 6
+     "scale": 1.0391,
+     "yaw": 15,
+     "cells": 180,
+     "star": 0.6931,
+     "pitch": 4,
+     "roll": -25
+    },
+    {
+     "use": "chrys",
+     "t": 1.408,
+     "at": [
+      130.6,
+      321.0,
+      620.6
+     ],
+     "r": 120,
+     "scale": 2.057,
+     "colors": [
+      "#9A7BFF",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 0.617,
+     "gravity": 7.713,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.62,
      "at": [
-      86.9,
-      121.9,
-      329.0
+      106.9,
+      180.6,
+      227.8
      ],
      "r": 63,
-     "scale": 0.997,
+     "scale": 1.0967,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.1571,
-     "gravity": 1.963
+     "sink_max": 0.1728,
+     "gravity": 2.1593
     }
    ],
    "rd_max": 32
@@ -953,200 +1094,263 @@
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -4319.2,
-      362.5,
-      1792.8
+      -4260.4,
+      432.3,
+      1729.8
      ],
      "r": 120,
-     "scale": 1.365,
+     "scale": 1.2763,
      "colors": [
       "#F28A3A",
       "#F6C86E"
      ],
-     "sink_max": 0.4094,
-     "gravity": 5.117
-    },
-    {
-     "use": "figure",
-     "t": 0.78,
-     "at": [
-      -4258.2,
-      595.6,
-      307.6
-     ],
-     "shape": "image",
-     "file": "shapes/crescent_moon.json",
-     "scale": 4.557,
-     "yaw": -10,
-     "cells": 109,
-     "star": 1.377
-    },
-    {
-     "use": "small",
-     "t": 1.625,
-     "at": [
-      -4196.4,
-      334.7,
-      1510.2
-     ],
-     "r": 107,
-     "scale": 0.999,
-     "colors": [
-      "#FBE3A8"
-     ],
-     "sink_max": 0.2673,
-     "gravity": 3.341
-    },
-    {
-     "use": "figure",
-     "t": 2.47,
-     "at": [
-      -4251.2,
-      387.1,
-      1956.5
-     ],
-     "shape": "image",
-     "file": "shapes/hot_air_balloon.json",
-     "scale": 2.128,
-     "yaw": 20,
-     "cells": 109,
-     "star": 1.377
-    },
-    {
-     "use": "dots",
-     "t": 3.738,
-     "at": [
-      -3791.7,
-      330.4,
-      1279.6
-     ],
-     "r": 120,
-     "scale": 1.069,
-     "colors": [
-      "#F07FB8"
-     ],
-     "sink_max": 0.3207,
-     "gravity": 4.009
-    },
-    {
-     "use": "figure",
-     "t": 3.315,
-     "at": [
-      -3999.3,
-      443.8,
-      1676.4
-     ],
-     "shape": "image",
-     "file": "shapes/swan.json",
-     "scale": 2.043,
-     "yaw": 150,
-     "cells": 120,
-     "star": 1.376
-    },
-    {
-     "use": "chrys",
-     "t": 5.428,
-     "at": [
-      -4242.2,
-      528.5,
-      1780.4
-     ],
-     "r": 120,
-     "scale": 1.248,
-     "colors": [
-      "#6AD6F2",
-      "#F4F2FF"
-     ],
-     "sink_max": 0.3745,
-     "gravity": 4.681
+     "sink_max": 0.3828,
+     "gravity": 4.7844
     },
     {
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -4160.3,
-      448.1,
-      1548.8
+      -4134.0,
+      340.9,
+      1533.3
      ],
      "r": 120,
-     "scale": 2.133,
+     "scale": 1.5856,
      "colors": [
       "#6AD6F2",
       "#F4F2FF"
      ],
      "life": 4.4,
-     "sink_max": 0.6398,
-     "gravity": 7.997
+     "sink_max": 0.4756,
+     "gravity": 5.9446
     },
     {
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -4570.4,
-      422.8,
-      1945.4
+      -4632.7,
+      424.7,
+      2005.1
      ],
      "r": 120,
-     "scale": 1.706,
+     "scale": 1.5856,
      "colors": [
       "#F2505A",
       "#F6C86E"
      ],
      "life": 4.4,
-     "sink_max": 0.5118,
-     "gravity": 6.398
+     "sink_max": 0.4757,
+     "gravity": 5.9465
     },
     {
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -3748.3,
-      431.2,
-      1154.2
+      -3683.2,
+      361.8,
+      1097.9
      ],
      "r": 120,
-     "scale": 1.706,
+     "scale": 1.5855,
      "colors": [
       "#E060D0",
       "#F4F2FF"
      ],
      "life": 4.4,
-     "sink_max": 0.5118,
-     "gravity": 6.398
+     "sink_max": 0.4757,
+     "gravity": 5.9462
     },
     {
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -3938.6,
-      330.1,
-      1346.2
+      -3988.3,
+      445.6,
+      1383.4
      ],
      "r": 120,
-     "scale": 1.28,
+     "scale": 1.1968,
      "colors": [
       "#5FE3A1"
      ],
      "life": 4.4,
-     "sink_max": 0.3839,
-     "gravity": 4.798
+     "sink_max": 0.359,
+     "gravity": 4.4861
     },
     {
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -4487.8,
-      266.9,
-      1879.7
+      -4455.2,
+      299.1,
+      1845.4
      ],
      "r": 119,
-     "scale": 1.004,
+     "scale": 0.9387,
      "colors": [
       "#9A7BFF"
      ],
      "life": 4.4,
-     "sink_max": 0.2986,
-     "gravity": 3.732
+     "sink_max": 0.2792,
+     "gravity": 3.4894
+    },
+    {
+     "use": "figure",
+     "t": 0.78,
+     "at": [
+      -4196.5,
+      511.3,
+      255.4
+     ],
+     "shape": "image",
+     "file": "shapes/crescent_moon.json",
+     "scale": 4.4283,
+     "yaw": -10,
+     "cells": 109,
+     "star": 2.6391,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "small",
+     "t": 1.625,
+     "at": [
+      -4731.7,
+      331.2,
+      2024.9
+     ],
+     "r": 107,
+     "scale": 1.2821,
+     "colors": [
+      "#FBE3A8"
+     ],
+     "sink_max": 0.3431,
+     "gravity": 4.2879
+    },
+    {
+     "use": "chrys",
+     "t": 1.625,
+     "at": [
+      -3959.7,
+      1050.7,
+      -984.4
+     ],
+     "r": 120,
+     "scale": 7.912,
+     "colors": [
+      "#9A7BFF",
+      "#6AD6F2"
+     ],
+     "life": 4.4,
+     "sink_max": 2.3737,
+     "gravity": 29.671,
+     "climb": 270
+    },
+    {
+     "use": "figure",
+     "t": 2.47,
+     "at": [
+      -4276.9,
+      352.0,
+      1983.6
+     ],
+     "shape": "image",
+     "file": "shapes/hot_air_balloon.json",
+     "scale": 2.1496,
+     "yaw": 10,
+     "cells": 130,
+     "star": 1.5153,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 2.893,
+     "at": [
+      -6682.2,
+      1075.4,
+      1662.6
+     ],
+     "r": 120,
+     "scale": 7.912,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 2.3737,
+     "gravity": 29.671,
+     "climb": 270
+    },
+    {
+     "use": "figure",
+     "t": 3.315,
+     "at": [
+      -4014.9,
+      361.1,
+      1696.8
+     ],
+     "shape": "image",
+     "file": "shapes/swan.json",
+     "scale": 1.9135,
+     "yaw": -15,
+     "cells": 130,
+     "star": 1.1952,
+     "pitch": 0,
+     "roll": -10
+    },
+    {
+     "use": "dots",
+     "t": 3.738,
+     "at": [
+      -3950.1,
+      536.7,
+      1418.8
+     ],
+     "r": 120,
+     "scale": 1.1759,
+     "colors": [
+      "#F07FB8"
+     ],
+     "sink_max": 0.3528,
+     "gravity": 4.4099
+    },
+    {
+     "use": "chrys",
+     "t": 4.16,
+     "at": [
+      -3913.8,
+      670.1,
+      -938.1
+     ],
+     "r": 120,
+     "scale": 7.912,
+     "colors": [
+      "#F2505A",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 2.3737,
+     "gravity": 29.671,
+     "climb": 270
+    },
+    {
+     "use": "chrys",
+     "t": 5.428,
+     "at": [
+      -4252.0,
+      525.0,
+      1790.0
+     ],
+     "r": 120,
+     "scale": 1.3728,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "sink_max": 0.412,
+     "gravity": 5.1491
     }
    ],
    "rd_max": 32
@@ -1235,130 +1439,172 @@
      "use": "chrys",
      "t": -0.055,
      "at": [
-      -2689.2,
-      96.8,
-      2509.3
+      -2865.4,
+      -56.8,
+      2710.0
      ],
      "r": 68,
-     "scale": 1.006,
+     "scale": 1.2441,
      "colors": [
       "#F6C86E",
       "#FBE3A8"
      ],
-     "sink_max": 0.171,
-     "gravity": 2.137
+     "sink_max": 0.2115,
+     "gravity": 2.6428
     },
     {
      "use": "figure",
      "t": 0.79,
      "at": [
-      -2728.9,
-      116.6,
-      2366.4
+      -2727.0,
+      91.2,
+      2357.0
      ],
      "shape": "image",
      "file": "shapes/earth.json",
-     "scale": 2.181,
-     "yaw": 30,
-     "cells": 87,
-     "star": 0.951
+     "scale": 1.8898,
+     "yaw": 0,
+     "cells": 92,
+     "star": 1.1199,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 1.001,
+     "at": [
+      -2391.4,
+      214.3,
+      3269.7
+     ],
+     "r": 120,
+     "scale": 2.697,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 0.809,
+     "gravity": 10.112,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.635,
      "at": [
-      -2886.9,
-      184.0,
-      2726.0
+      -2677.5,
+      -55.8,
+      2381.1
      ],
      "r": 52,
-     "scale": 1.007,
+     "scale": 1.3642,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.1309,
-     "gravity": 1.637
+     "sink_max": 0.1773,
+     "gravity": 2.2177
     },
     {
      "use": "figure",
      "t": 2.269,
      "at": [
-      -2979.2,
-      120.8,
-      2515.6
+      -2934.9,
+      14.0,
+      2428.7
      ],
      "shape": "image",
      "file": "shapes/atom.json",
-     "scale": 0.793,
+     "scale": 1.0528,
      "yaw": 0,
      "cells": 87,
-     "star": 0.888,
-     "pitch": 15
+     "star": 1.2423,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 2.691,
+     "at": [
+      -1979.8,
+      227.6,
+      2682.7
+     ],
+     "r": 120,
+     "scale": 2.697,
+     "colors": [
+      "#F6C86E",
+      "#F2505A"
+     ],
+     "life": 4.4,
+     "sink_max": 0.809,
+     "gravity": 10.112,
+     "climb": 270
     },
     {
      "use": "dots",
      "t": 2.903,
      "at": [
-      -2672.6,
-      159.0,
-      2599.2
+      -2668.0,
+      184.1,
+      2599.4
      ],
      "r": 70,
-     "scale": 0.994,
+     "scale": 1.2807,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.1739,
-     "gravity": 2.174
+     "sink_max": 0.2241,
+     "gravity": 2.801
     },
     {
      "use": "figure",
      "t": 3.326,
      "at": [
-      -2870.2,
-      0.3,
-      2487.1
+      -2954.0,
+      111.8,
+      2626.4
      ],
      "shape": "image",
      "file": "shapes/diamond.json",
-     "scale": 1.908,
-     "yaw": 0,
-     "cells": 76,
-     "star": 0.953,
-     "pitch": 22
+     "scale": 1.8151,
+     "yaw": 10,
+     "cells": 94,
+     "star": 1.1311,
+     "pitch": 10,
+     "roll": 0
     },
     {
      "use": "small",
      "t": 5.016,
      "at": [
-      -2645.3,
-      60.5,
-      2323.2
+      -2959.2,
+      -51.5,
+      2705.5
      ],
      "r": 65,
-     "scale": 1.007,
+     "scale": 1.2905,
      "colors": [
       "#F28A3A"
      ],
-     "sink_max": 0.1637,
-     "gravity": 2.046
+     "sink_max": 0.2098,
+     "gravity": 2.622
     },
     {
      "use": "chrys",
      "t": 5.438,
      "at": [
-      -3036.2,
-      212.2,
-      2807.3
+      -2729.0,
+      -44.3,
+      2345.6
      ],
      "r": 68,
-     "scale": 1.006,
+     "scale": 1.2084,
      "colors": [
       "#6AD6F2",
       "#F4F2FF"
      ],
-     "sink_max": 0.171,
-     "gravity": 2.137
+     "sink_max": 0.2054,
+     "gravity": 2.5669
     }
    ],
    "rd_max": 32
@@ -1474,131 +1720,172 @@
      "use": "chrys",
      "t": -0.044,
      "at": [
-      -4838.5,
-      100.0,
-      512.9
+      -4810.6,
+      129.8,
+      492.8
      ],
      "r": 68,
-     "scale": 0.997,
+     "scale": 0.9322,
      "colors": [
       "#F4A848",
       "#F6C86E"
      ],
-     "sink_max": 0.1695,
-     "gravity": 2.119
+     "sink_max": 0.1585,
+     "gravity": 1.9813
     },
     {
      "use": "figure",
      "t": 0.378,
      "at": [
-      -4481.2,
-      69.8,
-      550.9
+      -4482.1,
+      62.5,
+      555.0
      ],
      "shape": "image",
      "file": "shapes/maneki_neko.json",
-     "scale": 1.37,
-     "yaw": -20,
+     "scale": 1.4073,
+     "yaw": 10,
      "cells": 98,
-     "star": 0.754,
-     "pitch": -25
+     "star": 0.8912,
+     "pitch": 0,
+     "roll": -4
+    },
+    {
+     "use": "chrys",
+     "t": 0.801,
+     "at": [
+      -5229.3,
+      131.0,
+      222.5
+     ],
+     "r": 120,
+     "scale": 2.182,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 0.6547,
+     "gravity": 8.183,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.223,
      "at": [
-      -4673.2,
-      116.9,
-      447.2
+      -4578.8,
+      -55.6,
+      545.7
      ],
      "r": 56,
-     "scale": 1.005,
+     "scale": 1.2338,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.1407,
-     "gravity": 1.759
+     "sink_max": 0.1727,
+     "gravity": 2.1594
     },
     {
      "use": "figure",
      "t": 1.646,
      "at": [
-      -4859.7,
-      59.0,
-      583.0
+      -4891.5,
+      66.0,
+      576.0
      ],
      "shape": "image",
      "file": "shapes/daruma.json",
-     "scale": 1.671,
-     "yaw": 0,
+     "scale": 1.1508,
+     "yaw": 13,
      "cells": 98,
-     "star": 0.703,
-     "pitch": -25
+     "star": 0.7696,
+     "pitch": 0,
+     "roll": 4
+    },
+    {
+     "use": "chrys",
+     "t": 2.069,
+     "at": [
+      -4103.8,
+      131.0,
+      363.9
+     ],
+     "r": 120,
+     "scale": 2.182,
+     "colors": [
+      "#5FE3A1",
+      "#A8E85A"
+     ],
+     "life": 4.4,
+     "sink_max": 0.6547,
+     "gravity": 8.183,
+     "climb": 270
     },
     {
      "use": "dots",
      "t": 2.28,
      "at": [
-      -4466.4,
-      36.2,
-      622.8
+      -4404.1,
+      -15.3,
+      663.2
      ],
      "r": 52,
-     "scale": 0.999,
+     "scale": 1.1189,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.1299,
-     "gravity": 1.623
+     "sink_max": 0.1455,
+     "gravity": 1.8178
     },
     {
      "use": "figure",
      "t": 2.491,
      "at": [
-      -4668.7,
-      60.3,
-      541.5
+      -4701.4,
+      66.7,
+      530.8
      ],
      "shape": "image",
      "file": "shapes/owl.json",
-     "scale": 1.21,
-     "yaw": 15,
+     "scale": 1.2725,
+     "yaw": 13,
      "cells": 98,
-     "star": 0.754,
-     "pitch": -25
+     "star": 0.9715,
+     "pitch": 0,
+     "roll": -4
     },
     {
      "use": "chrys",
      "t": 3.759,
      "at": [
-      -4934.0,
-      127.0,
-      420.1
+      -4772.1,
+      -12.0,
+      569.0
      ],
      "r": 71,
-     "scale": 0.993,
+     "scale": 1.0923,
      "colors": [
       "#5FE3A1",
       "#F4F2FF"
      ],
-     "sink_max": 0.1763,
-     "gravity": 2.204
+     "sink_max": 0.1939,
+     "gravity": 2.4244
     },
     {
      "use": "small",
      "t": 4.181,
      "at": [
-      -4520.7,
-      130.2,
-      562.3
+      -5041.5,
+      -37.2,
+      409.3
      ],
      "r": 56,
-     "scale": 1.005,
+     "scale": 1.144,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.1407,
-     "gravity": 1.759
+     "sink_max": 0.1602,
+     "gravity": 2.0023
     }
    ],
    "rd_max": 32
@@ -1749,18 +2036,19 @@
      "use": "figure",
      "t": 4.168,
      "at": [
-      -4822.5,
-      117.5,
-      337.5
+      -5764.2,
+      288.6,
+      152.5
      ],
      "shape": "image",
      "file": "shapes/sun.json",
-     "scale": 0.434,
+     "scale": 2.0244,
      "yaw": 0,
      "cells": 87,
-     "star": 0.261,
+     "star": 1.5521,
      "pitch": 14,
-     "life": 4.0
+     "life": 4.0,
+     "roll": 0
     },
     {
      "use": "pass",
@@ -1783,197 +2071,189 @@
      "use": "small",
      "t": 6.492,
      "at": [
-      -4885.9,
-      61.1,
-      480.3
+      -5120.1,
+      81.1,
+      320.6
      ],
      "r": 33,
-     "scale": 1.009,
+     "scale": 2.4067,
      "colors": [
       "#F4F2FF"
      ],
      "twinkle": true,
-     "sink_max": 0.0832,
-     "gravity": 1.04
+     "sink_max": 0.1984,
+     "gravity": 2.4806
     },
     {
      "use": "figure",
      "t": 6.704,
      "at": [
-      -5123.6,
-      153.1,
-      141.9
+      -5543.8,
+      500.6,
+      -1013.8
      ],
      "shape": "image",
      "file": "shapes/torii.json",
-     "scale": 0.3,
+     "scale": 3.3146,
      "yaw": -28,
      "cells": 49,
-     "star": 0.775,
-     "life": 4.0
+     "star": 6.4733,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "figure",
      "t": 6.915,
      "at": [
-      -5119.1,
-      122.5,
-      -11.4
+      -5241.4,
+      598.5,
+      -1726.6
      ],
      "shape": "image",
      "file": "shapes/rabbit.json",
-     "scale": 0.684,
-     "yaw": 205,
-     "cells": 76,
-     "star": 0.657,
-     "life": 4.0
+     "scale": 4.7176,
+     "yaw": 0,
+     "cells": 90,
+     "star": 2.8273,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "small",
+     "t": 6.915,
+     "at": [
+      -5111.1,
+      46.6,
+      -756.4
+     ],
+     "r": 61,
+     "scale": 2.7963,
+     "colors": [
+      "#F6C86E"
+     ],
+     "sink_max": 0.4262,
+     "gravity": 5.3279
     },
     {
      "use": "figure",
      "t": 7.126,
      "at": [
-      -5068.1,
-      175.5,
-      -204.0
+      -6750.5,
+      347.0,
+      32.7
      ],
      "shape": "image",
      "file": "shapes/goat.json",
-     "scale": 0.762,
-     "yaw": -50,
-     "cells": 54,
-     "star": 0.782,
-     "life": 4.0
-    },
-    {
-     "use": "small",
-     "t": 6.915,
-     "at": [
-      -4855.0,
-      53.9,
-      98.5
-     ],
-     "r": 61,
-     "scale": 0.993,
-     "colors": [
-      "#F6C86E"
-     ],
-     "sink_max": 0.1514,
-     "gravity": 1.892
+     "scale": 3.7052,
+     "yaw": 10,
+     "cells": 86,
+     "star": 2.2989,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "small",
      "t": 7.549,
      "at": [
-      -5185.7,
-      64.9,
-      222.9
+      -6575.9,
+      -13.2,
+      100.9
      ],
      "r": 43,
-     "scale": 1.007,
+     "scale": 3.8917,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.1082,
-     "gravity": 1.353
+     "sink_max": 0.418,
+     "gravity": 5.2288
+    },
+    {
+     "use": "figure",
+     "t": 7.549,
+     "at": [
+      -6615.9,
+      659.5,
+      -599.3
+     ],
+     "shape": "image",
+     "file": "shapes/dragon.json",
+     "scale": 2.911,
+     "yaw": 0,
+     "cells": 240,
+     "star": 1.9274,
+     "pitch": 8,
+     "life": 4.0,
+     "roll": -10
     },
     {
      "use": "small",
      "t": 7.76,
      "at": [
-      -5302.5,
-      66.6,
-      397.8
+      -6328.4,
+      438.2,
+      139.2
      ],
      "r": 45,
-     "scale": 0.99,
+     "scale": 3.124,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.1114,
-     "gravity": 1.392
+     "sink_max": 0.3515,
+     "gravity": 4.3924
     },
     {
      "use": "small",
      "t": 7.76,
      "at": [
-      -5252.9,
-      28.5,
-      344.6
+      -5899.4,
+      91.2,
+      -233.7
      ],
      "r": 84,
-     "scale": 0.994,
+     "scale": 2.7991,
      "colors": [
       "#F0584E",
       "#F49A88"
      ],
-     "sink_max": 0.2088,
-     "gravity": 2.61
+     "sink_max": 0.588,
+     "gravity": 7.3498
     },
     {
      "use": "figure",
      "t": 7.971,
      "at": [
-      -5090.8,
-      102.5,
-      -274.0
+      -5310.1,
+      118.7,
+      -91.5
      ],
      "shape": "image",
      "file": "shapes/rat.json",
-     "scale": 0.48,
-     "yaw": 230,
-     "cells": 54,
-     "star": 0.789,
-     "pitch": -8,
-     "life": 4.0
-    },
-    {
-     "use": "figure",
-     "t": 7.549,
-     "at": [
-      -5415.7,
-      147.5,
-      197.4
-     ],
-     "shape": "image",
-     "file": "shapes/dragon.json",
-     "scale": 1.518,
-     "yaw": 15,
-     "cells": 240,
-     "star": 0.9,
-     "pitch": 8,
-     "life": 4.0
+     "scale": 2.1231,
+     "yaw": -10,
+     "cells": 96,
+     "star": 1.2827,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -12
     },
     {
      "use": "small",
      "t": 8.394,
      "at": [
-      -5214.2,
-      54.1,
-      168.1
+      -5473.8,
+      38.6,
+      -930.6
      ],
      "r": 73,
-     "scale": 0.996,
+     "scale": 2.8047,
      "colors": [
       "#F28A3A"
      ],
-     "sink_max": 0.1819,
-     "gravity": 2.273
-    },
-    {
-     "use": "figure",
-     "t": 13.042,
-     "at": [
-      -5639.8,
-      130.4,
-      6.5
-     ],
-     "shape": "image",
-     "file": "shapes/monkey.json",
-     "scale": 1.032,
-     "yaw": 35,
-     "cells": 65,
-     "star": 0.798,
-     "life": 4.0
+     "sink_max": 0.5123,
+     "gravity": 6.4008
     },
     {
      "use": "pass",
@@ -1992,6 +2272,24 @@
      "life": 4.6,
      "sink_max": 0.2306,
      "gravity": 2.882
+    },
+    {
+     "use": "figure",
+     "t": 9.239,
+     "at": [
+      -5431.6,
+      507.4,
+      -1611.8
+     ],
+     "shape": "image",
+     "file": "shapes/tokyo_tower.json",
+     "scale": 2.966,
+     "yaw": 20,
+     "cells": 104,
+     "star": 3.1429,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "pass",
@@ -2049,47 +2347,72 @@
     },
     {
      "use": "figure",
-     "t": 9.239,
+     "t": 13.042,
      "at": [
-      -5229.6,
-      117.9,
-      -61.0
+      -7274.1,
+      709.3,
+      -23.5
      ],
      "shape": "image",
-     "file": "shapes/tokyo_tower.json",
-     "scale": 0.549,
-     "yaw": 20,
-     "cells": 54,
-     "star": 1.062,
-     "life": 4.0
+     "file": "shapes/monkey.json",
+     "scale": 6.599,
+     "yaw": 0,
+     "cells": 82,
+     "star": 4.0608,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": -10
     },
     {
      "use": "figure",
      "t": 13.464,
      "at": [
-      -5448.6,
-      118.5,
-      -125.7
+      -5726.3,
+      629.1,
+      -1324.8
      ],
      "shape": "image",
      "file": "shapes/tiger.json",
-     "scale": 0.599,
-     "yaw": 160,
-     "cells": 65,
-     "star": 0.892,
-     "pitch": 10,
-     "life": 4.0
+     "scale": 4.3405,
+     "yaw": -10,
+     "cells": 114,
+     "star": 2.6721,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 13.886,
+     "at": [
+      -5934.4,
+      262.7,
+      24.3
+     ],
+     "r": 73,
+     "scale": 1.1504,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.2099,
+     "gravity": 2.6239
     },
     {
      "use": "chrys",
      "t": 14.309,
      "at": [
-      -5400.0,
-      92.2,
-      187.6
+      -5694.8,
+      103.4,
+      -20.8
      ],
      "r": 73,
-     "scale": 0.997,
+     "scale": 1.5206,
      "colors": [
       "#F49A88",
       "#F07FB8"
@@ -2099,19 +2422,41 @@
      "tail": 18,
      "rocket": "#F6C86E",
      "rocket_size": 1.2,
-     "sink_max": 0.1819,
-     "gravity": 2.274
+     "sink_max": 0.2775,
+     "gravity": 3.4683
+    },
+    {
+     "use": "chrys",
+     "t": 14.309,
+     "at": [
+      -5698.3,
+      440.3,
+      -1507.7
+     ],
+     "r": 73,
+     "scale": 2.5455,
+     "colors": [
+      "#9A7BFF",
+      "#F07FB8"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.4645,
+     "gravity": 5.8057
     },
     {
      "use": "chrys",
      "t": 14.732,
      "at": [
-      -5412.7,
-      105.2,
-      47.8
+      -5620.9,
+      161.8,
+      -494.5
      ],
      "r": 79,
-     "scale": 1.006,
+     "scale": 2.048,
      "colors": [
       "#F4F2FF",
       "#6AD6F2"
@@ -2121,19 +2466,19 @@
      "tail": 18,
      "rocket": "#F6C86E",
      "rocket_size": 1.2,
-     "sink_max": 0.1987,
-     "gravity": 2.484
+     "sink_max": 0.4045,
+     "gravity": 5.0573
     },
     {
      "use": "chrys",
      "t": 15.154,
      "at": [
-      -5367.6,
-      134.0,
-      -22.5
+      -5620.4,
+      175.9,
+      -459.9
      ],
      "r": 102,
-     "scale": 1.003,
+     "scale": 1.4764,
      "colors": [
       "#5FE3A1"
      ],
@@ -2142,19 +2487,19 @@
      "tail": 18,
      "rocket": "#F6C86E",
      "rocket_size": 1.2,
-     "sink_max": 0.2557,
-     "gravity": 3.196
+     "sink_max": 0.3763,
+     "gravity": 4.7043
     },
     {
      "use": "small",
      "t": 15.154,
      "at": [
-      -5324.4,
-      139.4,
-      -88.3
+      -6094.7,
+      165.3,
+      21.6
      ],
      "r": 58,
-     "scale": 0.994,
+     "scale": 2.7323,
      "colors": [
       "#FBE3A8"
      ],
@@ -2163,91 +2508,115 @@
      "tail": 18,
      "rocket": "#F6C86E",
      "rocket_size": 1.2,
-     "sink_max": 0.1442,
-     "gravity": 1.802
+     "sink_max": 0.3963,
+     "gravity": 4.9533
+    },
+    {
+     "use": "chrys",
+     "t": 15.154,
+     "at": [
+      -6019.6,
+      463.2,
+      -510.8
+     ],
+     "r": 73,
+     "scale": 1.7558,
+     "colors": [
+      "#5FE3A1",
+      "#F4F2FF"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.3204,
+     "gravity": 4.0049
     },
     {
      "use": "chrys",
      "t": 15.365,
      "at": [
-      -5506.5,
-      123.2,
-      120.0
+      -5880.7,
+      174.7,
+      -155.5
      ],
      "r": 64,
-     "scale": 0.998,
+     "scale": 2.2856,
      "colors": [
       "#F07FB8",
       "#F0584E"
      ],
-     "sink_max": 0.1596,
-     "gravity": 1.996
+     "sink_max": 0.3656,
+     "gravity": 4.5709
     },
     {
      "use": "figure",
      "t": 15.577,
      "at": [
-      -5597.8,
-      150.2,
-      -89.6
+      -6168.0,
+      482.1,
+      -749.3
      ],
      "shape": "image",
      "file": "shapes/horse.json",
-     "scale": 0.568,
-     "yaw": -30,
-     "cells": 87,
-     "star": 0.51,
-     "pitch": 12,
-     "life": 4.0
+     "scale": 3.0461,
+     "yaw": 10,
+     "cells": 126,
+     "star": 1.8929,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -15
     },
     {
      "use": "dots",
      "t": 15.577,
      "at": [
-      -5445.4,
-      136.0,
-      -32.3
+      -5731.9,
+      368.1,
+      -514.6
      ],
      "r": 42,
-     "scale": 1.011,
+     "scale": 2.847,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.1061,
-     "gravity": 1.326
+     "sink_max": 0.2988,
+     "gravity": 3.734
     },
     {
      "use": "figure",
      "t": 15.577,
      "at": [
-      -5552.0,
-      123.6,
-      -328.1
+      -6416.3,
+      577.5,
+      -237.4
      ],
      "shape": "image",
      "file": "shapes/butterfly.json",
-     "scale": 0.397,
-     "yaw": 25,
-     "cells": 54,
-     "star": 0.477,
-     "pitch": -20,
-     "life": 4.0
+     "scale": 2.2072,
+     "yaw": 15,
+     "cells": 130,
+     "star": 1.4082,
+     "pitch": -8,
+     "life": 4.0,
+     "roll": 0
     },
     {
      "use": "small",
      "t": 15.577,
      "at": [
-      -5321.7,
-      128.4,
-      -122.5
+      -6019.7,
+      163.5,
+      -37.2
      ],
      "r": 76,
-     "scale": 0.997,
+     "scale": 1.9589,
      "colors": [
       "#FBE3A8"
      ],
-     "sink_max": 0.1895,
-     "gravity": 2.369
+     "sink_max": 0.3722,
+     "gravity": 4.6546
     },
     {
      "use": "embers",
@@ -2285,35 +2654,37 @@
      "use": "figure",
      "t": 17.267,
      "at": [
-      -5983.2,
-      89.3,
-      -215.3
+      -6572.0,
+      831.9,
+      -586.8
      ],
      "shape": "image",
      "file": "shapes/crane.json",
-     "scale": 0.995,
-     "yaw": 200,
-     "cells": 65,
-     "star": 0.596,
-     "pitch": 8,
-     "life": 4.0
+     "scale": 2.0984,
+     "yaw": 10,
+     "cells": 150,
+     "star": 1.6715,
+     "pitch": 0,
+     "life": 4.0,
+     "roll": -25
     },
     {
      "use": "figure",
      "t": 17.689,
      "at": [
-      -5683.2,
-      176.8,
-      -334.7
+      -5877.0,
+      918.8,
+      -1596.3
      ],
      "shape": "image",
      "file": "shapes/koi.json",
-     "scale": 0.807,
+     "scale": 2.6644,
      "yaw": 0,
-     "cells": 120,
-     "star": 0.428,
-     "pitch": 30,
-     "life": 4.0
+     "cells": 150,
+     "star": 2.0091,
+     "pitch": 20,
+     "life": 4.0,
+     "roll": 0
     },
     {
      "use": "pass",
@@ -2335,87 +2706,179 @@
      "use": "figure",
      "t": 18.535,
      "at": [
-      -5796.1,
-      128.8,
-      -126.6
+      -6819.9,
+      717.5,
+      11.6
      ],
      "shape": "image",
      "file": "shapes/galaxy.json",
-     "scale": 1.303,
+     "scale": 2.2001,
      "yaw": 25,
-     "cells": 98,
-     "star": 0.562,
+     "cells": 106,
+     "star": 1.4807,
      "pitch": -20,
-     "life": 4.0
-    },
-    {
-     "use": "chrys",
-     "t": 19.38,
-     "at": [
-      -5594.2,
-      99.8,
-      -78.5
-     ],
-     "r": 67,
-     "scale": 1.006,
-     "colors": [
-      "#F4A848",
-      "#F6C86E"
-     ],
-     "sink_max": 0.1685,
-     "gravity": 2.107
-    },
-    {
-     "use": "small",
-     "t": 19.802,
-     "at": [
-      -5657.1,
-      166.0,
-      -171.2
-     ],
-     "r": 49,
-     "scale": 1.004,
-     "colors": [
-      "#F6C86E"
-     ],
-     "sink_max": 0.1229,
-     "gravity": 1.537
-    },
-    {
-     "use": "chrys",
-     "t": 20.225,
-     "at": [
-      -5672.7,
-      64.8,
-      -72.0
-     ],
-     "r": 69,
-     "scale": 1.003,
-     "colors": [
-      "#F4A848",
-      "#F6C86E"
-     ],
-     "sink_max": 0.1731,
-     "gravity": 2.164
+     "life": 4.0,
+     "roll": 0
     },
     {
      "use": "figure",
      "t": 18.535,
      "at": [
-      -5735.9,
-      150.0,
-      -518.3
+      -5949.6,
+      527.6,
+      -597.1
      ],
      "shape": "image",
      "file": "shapes/ox.json",
-     "scale": 1.311,
-     "yaw": 210,
-     "cells": 153,
-     "star": 0.302,
-     "life": 4.0
+     "scale": 3.0259,
+     "yaw": -10,
+     "cells": 102,
+     "star": 1.8582,
+     "life": 4.0,
+     "pitch": 0,
+     "roll": -8
+    },
+    {
+     "use": "chrys",
+     "t": 19.38,
+     "at": [
+      -5664.2,
+      121.4,
+      -403.2
+     ],
+     "r": 67,
+     "scale": 1.2518,
+     "colors": [
+      "#F4A848",
+      "#F6C86E"
+     ],
+     "sink_max": 0.2097,
+     "gravity": 2.622
+    },
+    {
+     "use": "small",
+     "t": 19.802,
+     "at": [
+      -5901.8,
+      146.8,
+      -296.2
+     ],
+     "r": 49,
+     "scale": 1.9437,
+     "colors": [
+      "#F6C86E"
+     ],
+     "sink_max": 0.238,
+     "gravity": 2.9756
+    },
+    {
+     "use": "chrys",
+     "t": 19.802,
+     "at": [
+      -6177.5,
+      410.9,
+      -227.3
+     ],
+     "r": 73,
+     "scale": 1.5273,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.2786,
+     "gravity": 3.4834
+    },
+    {
+     "use": "chrys",
+     "t": 20.225,
+     "at": [
+      -5977.7,
+      122.4,
+      -73.1
+     ],
+     "r": 69,
+     "scale": 1.1607,
+     "colors": [
+      "#F4A848",
+      "#F6C86E"
+     ],
+     "sink_max": 0.2004,
+     "gravity": 2.5044
+    },
+    {
+     "use": "chrys",
+     "t": 20.858,
+     "at": [
+      -5896.2,
+      376.9,
+      -668.4
+     ],
+     "r": 73,
+     "scale": 1.2299,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.2244,
+     "gravity": 2.8053
+    },
+    {
+     "use": "chrys",
+     "t": 21.492,
+     "at": [
+      -6052.3,
+      460.1,
+      -451.8
+     ],
+     "r": 73,
+     "scale": 1.5409,
+     "colors": [
+      "#9A7BFF",
+      "#F4F2FF"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.2811,
+     "gravity": 3.5146
+    },
+    {
+     "use": "chrys",
+     "t": 22.126,
+     "at": [
+      -6363.6,
+      355.4,
+      -124.6
+     ],
+     "r": 73,
+     "scale": 1.5409,
+     "colors": [
+      "#F2505A",
+      "#F07FB8"
+     ],
+     "rise": 1.8,
+     "climb": 210,
+     "tail": 18,
+     "rocket": "#F6C86E",
+     "rocket_size": 1.2,
+     "sink_max": 0.2811,
+     "gravity": 3.5146
     }
    ],
-   "rd_max": 48
+   "rd_max": 48,
+   "proxy_beyond": 2600
   },
   {
    "name": "09_crowd",
@@ -2458,195 +2921,239 @@
      "use": "figure",
      "t": 0.379,
      "at": [
-      -4544.2,
-      65.4,
-      991.7
+      -4401.7,
+      91.3,
+      1035.5
      ],
      "shape": "image",
      "file": "shapes/storm.json",
-     "scale": 0.755,
-     "yaw": 20,
-     "cells": 71,
-     "star": 0.596
+     "scale": 0.8153,
+     "yaw": 10,
+     "cells": 106,
+     "star": 0.5041,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "figure",
      "t": 0.802,
      "at": [
-      -4626.1,
-      106.1,
-      967.7
+      -4508.6,
+      87.3,
+      1012.3
      ],
      "shape": "image",
      "file": "shapes/jellyfish.json",
-     "scale": 0.73,
+     "scale": 1.3385,
      "yaw": 0,
-     "cells": 71,
-     "star": 0.634,
-     "pitch": -15
+     "cells": 92,
+     "star": 0.8016,
+     "pitch": -10,
+     "roll": -30
     },
     {
      "use": "figure",
      "t": 1.013,
      "at": [
-      -4708.1,
-      81.4,
-      939.9
+      -4732.3,
+      87.9,
+      930.1
      ],
      "shape": "image",
      "file": "shapes/umbrella.json",
-     "scale": 0.672,
+     "scale": 1.0785,
      "yaw": 0,
      "cells": 60,
-     "star": 0.635,
-     "pitch": 20
+     "star": 1.0738,
+     "pitch": 0,
+     "roll": -20
     },
     {
      "use": "figure",
      "t": 1.224,
      "at": [
-      -4783.3,
-      100.5,
-      897.1
+      -4619.7,
+      108.7,
+      951.8
      ],
      "shape": "image",
      "file": "shapes/rainbow.json",
-     "scale": 0.501,
-     "yaw": 15,
+     "scale": 0.8267,
+     "yaw": 0,
      "cells": 54,
-     "star": 0.679
+     "star": 1.1809,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 1.647,
+     "at": [
+      -5043.3,
+      240.0,
+      943.0
+     ],
+     "r": 120,
+     "scale": 1.591,
+     "colors": [
+      "#F6C86E",
+      "#F2505A"
+     ],
+     "life": 4.4,
+     "sink_max": 0.4774,
+     "gravity": 5.967,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 2.703,
      "at": [
-      -4437.2,
-      88.5,
-      994.3
+      -4571.5,
+      41.8,
+      958.1
      ],
      "r": 34,
-     "scale": 0.998,
+     "scale": 1.2852,
      "colors": [
       "#5FE3A1",
       "#F4F2FF"
      ],
-     "sink_max": 0.0848,
-     "gravity": 1.06
+     "sink_max": 0.1092,
+     "gravity": 1.365
     },
     {
      "use": "dots",
      "t": 2.914,
      "at": [
-      -4409.0,
-      50.7,
-      1002.5
+      -4382.0,
+      31.7,
+      1015.9
      ],
      "r": 41,
-     "scale": 0.989,
+     "scale": 0.9247,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.1014,
-     "gravity": 1.267
+     "sink_max": 0.0948,
+     "gravity": 1.1846
     },
     {
      "use": "dots",
      "t": 3.125,
      "at": [
-      -4451.3,
-      49.3,
-      1014.7
+      -4682.6,
+      122.7,
+      919.2
      ],
      "r": 39,
-     "scale": 0.99,
+     "scale": 1.0057,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.0965,
-     "gravity": 1.207
+     "sink_max": 0.098,
+     "gravity": 1.2262
+    },
+    {
+     "use": "chrys",
+     "t": 3.125,
+     "at": [
+      -4248.6,
+      241.0,
+      1216.1
+     ],
+     "r": 120,
+     "scale": 1.591,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 0.4774,
+     "gravity": 5.967,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 3.337,
      "at": [
-      -4473.1,
-      6.9,
-      989.0
+      -4457.4,
+      31.6,
+      989.1
      ],
      "r": 30,
-     "scale": 0.998,
+     "scale": 1.1944,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.0748,
-     "gravity": 0.935
+     "sink_max": 0.0895,
+     "gravity": 1.119
     },
     {
      "use": "small",
      "t": 3.548,
      "at": [
-      -4607.6,
-      52.3,
-      1006.6
+      -4666.2,
+      55.8,
+      985.7
      ],
      "r": 31,
-     "scale": 0.995,
+     "scale": 1.7064,
      "colors": [
       "#F07FB8",
       "#E060D0"
      ],
-     "sink_max": 0.0771,
-     "gravity": 0.964
+     "sink_max": 0.1322,
+     "gravity": 1.6532
     },
     {
      "use": "dots",
      "t": 3.759,
      "at": [
-      -4669.2,
-      87.3,
-      963.6
+      -4563.7,
+      141.9,
+      988.0
      ],
      "r": 40,
-     "scale": 0.991,
+     "scale": 1.2707,
      "colors": [
       "#FBE3A8"
      ],
-     "sink_max": 0.0991,
-     "gravity": 1.238
+     "sink_max": 0.1271,
+     "gravity": 1.5874
     },
     {
      "use": "dots",
      "t": 4.182,
      "at": [
-      -4685.5,
-      110.2,
-      966.1
+      -4823.7,
+      149.7,
+      910.0
      ],
      "r": 59,
-     "scale": 0.995,
+     "scale": 0.9303,
      "colors": [
       "#9BE86A",
       "#F6C86E"
      ],
-     "sink_max": 0.1468,
-     "gravity": 1.835
+     "sink_max": 0.1373,
+     "gravity": 1.7157
     },
     {
      "use": "small",
      "t": 4.182,
      "at": [
-      -4710.3,
-      47.4,
-      956.2
+      -4867.1,
+      140.8,
+      881.9
      ],
      "r": 36,
-     "scale": 0.999,
+     "scale": 1.4039,
      "colors": [
       "#E060D0",
       "#F07FB8"
      ],
-     "sink_max": 0.0899,
-     "gravity": 1.124
+     "sink_max": 0.1263,
+     "gravity": 1.5795
     }
    ],
    "rd_max": 32
@@ -2692,97 +3199,140 @@
      "use": "chrys",
      "t": -0.056,
      "at": [
-      476.6,
-      550.4,
-      5326.1
+      488.2,
+      550.5,
+      5313.7
      ],
      "r": 120,
-     "scale": 1.865,
+     "scale": 1.7438,
      "colors": [
       "#5FE3A1",
       "#F6C86E"
      ],
-     "sink_max": 0.5595,
-     "gravity": 6.994
+     "sink_max": 0.5232,
+     "gravity": 6.5394
     },
     {
      "use": "figure",
      "t": 0.366,
      "at": [
-      94.2,
-      402.7,
-      5877.9
+      77.0,
+      460.7,
+      5920.0
      ],
      "shape": "image",
      "file": "shapes/goldfish.json",
-     "scale": 2.883,
+     "scale": 1.7899,
      "yaw": 20,
      "cells": 109,
-     "star": 1.673
+     "star": 1.3239,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 0.578,
+     "at": [
+      -683.7,
+      900.3,
+      6159.5
+     ],
+     "r": 120,
+     "scale": 4.559,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.3678,
+     "gravity": 17.097,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 0.789,
      "at": [
-      349.2,
-      519.4,
-      5553.8
+      319.5,
+      425.1,
+      5547.5
      ],
      "shape": "image",
      "file": "shapes/whale.json",
-     "scale": 1.951,
+     "scale": 1.8773,
      "yaw": -15,
      "cells": 109,
-     "star": 1.673,
-     "pitch": 15
+     "star": 1.878,
+     "pitch": 15,
+     "roll": 0
     },
     {
      "use": "small",
      "t": 1.211,
      "at": [
-      695.9,
-      448.3,
-      5051.8
+      775.2,
+      389.2,
+      4942.2
      ],
      "r": 120,
-     "scale": 1.082,
+     "scale": 1.1902,
      "colors": [
       "#F28A3A"
      ],
-     "sink_max": 0.3247,
-     "gravity": 4.058
+     "sink_max": 0.3572,
+     "gravity": 4.4638
     },
     {
      "use": "figure",
      "t": 1.422,
      "at": [
-      670.8,
-      383.8,
-      5256.7
+      685.5,
+      454.5,
+      5269.6
      ],
      "shape": "image",
      "file": "shapes/uchiwa.json",
-     "scale": 2.713,
+     "scale": 2.5282,
      "yaw": -15,
      "cells": 98,
-     "star": 1.675
+     "star": 1.6459,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 1.634,
+     "at": [
+      871.8,
+      901.7,
+      4476.4
+     ],
+     "r": 120,
+     "scale": 4.559,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.3678,
+     "gravity": 17.097,
+     "climb": 270
     },
     {
      "use": "chrys",
      "t": 2.479,
      "at": [
-      -44.8,
-      584.4,
-      5884.3
+      120.3,
+      602.8,
+      5713.2
      ],
      "r": 120,
-     "scale": 1.808,
+     "scale": 1.9888,
      "colors": [
       "#6AD6F2",
       "#F4F2FF"
      ],
-     "sink_max": 0.5425,
-     "gravity": 6.782
+     "sink_max": 0.5968,
+     "gravity": 7.4602
     }
    ],
    "rd_max": 112
@@ -2838,8 +3388,8 @@
      "file": "shapes/planet.json",
      "scale": 0.1475,
      "yaw": 20,
-     "cells": 219,
-     "star": 0.049,
+     "cells": 112,
+     "star": 0.0859,
      "pitch": 10
     },
     {
@@ -2958,80 +3508,122 @@
      "use": "chrys",
      "t": -0.046,
      "at": [
-      2924.4,
-      261.1,
-      -3588.6
+      3502.8,
+      143.3,
+      -2862.0
      ],
      "r": 120,
-     "scale": 1.514,
+     "scale": 1.4156,
      "colors": [
       "#F6C86E",
       "#FBE3A8"
      ],
-     "sink_max": 0.4542,
-     "gravity": 5.678
+     "sink_max": 0.4247,
+     "gravity": 5.3089
     },
     {
      "use": "figure",
      "t": 0.588,
      "at": [
-      3096.9,
-      171.2,
-      -3326.4
+      3080.0,
+      179.7,
+      -3346.9
      ],
      "shape": "image",
      "file": "shapes/pagoda.json",
-     "scale": 3.215,
+     "scale": 2.6734,
      "yaw": 25,
-     "cells": 120,
-     "star": 1.4
+     "cells": 118,
+     "star": 1.7346,
+     "pitch": 0,
+     "roll": -8
+    },
+    {
+     "use": "chrys",
+     "t": 0.799,
+     "at": [
+      4231.3,
+      655.8,
+      -2634.3
+     ],
+     "r": 120,
+     "scale": 4.74,
+     "colors": [
+      "#9A7BFF",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.4219,
+     "gravity": 17.773,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.644,
      "at": [
-      3428.0,
-      399.3,
-      -3197.2
+      3408.0,
+      111.4,
+      -3267.1
      ],
      "r": 120,
-     "scale": 1.007,
+     "scale": 1.1937,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.302,
-     "gravity": 3.775
+     "sink_max": 0.358,
+     "gravity": 4.4748
     },
     {
      "use": "figure",
      "t": 1.644,
      "at": [
-      2903.3,
-      208.2,
-      -3494.6
+      2864.3,
+      224.3,
+      -3542.5
      ],
      "shape": "image",
      "file": "shapes/lanterns.json",
-     "scale": 1.566,
+     "scale": 1.7084,
      "yaw": 10,
      "cells": 120,
-     "star": 1.4
+     "star": 1.6102,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 2.067,
+     "at": [
+      2849.3,
+      657.5,
+      -4447.3
+     ],
+     "r": 120,
+     "scale": 4.309,
+     "colors": [
+      "#6AD6F2",
+      "#5FE3A1"
+     ],
+     "life": 4.4,
+     "sink_max": 1.2926,
+     "gravity": 16.158,
+     "climb": 270
     },
     {
      "use": "dots",
      "t": 3.334,
      "at": [
-      3352.5,
-      221.0,
-      -3299.4
+      3406.4,
+      425.6,
+      -3197.5
      ],
      "r": 109,
-     "scale": 0.998,
+     "scale": 1.2664,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.2718,
-     "gravity": 3.398
+     "sink_max": 0.3449,
+     "gravity": 4.3119
     }
    ],
    "rd_max": 96
@@ -3077,82 +3669,122 @@
      "use": "chrys",
      "t": -0.071,
      "at": [
-      -1850.3,
-      172.1,
-      -107.0
+      -2028.1,
+      102.3,
+      102.0
      ],
      "r": 120,
-     "scale": 1.054,
+     "scale": 1.1594,
      "colors": [
       "#F07FB8",
       "#FBE3A8"
      ],
-     "sink_max": 0.3163,
-     "gravity": 3.953
+     "sink_max": 0.3479,
+     "gravity": 4.3483
     },
     {
      "use": "figure",
      "t": 0.563,
      "at": [
-      -1546.6,
-      141.5,
-      -427.1
+      -1498.4,
+      163.1,
+      -483.4
      ],
      "shape": "image",
      "file": "shapes/dragonfly.json",
-     "scale": 1.246,
-     "yaw": 20,
-     "cells": 120,
-     "star": 1.262,
-     "pitch": -15
+     "scale": 1.2875,
+     "yaw": 0,
+     "cells": 150,
+     "star": 1.0703,
+     "pitch": 50,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 0.774,
+     "at": [
+      -1396.7,
+      493.1,
+      -1212.8
+     ],
+     "r": 120,
+     "scale": 3.734,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.1201,
+     "gravity": 14.001,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.197,
      "at": [
-      -1417.3,
-      135.2,
-      -630.2
+      -1678.9,
+      273.1,
+      -288.0
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 1.1494,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.2614,
+     "gravity": 3.2673
     },
     {
      "use": "figure",
      "t": 1.62,
      "at": [
-      -1774.4,
-      156.2,
-      -149.6
+      -1841.8,
+      163.0,
+      -65.4
      ],
      "shape": "image",
      "file": "shapes/snowflake.json",
-     "scale": 1.824,
+     "scale": 1.7165,
      "yaw": 0,
      "cells": 120,
-     "star": 1.262,
-     "pitch": 15
+     "star": 1.2528,
+     "pitch": 0,
+     "roll": -10
+    },
+    {
+     "use": "chrys",
+     "t": 1.83,
+     "at": [
+      -2526.1,
+      494.1,
+      180.1
+     ],
+     "r": 120,
+     "scale": 3.564,
+     "colors": [
+      "#9A7BFF",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.0692,
+     "gravity": 13.365,
+     "climb": 270
     },
     {
      "use": "dots",
      "t": 2.887,
      "at": [
-      -1648.7,
-      272.0,
-      -433.1
+      -2028.1,
+      338.9,
+      45.6
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 1.24,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.282,
+     "gravity": 3.5248
     }
    ],
    "rd_max": 32
@@ -3198,111 +3830,155 @@
      "use": "chrys",
      "t": -0.065,
      "at": [
-      -133.9,
-      138.1,
-      5010.3
+      -116.3,
+      189.0,
+      4997.9
      ],
      "r": 120,
-     "scale": 1.255,
+     "scale": 1.1342,
      "colors": [
       "#FBE3A8",
       "#F6C86E"
      ],
-     "sink_max": 0.3765,
-     "gravity": 4.706
+     "sink_max": 0.3403,
+     "gravity": 4.2533
     },
     {
      "use": "figure",
      "t": 0.569,
      "at": [
-      -414.3,
-      163.3,
-      5145.0
+      -359.2,
+      205.1,
+      5095.8
      ],
      "shape": "image",
      "file": "shapes/sailboat.json",
-     "scale": 1.809,
+     "scale": 1.6458,
      "yaw": -20,
      "cells": 142,
-     "star": 0.964
+     "star": 1.0218,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 0.991,
+     "at": [
+      -1064.9,
+      440.2,
+      5398.2
+     ],
+     "r": 120,
+     "scale": 3.395,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.0185,
+     "gravity": 12.731,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.202,
      "at": [
-      36.4,
-      99.6,
-      4853.9
+      109.6,
+      67.2,
+      4779.8
      ],
      "r": 77,
-     "scale": 0.999,
+     "scale": 0.9773,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.1923,
-     "gravity": 2.403
-    },
-    {
-     "use": "dots",
-     "t": 2.259,
-     "at": [
-      -248.7,
-      249.4,
-      5062.2
-     ],
-     "r": 77,
-     "scale": 0.999,
-     "colors": [
-      "#5A6CF0"
-     ],
-     "sink_max": 0.1923,
-     "gravity": 2.403
+     "sink_max": 0.1881,
+     "gravity": 2.3509
     },
     {
      "use": "figure",
      "t": 2.047,
      "at": [
-      -447.0,
-      122.1,
-      5393.2
+      -422.9,
+      115.1,
+      5368.6
      ],
      "shape": "image",
      "file": "shapes/ferris_wheel.json",
-     "scale": 0.805,
-     "yaw": 20,
-     "cells": 120,
-     "star": 1.04
+     "scale": 1.1401,
+     "yaw": 15,
+     "cells": 140,
+     "star": 0.8549,
+     "pitch": 0,
+     "roll": 0
     },
     {
-     "use": "small",
-     "t": 3.315,
+     "use": "dots",
+     "t": 2.259,
      "at": [
-      -215.7,
-      227.3,
-      5008.6
+      -422.5,
+      249.3,
+      5235.7
      ],
      "r": 77,
-     "scale": 0.999,
+     "scale": 1.2339,
      "colors": [
-      "#F07FB8"
+      "#5A6CF0"
      ],
-     "sink_max": 0.1923,
-     "gravity": 2.403
+     "sink_max": 0.2375,
+     "gravity": 2.968
     },
     {
      "use": "figure",
      "t": 2.47,
      "at": [
-      -14.9,
-      131.0,
-      4965.1
+      45.8,
+      113.0,
+      4902.5
      ],
      "shape": "image",
      "file": "shapes/dolphins.json",
-     "scale": 1.451,
-     "yaw": 15,
+     "scale": 1.1453,
+     "yaw": 10,
      "cells": 153,
-     "star": 1.038
+     "star": 0.9986,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 2.47,
+     "at": [
+      84.1,
+      441.8,
+      4241.5
+     ],
+     "r": 120,
+     "scale": 3.241,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 0.9722,
+     "gravity": 12.152,
+     "climb": 270
+    },
+    {
+     "use": "small",
+     "t": 3.315,
+     "at": [
+      -420.3,
+      62.9,
+      5202.7
+     ],
+     "r": 77,
+     "scale": 1.2436,
+     "colors": [
+      "#F07FB8"
+     ],
+     "sink_max": 0.2394,
+     "gravity": 2.9913
     }
    ],
    "rd_max": 112
@@ -3348,146 +4024,207 @@
      "use": "chrys",
      "t": -0.037,
      "at": [
-      -2442.1,
-      255.5,
-      887.2
+      -2441.1,
+      269.1,
+      778.8
      ],
      "r": 120,
-     "scale": 1.054,
+     "scale": 0.9855,
      "colors": [
       "#F4A848",
       "#F6C86E"
      ],
-     "sink_max": 0.3163,
-     "gravity": 3.953
+     "sink_max": 0.2957,
+     "gravity": 3.6961
     },
     {
      "use": "figure",
      "t": 0.809,
      "at": [
-      -3016.9,
-      350.7,
-      -236.7
+      -3017.4,
+      343.2,
+      -97.8
      ],
      "shape": "image",
      "file": "shapes/rose.json",
-     "scale": 3.289,
+     "scale": 4.546,
      "yaw": 10,
-     "cells": 109,
-     "star": 1.263
+     "cells": 108,
+     "star": 2.9785,
+     "pitch": 0,
+     "roll": -65
+    },
+    {
+     "use": "chrys",
+     "t": 1.019,
+     "at": [
+      -3474.8,
+      826.3,
+      1973.5
+     ],
+     "r": 120,
+     "scale": 5.781,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.7344,
+     "gravity": 21.68,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.442,
      "at": [
-      -2467.3,
-      186.0,
-      156.3
+      -2470.8,
+      137.8,
+      389.7
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 0.9742,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.2215,
+     "gravity": 2.7694
     },
     {
      "use": "dots",
      "t": 2.076,
      "at": [
-      -2528.4,
-      323.1,
-      493.0
+      -2540.9,
+      151.7,
+      1170.0
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 1.0537,
      "colors": [
       "#F07FB8"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.2396,
+     "gravity": 2.9955
+    },
+    {
+     "use": "chrys",
+     "t": 2.498,
+     "at": [
+      -3480.2,
+      830.0,
+      -801.5
+     ],
+     "r": 120,
+     "scale": 5.781,
+     "colors": [
+      "#F6C86E",
+      "#F2505A"
+     ],
+     "life": 4.4,
+     "sink_max": 1.7344,
+     "gravity": 21.68,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 2.499,
      "at": [
-      -2443.9,
-      282.1,
-      705.6
+      -2447.0,
+      240.8,
+      584.7
      ],
      "shape": "image",
      "file": "shapes/lotus.json",
-     "scale": 3.577,
+     "scale": 3.1203,
      "yaw": 0,
-     "cells": 109,
-     "star": 1.263,
-     "pitch": 25
+     "cells": 80,
+     "star": 2.0134,
+     "pitch": 0,
+     "roll": -30
     },
     {
      "use": "chrys",
      "t": 3.344,
      "at": [
-      -2493.5,
-      293.5,
-      269.9
+      -2492.7,
+      304.1,
+      358.5
      ],
      "r": 120,
-     "scale": 1.113,
+     "scale": 1.0407,
      "colors": [
       "#5FE3A1",
       "#F4F2FF"
      ],
-     "sink_max": 0.3338,
-     "gravity": 4.173
+     "sink_max": 0.3121,
+     "gravity": 3.9018
     },
     {
      "use": "figure",
      "t": 3.344,
      "at": [
-      -2455.9,
-      182.2,
-      371.5
+      -2449.3,
+      269.7,
+      975.4
      ],
      "shape": "image",
      "file": "shapes/sensu.json",
-     "scale": 1.996,
+     "scale": 1.7108,
      "yaw": 0,
      "cells": 120,
-     "star": 1.262,
-     "pitch": -10
+     "star": 1.1411,
+     "pitch": -10,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 4.188,
+     "at": [
+      -3510.1,
+      523.1,
+      -801.5
+     ],
+     "r": 120,
+     "scale": 5.256,
+     "colors": [
+      "#9A7BFF",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.5767,
+     "gravity": 19.709,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 5.034,
      "at": [
-      -2468.2,
-      296.7,
-      975.5
+      -2480.4,
+      139.7,
+      756.4
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 1.1368,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.2585,
+     "gravity": 3.2314
     },
     {
      "use": "dots",
      "t": 5.668,
      "at": [
-      -2493.4,
-      220.3,
-      188.5
+      -2500.8,
+      126.3,
+      1157.5
      ],
      "r": 91,
-     "scale": 1.004,
+     "scale": 1.1604,
      "colors": [
       "#E060D0"
      ],
-     "sink_max": 0.2283,
-     "gravity": 2.854
+     "sink_max": 0.2639,
+     "gravity": 3.2986
     }
    ],
    "rd_max": 32
@@ -3533,148 +4270,190 @@
      "use": "chrys",
      "t": -0.068,
      "at": [
-      -1845.4,
-      335.2,
-      2786.9
+      -1658.8,
+      313.4,
+      2598.3
      ],
      "r": 112,
-     "scale": 1.004,
+     "scale": 0.9387,
      "colors": [
       "#F28A3A",
       "#F6C86E"
      ],
-     "sink_max": 0.2811,
-     "gravity": 3.514
+     "sink_max": 0.2628,
+     "gravity": 3.2856
     },
     {
      "use": "small",
      "t": 0.566,
      "at": [
-      -1466.8,
-      331.6,
-      2416.2
+      -1668.6,
+      175.5,
+      2623.8
      ],
      "r": 87,
-     "scale": 0.994,
+     "scale": 1.0934,
      "colors": [
       "#FBE3A8"
      ],
-     "sink_max": 0.2163,
-     "gravity": 2.704
+     "sink_max": 0.2379,
+     "gravity": 2.9744
+    },
+    {
+     "use": "chrys",
+     "t": 1.2,
+     "at": [
+      -879.0,
+      540.4,
+      2427.7
+     ],
+     "r": 120,
+     "scale": 3.55,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.065,
+     "gravity": 13.312,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 1.411,
      "at": [
-      -1994.9,
-      219.3,
-      2852.7
+      -2065.9,
+      208.5,
+      2920.5
      ],
      "shape": "image",
      "file": "shapes/wave.json",
-     "scale": 1.667,
-     "yaw": 180,
-     "cells": 131,
-     "star": 1.113,
-     "life": 3.4
+     "scale": 1.7205,
+     "yaw": 0,
+     "cells": 140,
+     "star": 1.1048,
+     "life": 3.4,
+     "pitch": 0,
+     "roll": -8
     },
     {
      "use": "figure",
      "t": 1.623,
      "at": [
-      -1625.0,
-      220.0,
-      2504.8
+      -1584.8,
+      220.3,
+      2467.2
      ],
      "shape": "image",
      "file": "shapes/bonsai.json",
-     "scale": 2.455,
-     "yaw": -25,
-     "cells": 120,
-     "star": 1.114,
-     "pitch": 18,
-     "life": 3.6
+     "scale": 1.8685,
+     "yaw": -10,
+     "cells": 112,
+     "star": 1.1805,
+     "pitch": 0,
+     "life": 3.6,
+     "roll": -6
     },
     {
      "use": "dots",
      "t": 2.468,
      "at": [
-      -1624.1,
-      377.4,
-      2710.4
+      -1861.8,
+      195.9,
+      2930.7
      ],
      "r": 69,
-     "scale": 1.003,
+     "scale": 1.5306,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.173,
-     "gravity": 2.163
+     "sink_max": 0.264,
+     "gravity": 3.3008
     },
     {
      "use": "chrys",
-     "t": 4.369,
+     "t": 2.678,
      "at": [
-      -1590.4,
-      339.6,
-      2616.6
+      -2172.1,
+      546.6,
+      3585.0
      ],
      "r": 120,
-     "scale": 1.422,
+     "scale": 3.389,
      "colors": [
-      "#F07FB8",
-      "#FBE3A8"
+      "#6AD6F2",
+      "#9A7BFF"
      ],
-     "sink_max": 0.4267,
-     "gravity": 5.334
+     "life": 4.4,
+     "sink_max": 1.0166,
+     "gravity": 12.707,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 2.89,
      "at": [
-      -1976.6,
-      348.2,
-      2835.3
+      -1934.2,
+      310.3,
+      2800.7
      ],
      "shape": "image",
      "file": "shapes/paper_plane.json",
-     "scale": 0.953,
-     "yaw": 200,
-     "cells": 120,
-     "star": 1.114,
-     "pitch": 10
+     "scale": 0.9871,
+     "yaw": 0,
+     "cells": 150,
+     "star": 0.7252,
+     "pitch": 0,
+     "roll": -12
+    },
+    {
+     "use": "chrys",
+     "t": 4.369,
+     "at": [
+      -1626.9,
+      336.4,
+      2645.7
+     ],
+     "r": 120,
+     "scale": 1.436,
+     "colors": [
+      "#F07FB8",
+      "#FBE3A8"
+     ],
+     "sink_max": 0.4309,
+     "gravity": 5.3866
     },
     {
      "use": "small",
      "t": 4.58,
      "at": [
-      -1443.6,
-      262.8,
-      2507.9
+      -1622.2,
+      159.4,
+      2653.9
      ],
      "r": 87,
-     "scale": 0.994,
+     "scale": 1.1231,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.2163,
-     "gravity": 2.704
+     "sink_max": 0.2444,
+     "gravity": 3.0553
     },
     {
      "use": "dots",
      "t": 5.003,
      "at": [
-      -1807.3,
-      354.4,
-      2884.7
+      -2181.4,
+      152.3,
+      3185.0
      ],
      "r": 87,
-     "scale": 0.994,
+     "scale": 1.2332,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.2163,
-     "gravity": 2.704
+     "sink_max": 0.2683,
+     "gravity": 3.3546
     }
    ],
    "rd_max": 32
@@ -3722,54 +4501,131 @@
      "use": "figure",
      "t": -0.069,
      "at": [
-      -4269.1,
-      379.5,
-      1107.9
+      -4269.0,
+      384.0,
+      1108.0
      ],
      "shape": "image",
      "file": "shapes/peacock.json",
-     "scale": 2.261,
+     "scale": 2.5775,
      "yaw": 0,
-     "cells": 240,
-     "star": 1.441,
+     "star": 1.4949,
      "life": 6.8,
      "rise": 0.6,
      "climb": 60,
-     "twinkle": true
+     "twinkle": false,
+     "pitch": 0,
+     "roll": 0
+    },
+    {
+     "use": "chrys",
+     "t": 1.621,
+     "at": [
+      -5355.1,
+      388.0,
+      1222.4
+     ],
+     "r": 120,
+     "scale": 4.36,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.308,
+     "gravity": 16.35,
+     "climb": 270
     },
     {
      "use": "chrys",
      "t": 2.044,
      "at": [
-      -4599.2,
-      370.3,
-      1417.7
+      -4566.7,
+      313.1,
+      1393.0
      ],
      "r": 120,
-     "scale": 1.402,
+     "scale": 1.5422,
      "colors": [
       "#6AD6F2",
       "#F6C86E"
      ],
-     "sink_max": 0.4206,
-     "gravity": 5.257
+     "sink_max": 0.4627,
+     "gravity": 5.7827
     },
     {
      "use": "chrys",
      "t": 2.044,
      "at": [
-      -3861.0,
-      392.8,
-      912.6
+      -3873.7,
+      312.9,
+      918.2
      ],
      "r": 120,
-     "scale": 1.402,
+     "scale": 1.5422,
      "colors": [
       "#5FE3A1",
       "#FBE3A8"
      ],
-     "sink_max": 0.4206,
-     "gravity": 5.257
+     "sink_max": 0.4627,
+     "gravity": 5.7827
+    },
+    {
+     "use": "chrys",
+     "t": 2.889,
+     "at": [
+      -3769.4,
+      732.8,
+      142.9
+     ],
+     "r": 120,
+     "scale": 4.36,
+     "colors": [
+      "#E060D0",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.308,
+     "gravity": 16.35,
+     "climb": 270
+    },
+    {
+     "use": "chrys",
+     "t": 4.156,
+     "at": [
+      -5348.8,
+      732.6,
+      1231.6
+     ],
+     "r": 120,
+     "scale": 3.997,
+     "colors": [
+      "#F6C86E",
+      "#F2505A"
+     ],
+     "life": 4.4,
+     "sink_max": 1.199,
+     "gravity": 14.987,
+     "climb": 270
+    },
+    {
+     "use": "chrys",
+     "t": 5.001,
+     "at": [
+      -3775.7,
+      387.3,
+      133.6
+     ],
+     "r": 120,
+     "scale": 3.997,
+     "colors": [
+      "#5FE3A1",
+      "#A8E85A"
+     ],
+     "life": 4.4,
+     "sink_max": 1.199,
+     "gravity": 14.987,
+     "climb": 270
     }
    ],
    "rd_max": 32
@@ -3858,295 +4714,342 @@
      "use": "figure",
      "t": -0.058,
      "at": [
-      -4951.5,
-      232.6,
-      629.5
+      -4894.8,
+      387.4,
+      581.0
      ],
      "shape": "image",
      "file": "shapes/snake.json",
-     "scale": 1.555,
-     "yaw": 140,
-     "cells": 43,
-     "star": 2.088
+     "scale": 3.3008,
+     "yaw": 0,
+     "cells": 88,
+     "star": 2.0885,
+     "pitch": 0,
+     "roll": -4
     },
     {
      "use": "figure",
      "t": -0.058,
      "at": [
-      -4470.4,
-      208.3,
-      280.5
+      -4030.2,
+      392.2,
+      -54.1
      ],
      "shape": "image",
      "file": "shapes/pig.json",
-     "scale": 1.607,
-     "yaw": -40,
-     "cells": 54,
-     "star": 2.078
+     "scale": 3.4992,
+     "yaw": 0,
+     "cells": 100,
+     "star": 2.1716,
+     "pitch": 0,
+     "roll": -4
     },
     {
      "use": "small",
      "t": 0.787,
      "at": [
-      -4754.6,
-      82.5,
-      476.8
+      -4725.0,
+      517.0,
+      436.6
      ],
      "r": 110,
-     "scale": 0.996,
+     "scale": 1.3413,
      "colors": [
       "#F28A3A"
      ],
-     "sink_max": 0.2739,
-     "gravity": 3.424
+     "sink_max": 0.3688,
+     "gravity": 4.611
+    },
+    {
+     "use": "chrys",
+     "t": 0.998,
+     "at": [
+      -6358.0,
+      674.7,
+      460.6
+     ],
+     "r": 120,
+     "scale": 5.221,
+     "colors": [
+      "#6AD6F2",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 1.5664,
+     "gravity": 19.58,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 1.421,
      "at": [
-      -4594.4,
-      45.6,
-      366.7
+      -4525.1,
+      498.1,
+      296.5
      ],
      "shape": "image",
      "file": "shapes/wireframe.json",
-     "scale": 1.316,
-     "yaw": 35,
-     "cells": 32,
-     "star": 2.104,
-     "pitch": 20
+     "scale": 3.1423,
+     "yaw": 0,
+     "cells": 58,
+     "star": 2.1368,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "dots",
      "t": 1.632,
      "at": [
-      -4639.2,
-      228.0,
-      401.4
+      -3914.5,
+      199.0,
+      -129.0
      ],
      "r": 40,
-     "scale": 0.999,
+     "scale": 4.3285,
      "colors": [
       "#F28A3A"
      ],
-     "sink_max": 0.0999,
-     "gravity": 1.249
+     "sink_max": 0.4328,
+     "gravity": 5.4117
     },
     {
      "use": "dots",
      "t": 1.843,
      "at": [
-      -4816.6,
-      102.1,
-      538.1
+      -3917.9,
+      513.4,
+      -137.9
      ],
      "r": 66,
-     "scale": 0.996,
+     "scale": 2.23,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.1643,
-     "gravity": 2.054
+     "sink_max": 0.3679,
+     "gravity": 4.5988
     },
     {
      "use": "dots",
      "t": 1.843,
      "at": [
-      -4520.3,
-      44.9,
-      322.5
+      -4799.4,
+      198.5,
+      520.3
      ],
      "r": 66,
-     "scale": 0.996,
+     "scale": 2.2307,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.1643,
-     "gravity": 2.054
-    },
-    {
-     "use": "small",
-     "t": 2.266,
-     "at": [
-      -4811.5,
-      101.1,
-      537.1
-     ],
-     "r": 120,
-     "scale": 1.096,
-     "colors": [
-      "#FBE3A8"
-     ],
-     "sink_max": 0.3287,
-     "gravity": 4.108
-    },
-    {
-     "use": "dots",
-     "t": 2.477,
-     "at": [
-      -4633.3,
-      43.6,
-      401.3
-     ],
-     "r": 120,
-     "scale": 1.097,
-     "colors": [
-      "#F28A3A"
-     ],
-     "sink_max": 0.3291,
-     "gravity": 4.113
-    },
-    {
-     "use": "dots",
-     "t": 2.477,
-     "at": [
-      -4497.7,
-      43.9,
-      311.2
-     ],
-     "r": 120,
-     "scale": 1.783,
-     "colors": [
-      "#F28A3A"
-     ],
-     "sink_max": 0.535,
-     "gravity": 6.687
+     "sink_max": 0.368,
+     "gravity": 4.6002
     },
     {
      "use": "figure",
      "t": 2.054,
      "at": [
-      -4787.1,
-      87.2,
-      520.8
+      -4590.9,
+      226.6,
+      371.2
      ],
      "shape": "image",
      "file": "shapes/rooster.json",
-     "scale": 1.556,
-     "yaw": 200,
-     "cells": 49,
-     "star": 2.061
+     "scale": 2.5933,
+     "yaw": 0,
+     "cells": 110,
+     "star": 1.5862,
+     "pitch": 0,
+     "roll": 0
     },
     {
      "use": "small",
-     "t": 2.688,
+     "t": 2.266,
      "at": [
-      -4455.2,
-      155.8,
-      285.8
-     ],
-     "r": 80,
-     "scale": 0.999,
-     "colors": [
-      "#F28A3A"
-     ],
-     "sink_max": 0.1998,
-     "gravity": 2.497
-    },
-    {
-     "use": "small",
-     "t": 2.9,
-     "at": [
-      -4657.2,
-      29.7,
-      422.4
-     ],
-     "r": 89,
-     "scale": 1.005,
-     "colors": [
-      "#F28A3A"
-     ],
-     "stars": 60,
-     "streak": 14,
-     "sink_max": 0.2236,
-     "gravity": 2.795
-    },
-    {
-     "use": "small",
-     "t": 3.111,
-     "at": [
-      -4556.7,
-      29.8,
-      352.7
-     ],
-     "r": 110,
-     "scale": 0.996,
-     "colors": [
-      "#F28A3A"
-     ],
-     "stars": 60,
-     "streak": 14,
-     "sink_max": 0.2739,
-     "gravity": 3.424
-    },
-    {
-     "use": "small",
-     "t": 3.322,
-     "at": [
-      -4453.6,
-      30.2,
-      287.8
+      -5162.5,
+      540.7,
+      774.4
      ],
      "r": 120,
-     "scale": 1.371,
+     "scale": 1.2262,
      "colors": [
-      "#F4A848"
+      "#FBE3A8"
      ],
-     "stars": 60,
-     "streak": 14,
-     "sink_max": 0.4113,
-     "gravity": 5.142
+     "sink_max": 0.3677,
+     "gravity": 4.5959
+    },
+    {
+     "use": "chrys",
+     "t": 2.266,
+     "at": [
+      -6344.6,
+      732.0,
+      447.3
+     ],
+     "r": 120,
+     "scale": 4.699,
+     "colors": [
+      "#F6C86E",
+      "#F07FB8"
+     ],
+     "life": 4.4,
+     "sink_max": 1.4097,
+     "gravity": 17.622,
+     "climb": 270
+    },
+    {
+     "use": "dots",
+     "t": 2.477,
+     "at": [
+      -4135.4,
+      168.0,
+      32.8
+     ],
+     "r": 120,
+     "scale": 1.2294,
+     "colors": [
+      "#F28A3A"
+     ],
+     "sink_max": 0.3688,
+     "gravity": 4.6095
+    },
+    {
+     "use": "dots",
+     "t": 2.477,
+     "at": [
+      -3935.8,
+      196.6,
+      -105.3
+     ],
+     "r": 120,
+     "scale": 1.6671,
+     "colors": [
+      "#F28A3A"
+     ],
+     "sink_max": 0.5002,
+     "gravity": 6.2523
     },
     {
      "use": "figure",
      "t": 2.477,
      "at": [
-      -4425.4,
-      50.7,
-      276.1
+      -4317.8,
+      316.2,
+      186.0
      ],
      "shape": "image",
      "file": "shapes/dog.json",
-     "scale": 1.372,
-     "yaw": 30,
-     "cells": 43,
-     "star": 2.088
+     "scale": 3.2281,
+     "yaw": 0,
+     "cells": 94,
+     "star": 2.0117,
+     "pitch": 0,
+     "roll": -2
     },
     {
      "use": "small",
-     "t": 3.533,
+     "t": 2.688,
      "at": [
-      -4563.9,
-      50.1,
-      361.0
+      -5054.1,
+      538.2,
+      705.2
      ],
-     "r": 72,
-     "scale": 0.994,
+     "r": 80,
+     "scale": 1.834,
+     "colors": [
+      "#F28A3A"
+     ],
+     "sink_max": 0.3668,
+     "gravity": 4.5841
+    },
+    {
+     "use": "small",
+     "t": 2.9,
+     "at": [
+      -5392.2,
+      539.5,
+      934.4
+     ],
+     "r": 89,
+     "scale": 1.6569,
      "colors": [
       "#F28A3A"
      ],
      "stars": 60,
      "streak": 14,
-     "sink_max": 0.1789,
-     "gravity": 2.236
+     "sink_max": 0.3686,
+     "gravity": 4.6079
     },
     {
      "use": "small",
-     "t": 3.745,
+     "t": 3.111,
      "at": [
-      -4478.3,
-      50.3,
-      306.1
+      -4365.3,
+      538.6,
+      191.2
      ],
-     "r": 89,
-     "scale": 1.005,
+     "r": 110,
+     "scale": 1.3397,
+     "colors": [
+      "#F28A3A"
+     ],
+     "stars": 60,
+     "streak": 14,
+     "sink_max": 0.3684,
+     "gravity": 4.6055
+    },
+    {
+     "use": "small",
+     "t": 3.322,
+     "at": [
+      -4194.5,
+      536.9,
+      77.3
+     ],
+     "r": 120,
+     "scale": 1.2819,
      "colors": [
       "#F4A848"
      ],
      "stars": 60,
      "streak": 14,
-     "sink_max": 0.2236,
-     "gravity": 2.795
+     "sink_max": 0.3845,
+     "gravity": 4.8078
+    },
+    {
+     "use": "small",
+     "t": 3.533,
+     "at": [
+      -3896.3,
+      537.1,
+      -144.0
+     ],
+     "r": 72,
+     "scale": 2.4077,
+     "colors": [
+      "#F28A3A"
+     ],
+     "stars": 60,
+     "streak": 14,
+     "sink_max": 0.4333,
+     "gravity": 5.416
+    },
+    {
+     "use": "small",
+     "t": 3.745,
+     "at": [
+      -4873.7,
+      163.7,
+      586.7
+     ],
+     "r": 89,
+     "scale": 1.6533,
+     "colors": [
+      "#F4A848"
+     ],
+     "stars": 60,
+     "streak": 14,
+     "sink_max": 0.3678,
+     "gravity": 4.598
     }
    ],
    "rd_max": 32
@@ -4155,9 +5058,9 @@
    "name": "19_finale",
    "duration": 20.291666666666668,
    "time": 110300,
-   "max_px": 7,
+   "max_px": 5.25,
    "proxy_beyond": 1100,
-   "supersample": 2,
+   "supersample": 1.5,
    "stills": [],
    "keys": [
     {
@@ -4194,210 +5097,258 @@
      "use": "chrys",
      "t": -0.029,
      "at": [
-      -1857.6,
-      195.6,
-      2270.5
+      -2077.5,
+      193.9,
+      2270.6
      ],
      "r": 98,
-     "scale": 0.9334,
+     "scale": 0.784,
      "colors": [
       "#F6C86E",
       "#FBE3A8"
      ],
-     "sink_max": 0.2287,
-     "gravity": 2.8589,
+     "sink_max": 0.1921,
+     "gravity": 2.4014,
      "life": 4.0
     },
     {
      "use": "chrys",
      "t": 0.393,
      "at": [
-      -2089.2,
-      196.4,
-      2303.0
+      -2216.2,
+      141.8,
+      2307.7
      ],
      "r": 105,
-     "scale": 0.9334,
+     "scale": 0.7901,
      "colors": [
       "#F07FB8",
       "#FBE3A8"
      ],
-     "sink_max": 0.2451,
-     "gravity": 3.0631,
+     "sink_max": 0.2075,
+     "gravity": 2.5928,
      "life": 4.0
+    },
+    {
+     "use": "chrys",
+     "t": 0.605,
+     "at": [
+      -1461.5,
+      369.5,
+      2527.0
+     ],
+     "r": 120,
+     "scale": 1.922,
+     "colors": [
+      "#4F8CFF",
+      "#6AD6F2"
+     ],
+     "life": 4.4,
+     "sink_max": 0.5767,
+     "gravity": 7.209,
+     "climb": 270
     },
     {
      "use": "figure",
      "t": 0.816,
      "at": [
-      -1875.6,
-      206.9,
-      2333.1
+      -1866.7,
+      197.2,
+      2333.9
      ],
      "shape": "image",
      "file": "shapes/octopus.json",
-     "scale": 0.9763,
+     "scale": 1.1717,
      "yaw": 0,
-     "cells": 142,
-     "star": 0.7236,
-     "pitch": 10,
+     "cells": 100,
+     "star": 0.7068,
+     "pitch": 0,
      "dissolve_at": 0.7,
-     "life": 7.601
+     "life": 7.386,
+     "roll": -12,
+     "dissolve_over": 2.5
     },
     {
      "use": "small",
      "t": 1.661,
      "at": [
-      -1776.5,
-      154.3,
-      2314.8
+      -1693.9,
+      115.7,
+      2318.1
      ],
      "r": 54,
-     "scale": 0.9269,
+     "scale": 0.8764,
      "colors": [
       "#6AD6F2"
      ],
-     "sink_max": 0.1251,
-     "gravity": 1.5637,
+     "sink_max": 0.1183,
+     "gravity": 1.4785,
      "life": 4.0
+    },
+    {
+     "use": "chrys",
+     "t": 1.661,
+     "at": [
+      -2476.5,
+      370.2,
+      2531.8
+     ],
+     "r": 120,
+     "scale": 1.922,
+     "colors": [
+      "#F6C86E",
+      "#F4F2FF"
+     ],
+     "life": 4.4,
+     "sink_max": 0.5767,
+     "gravity": 7.209,
+     "climb": 270
     },
     {
      "use": "small",
      "t": 1.872,
      "at": [
-      -2165.6,
-      153.8,
-      2312.9
+      -2047.1,
+      115.5,
+      2316.2
      ],
      "r": 54,
-     "scale": 0.9269,
+     "scale": 0.8703,
      "colors": [
       "#5FE3A1"
      ],
-     "sink_max": 0.1251,
-     "gravity": 1.5637,
+     "sink_max": 0.1175,
+     "gravity": 1.4683,
      "life": 4.0
     },
     {
      "use": "figure",
      "t": 2.083,
      "at": [
-      -1755.0,
-      173.2,
-      2303.6
+      -1736.8,
+      172.3,
+      2303.7
      ],
      "shape": "image",
      "file": "shapes/sea_turtle.json",
-     "scale": 0.856,
-     "yaw": 20,
-     "cells": 131,
-     "star": 0.7245,
-     "pitch": 40,
+     "scale": 0.8672,
+     "yaw": 0,
+     "cells": 128,
+     "star": 0.5541,
+     "pitch": -20,
      "dissolve_at": 0.7,
-     "life": 5.79
+     "life": 6.179,
+     "roll": -10,
+     "dissolve_over": 2.5
     },
     {
      "use": "chrys",
      "t": 2.506,
      "at": [
-      -2115.3,
-      224.9,
-      2322.6
+      -1848.4,
+      146.1,
+      2329.4
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 0.7628,
      "colors": [
       "#F4A848",
       "#F6C86E"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.2136,
+     "gravity": 2.6699,
      "life": 4.0
     },
     {
      "use": "figure",
      "t": 3.351,
      "at": [
-      -2213.6,
-      159.4,
-      2309.0
+      -2220.6,
+      173.3,
+      2307.8
      ],
      "shape": "image",
      "file": "shapes/skytree.json",
-     "scale": 0.5474,
+     "scale": 0.8046,
      "yaw": 0,
-     "cells": 142,
-     "star": 0.7236,
+     "cells": 180,
+     "star": 0.5133,
      "dissolve_at": 0.7,
-     "life": 3.979
+     "life": 4.972,
+     "pitch": 0,
+     "roll": -8,
+     "dissolve_over": 2.5
     },
     {
      "use": "dots",
      "t": 3.562,
      "at": [
-      -1937.5,
-      171.1,
-      2386.1
+      -2059.2,
+      253.2,
+      2379.1
      ],
      "r": 54,
-     "scale": 0.9269,
+     "scale": 1.0059,
      "colors": [
       "#E060D0"
      ],
-     "sink_max": 0.1251,
-     "gravity": 1.5637,
+     "sink_max": 0.1357,
+     "gravity": 1.697,
      "life": 4.0
     },
     {
      "use": "figure",
      "t": 3.773,
      "at": [
-      -2111.1,
-      164.0,
-      2357.8
+      -2117.5,
+      195.2,
+      2355.1
      ],
      "shape": "image",
      "file": "shapes/phoenix.json",
-     "scale": 0.7404,
+     "scale": 0.7204,
      "yaw": 0,
-     "cells": 186,
-     "star": 0.7227,
+     "cells": 200,
+     "star": 0.4513,
      "dissolve_at": 0.7,
-     "life": 3.375
+     "life": 4.972,
+     "pitch": 0,
+     "roll": -8,
+     "dissolve_over": 2.5
     },
     {
      "use": "chrys",
      "t": 5.041,
      "at": [
-      -1762.2,
-      206.5,
-      2303.8
+      -1504.1,
+      322.9,
+      2516.4
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 1.4529,
      "colors": [
       "#F07FB8",
       "#FBE3A8"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.4069,
+     "gravity": 5.0857,
      "life": 3.219315895372236
     },
     {
      "use": "chrys",
      "t": 5.041,
      "at": [
-      -1854.4,
-      245.9,
-      2343.9
+      -1715.0,
+      317.5,
+      2516.9
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 1.3105,
      "colors": [
       "#F6C86E"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.367,
+     "gravity": 4.5873,
      "life": 3.219315895372236
     },
     {
@@ -4405,53 +5356,53 @@
      "t": 5.041,
      "at": [
       -1969.0,
-      240.9,
-      2370.6
+      306.7,
+      2517.8
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 1.2371,
      "colors": [
       "#6AD6F2",
       "#F4F2FF"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.3465,
+     "gravity": 4.3305,
      "life": 3.219315895372236
     },
     {
      "use": "chrys",
      "t": 5.041,
      "at": [
-      -2083.6,
-      245.8,
-      2343.9
+      -2270.9,
+      328.2,
+      2516.0
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 1.3105,
      "colors": [
       "#F4A848",
       "#F6C86E"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.367,
+     "gravity": 4.5873,
      "life": 3.219315895372236
     },
     {
      "use": "chrys",
      "t": 5.041,
      "at": [
-      -2175.8,
-      206.6,
-      2303.8
+      -2433.9,
+      312.1,
+      2517.3
      ],
      "r": 112,
-     "scale": 0.9334,
+     "scale": 1.4529,
      "colors": [
       "#5FE3A1",
       "#F6C86E"
      ],
-     "sink_max": 0.2614,
-     "gravity": 3.2673,
+     "sink_max": 0.4069,
+     "gravity": 5.0856,
      "life": 3.219315895372236
     },
     {
@@ -4465,38 +5416,17 @@
      "r": 120,
      "scale": 5.2693,
      "colors": [
-      "#FBE3A8",
-      "#F6C86E"
+      "#F8C048",
+      "#F0A030"
      ],
      "stars": 900,
      "star": 1.1189,
-     "streak": 26,
-     "streak_life": 10,
-     "life": 2.414486921529187,
+     "streak": 100,
+     "streak_life": 8,
+     "life": 2.65,
      "drag": 0.95,
      "gravity": 0.373,
-     "henka": [
-      [
-       0,
-       "#FFE8B0"
-      ],
-      [
-       0.3,
-       "#F8C048"
-      ],
-      [
-       1.6,
-       "#F07FB8"
-      ],
-      [
-       3.0,
-       "#5A6CF0"
-      ],
-      [
-       4.2,
-       "#F4F2FF"
-      ]
-     ]
+     "streak_gap": 1.7
     },
     {
      "use": "dots",
@@ -4864,7 +5794,8 @@
      "gravity": 7.549
     }
    ],
-   "rd_max": 48
+   "rd_max": 43,
+   "min_px": 1.65
   }
  ],
  "particle_cap": 700000

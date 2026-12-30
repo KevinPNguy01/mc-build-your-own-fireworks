@@ -21,20 +21,33 @@ print(*((1920, 1080) if json.load(open(sys.argv[1])).get("aspect", 2) > 1 else (
 W=$1; H=$2
 
 # run <log> <rd> <supersample> <shot,shot,...>: one game run; marks every shot it finished as done. A shot with
-# "supersample": n renders at n times the size and its frames are scaled back down, which smooths detail finer
+# "supersample": n (1.5, 2) renders at n times the size and its frames are scaled back down, which smooths detail finer
 # than a pixel (Tokyo Tower's lattice shimmers at a distance otherwise)
+DH=D:/tokyo-mc-data/cinegame/config/DistantHorizons.toml
+# the distant city's settings as they were (also after a run that was cut off)
+restore() { [ -f "$DH.full" ] && mv -f "$DH.full" "$DH"; }
+trap restore EXIT
+trap 'exit 130' INT TERM
+restore
 run() {
   settle=${SETTLE:-$([ "$2" -le 32 ] && echo 60 || echo 150)}
   ss=$3; [ -n "$DRAFT" ] && ss=1
   if [ -n "$DRAFT" ]; then size="-Pfwcine.width=$((W / 2)) -Pfwcine.height=$((H / 2))"
-  else size="-Pfwcine.width=$((W * ss)) -Pfwcine.height=$((H * ss))"; fi
+  else size=$(awk -v w="$W" -v h="$H" -v s="$ss" 'BEGIN {printf "-Pfwcine.width=%d -Pfwcine.height=%d", w * s, h * s}'); fi
+  # a supersampled shot with a wide view of the city asked for 17.1 GB of graphics memory (the card has 16): it crawled, then crashed.
+  # The distant city a step coarser, and no finer because the camera is zoomed in: 13.7 GB, and no difference to see
+  if [ "$ss" != 1 ]; then
+    cp "$DH" "$DH.full"
+    sed -i 's/increaseQualityWhenZoomedIn = true/increaseQualityWhenZoomedIn = false/; s/horizontalQuality = "EXTREME"/horizontalQuality = "HIGH"/' "$DH"
+  fi
   "$GW" runCine "-Pfwcine.shots=$(pwd -W)/$SHOTS" "-Pfwcine.rundir=D:/tokyo-mc-data/cinegame" \
     "-Pfwcine.mode=video" "-Pfwcine.settle=$settle" "-Pfwcine.rd=$2" "-Pfwcine.heap=${HEAP:-24G}" \
     $size "-Pfwcine.only=$4" "-Pfwcine.out=$OUT" > "$1" 2>&1
+  restore
   grep -a "FW-CINE WARN" "$1" | sed 's/.*FW-CINE WARN/WARNING:/'  # (a hole in the city, a world that did not finish loading)
   for s in $(echo "$4" | tr , ' '); do
     if grep -aq "FW-CINE INFO shot $s done" "$1"; then
-      if [ "$ss" -gt 1 ]; then
+      if [ "$ss" != 1 ]; then
         python -I - "$OUT/screenshots/$s" "$W" "$H" <<'EOF'
 import glob, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -55,7 +68,7 @@ with ThreadPoolExecutor(4) as ex:
     list(ex.map(shrink, glob.glob(os.path.join(sys.argv[1], "f_*.png"))))
 EOF
       fi
-      echo "$s at $2 chunks$([ "$ss" -gt 1 ] && echo ", ${ss}x supersampled"):$(grep -a "FW-CINE INFO shot $s done" "$1" | sed 's/.*done: //;s/ SQ.*//')"
+      echo "$s at $2 chunks$([ "$ss" != 1 ] && echo ", ${ss}x supersampled"):$(grep -a "FW-CINE INFO shot $s done" "$1" | sed 's/.*done: //;s/ SQ.*//')"
       touch "$OUT/logs/$s.done"
     else
       rm -rf "$OUT/screenshots/$s"

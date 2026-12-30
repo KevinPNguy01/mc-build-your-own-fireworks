@@ -1,6 +1,13 @@
+<p align="center"><img src="release/logo.png" alt="Logo" width="200"></p>
+<h1 align="center">
+	Build Your Own Fireworks
+</h1>
+
 This mod lets you turn anything you build in Minecraft into a firework.
 
 **Version:** Fabric 26.4 and 26.4.1 (requires Fabric API)
+
+![Thumbnail](release/images/thumbnail.png)
 
 ## Key Features
 
